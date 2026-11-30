@@ -4,6 +4,12 @@ Số phiên bản hiện ở góc dưới thanh bên và màn đăng nhập. N�
 
 Khi cập nhật: tăng `APP_VERSION` (src/Schema.gs) và `UI_VERSION` (src/JavaScript.html) cùng số, ghi thêm 1 mục ở đây.
 
+## 1.9.5 (2026-11-30) — Menu điện thoại
+
+- Thanh dưới trên điện thoại có **Báo cáo** (thay chỗ Cấu hình).
+- Nút tài khoản góc trên bên phải thành menu: Cấu hình, Chi phí, Tạm trú (các mục không có ở thanh dưới), Tài khoản, Đăng xuất.
+- Không cần chạy `setup`.
+
 ## 1.9.4 (2026-11-28) — Hoá đơn PDF chỉ 1 trang
 
 - Sửa lỗi xuất hoá đơn PDF ra 2 trang, trang 2 chỉ có watermark: ảnh watermark (khổ A4) được in rộng hết trang nên cao hơn vùng in, bị đẩy sang trang mới. Giờ watermark in cỡ cố định 170 × 240 mm, nằm gọn trong trang 1 dưới nội dung hoá đơn.

@@ -31,7 +31,7 @@
   };
 
   /** Phiên bản giao diện, phải khớp APP_VERSION trong Schema.gs. */
-  var UI_VERSION = '1.9.4';
+  var UI_VERSION = '1.9.5';
 
   var S = { token: store.get('bh_token') || '', boot: null, thumbs: {}, view: '' };
   var busyCount = 0;
@@ -481,8 +481,8 @@
     { id: 'meters',    icon: 'lightning-charge', label: 'Chốt điện nước', perm: 'METER_EDIT', mobile: true, short: 'Điện nước' },
     { id: 'invoices',  icon: 'receipt',      label: 'Hoá đơn',       perm: 'INVOICE_EDIT', mobile: true },
     { id: 'expenses',  icon: 'wallet2',      label: 'Chi phí',       perm: 'EXPENSE_ADD' },
-    { id: 'reports',   icon: 'bar-chart',    label: 'Báo cáo',       perm: 'REPORT_VIEW' },
-    { id: 'config',    icon: 'gear',         label: 'Cấu hình',      perm: 'CONFIG_EDIT', mobile: true }
+    { id: 'reports',   icon: 'bar-chart',    label: 'Báo cáo',       perm: 'REPORT_VIEW', mobile: true },
+    { id: 'config',    icon: 'gear',         label: 'Cấu hình',      perm: 'CONFIG_EDIT' }
   ];
   var VIEWS = {};
 
@@ -493,9 +493,17 @@
       return '<a class="nav-link" href="#' + n.id + '" data-nav="' + n.id + '"><i class="bi bi-' + n.icon + '"></i>' + esc(n.label) +
         (n.soon ? '<span class="soon">' + n.soon + '</span>' : '') + '</a>';
     }).join('');
-    $('#bottom-nav').innerHTML = items.filter(function (n) { return n.mobile; }).slice(0, 6).map(function (n) {
+    var bottom = items.filter(function (n) { return n.mobile; }).slice(0, 6);
+    $('#bottom-nav').innerHTML = bottom.map(function (n) {
       return '<a href="#' + n.id + '" data-nav="' + n.id + '"><i class="bi bi-' + n.icon + '"></i>' + esc(n.short || n.label) + '</a>';
     }).join('');
+    // điện thoại: các mục không có ở thanh dưới (Cấu hình, Chi phí, Tạm trú…) nằm trong menu tài khoản góc trên
+    var more = items.filter(function (n) { return bottom.indexOf(n) < 0; });
+    var li = function (href, icon, label, attr) { return '<li><a class="dropdown-item" href="' + href + '"' + (attr || '') + '><i class="bi bi-' + icon + ' me-2"></i>' + esc(label) + '</a></li>'; };
+    $('#user-menu').innerHTML = '<li><h6 class="dropdown-header">' + esc(b.user.fullName || b.user.username) + '</h6></li>' +
+      more.map(function (n) { return li('#' + n.id, n.icon, n.label, ' data-nav="' + n.id + '"'); }).join('') +
+      (more.length ? '<li><hr class="dropdown-divider"></li>' : '') +
+      li('#account', 'person', 'Tài khoản', ' data-nav="account"') + li('#', 'box-arrow-right', 'Đăng xuất', ' data-act="logout"');
     $('#side-user').textContent = b.user.fullName || b.user.username;
     var same = b.version === UI_VERSION;
     $('#app-ver').innerHTML = same ? 'Phiên bản ' + esc(UI_VERSION) :

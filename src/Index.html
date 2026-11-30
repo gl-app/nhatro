@@ -56,7 +56,10 @@
       <header class="topbar">
         <h2 id="page-title">Tổng quan</h2>
         <div class="ms-auto d-flex align-items-center gap-2" id="topbar-actions"></div>
-        <a href="#account" class="btn btn-sm btn-light d-lg-none" aria-label="Tài khoản"><i class="bi bi-person-circle"></i></a>
+        <div class="dropdown d-lg-none">
+          <button type="button" class="btn btn-sm btn-light" id="user-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu tài khoản"><i class="bi bi-person-circle"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end user-menu" id="user-menu"></ul>
+        </div>
       </header>
       <div class="content" id="content"></div>
     </main>
