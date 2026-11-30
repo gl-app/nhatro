@@ -31,7 +31,7 @@
   };
 
   /** Phiên bản giao diện, phải khớp APP_VERSION trong Schema.gs. */
-  var UI_VERSION = '1.9.5';
+  var UI_VERSION = '1.9.6';
 
   var S = { token: store.get('bh_token') || '', boot: null, thumbs: {}, view: '' };
   var busyCount = 0;
@@ -172,6 +172,29 @@
   });
   new MutationObserver(function () { $$('[data-ms]:not([data-ready])').forEach(function (w) { w.setAttribute('data-ready', '1'); msSync(w); }); })
     .observe(document.body, { childList: true, subtree: true });
+
+  /**
+   * Thanh thẻ cuộn ngang (điện thoại): mỗi lần vẽ lại, cuộn thanh tới thẻ đang chọn thay vì nhảy về thẻ đầu.
+   * Áp cho mọi .nav-tabs / .nav-pills (Cấu hình, Khách thuê, chi tiết hợp đồng, Hoá đơn…).
+   */
+  function tabIntoView(ul) {
+    var a = ul.querySelector('.nav-link.active');
+    if (!a || ul.scrollWidth <= ul.clientWidth + 1) return;
+    var r = a.getBoundingClientRect(), u = ul.getBoundingClientRect();
+    ul.scrollLeft += (r.left + r.width / 2) - (u.left + u.width / 2);
+  }
+  var tabQueued = false;
+  new MutationObserver(function () {
+    if (tabQueued) return; tabQueued = true;
+    requestAnimationFrame(function () {
+      tabQueued = false;
+      $$('.nav-tabs:not([data-tabfix]), .nav-pills:not([data-tabfix])').forEach(function (ul) { ul.setAttribute('data-tabfix', '1'); tabIntoView(ul); });
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('click', function (e) {
+    var ul = e.target.closest && e.target.closest('.nav-tabs, .nav-pills');
+    if (ul) setTimeout(function () { if (document.body.contains(ul)) tabIntoView(ul); }, 0);
+  });
 
   /** Chọn tháng dạng "Tháng 10 năm 2026" (thay <input type="month"> vốn hiện tiếng Anh). */
   function monthText(p) { var a = String(p || '').split('-'); return 'Tháng ' + a[1] + ' năm ' + a[0]; }

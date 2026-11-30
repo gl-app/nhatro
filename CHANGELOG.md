@@ -4,6 +4,12 @@ Số phiên bản hiện ở góc dưới thanh bên và màn đăng nhập. N�
 
 Khi cập nhật: tăng `APP_VERSION` (src/Schema.gs) và `UI_VERSION` (src/JavaScript.html) cùng số, ghi thêm 1 mục ở đây.
 
+## 1.9.6 (2026-11-30) — Thanh thẻ giữ đúng thẻ đang chọn
+
+- Điện thoại: chọn thẻ ở phía sau (Cấu hình → Phân quyền, Nhắc việc…) thì thanh thẻ cuộn tới đúng thẻ đó, không nhảy về thẻ đầu. Áp cho mọi thanh thẻ: Cấu hình, Khách thuê, chi tiết hợp đồng / phòng, Hoá đơn.
+- Mọi thanh thẻ trên điện thoại / máy tính bảng nằm trên 1 dòng, vuốt ngang được (trước đây thanh thẻ Khách thuê có thể tràn ra ngoài màn hình).
+- Không cần chạy `setup`.
+
 ## 1.9.5 (2026-11-30) — Menu điện thoại
 
 - Thanh dưới trên điện thoại có **Báo cáo** (thay chỗ Cấu hình).

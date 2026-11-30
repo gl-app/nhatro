@@ -526,6 +526,14 @@ window.google = { script: { get run() {
       await page.screenshot({ path: `${out}/${vp.name}-31-user-menu.png` });
       await page.click('#user-menu a[data-nav="config"]');
       await page.waitForSelector('[data-cfg]');
+      // chọn thẻ ở cuối: thanh thẻ phải giữ thẻ đang chọn trong khung nhìn, không nhảy về thẻ đầu
+      await page.$eval('.tab-scroll', ul => { ul.scrollLeft = ul.scrollWidth; });
+      await page.click('[data-cfg="perms"]');
+      await page.waitForSelector('#perm-save, .perm-table');
+      await page.waitForTimeout(200);
+      const vis = await page.$eval('[data-cfg="perms"]', a => { const r = a.getBoundingClientRect(), u = a.closest('ul').getBoundingClientRect(); return r.left >= u.left - 1 && r.right <= u.right + 1; });
+      if (!vis) errors.push('config tab bar jumped back to first tab');
+      await page.screenshot({ path: `${out}/${vp.name}-32-config-tab.png` });
     }
     await page.close();
   }
