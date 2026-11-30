@@ -223,4 +223,10 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
 @media (max-width: 575.98px) { .tn-tabs .nav-link { padding: .5rem .55rem; } }
 .user-menu { min-width: 220px; } .user-menu .dropdown-item { padding: 10px 16px; } .user-menu .dropdown-item.active { background: var(--brand); color: #fff; }
 @media (max-width: 575.98px) { .kpi .value { font-size: 18px; white-space: nowrap; } }
+/* điện thoại / máy tính bảng: mọi thanh thẻ cuộn ngang trên 1 dòng */
+@media (max-width: 991.98px) {
+  .nav-tabs, .nav-pills { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav-tabs::-webkit-scrollbar, .nav-pills::-webkit-scrollbar { display: none; }
+  .nav-tabs .nav-link, .nav-pills .nav-link { white-space: nowrap; }
+}
 </style>
