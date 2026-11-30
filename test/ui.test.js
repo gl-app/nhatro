@@ -518,6 +518,15 @@ window.google = { script: { get run() {
     if (!(await page.isVisible('#rp-chart .rp-tip'))) errors.push('report tooltip not shown');
     await page.screenshot({ path: `${out}/${vp.name}-28-reports.png`, fullPage: true });
     if (!(await page.$$eval('.rp-table tbody tr', a => a.length))) errors.push('report tables empty');
+    if (vp.name === 'mobile') {
+      const bn = await page.$$eval('#bottom-nav a', a => a.map(x => x.getAttribute('data-nav')).join(','));
+      if (!/reports/.test(bn) || /config/.test(bn)) errors.push('mobile bottom nav: ' + bn);
+      await page.click('#user-btn');
+      await page.waitForSelector('#user-menu a[data-nav="config"]', { state: 'visible' });
+      await page.screenshot({ path: `${out}/${vp.name}-31-user-menu.png` });
+      await page.click('#user-menu a[data-nav="config"]');
+      await page.waitForSelector('[data-cfg]');
+    }
     await page.close();
   }
   await browser.close();

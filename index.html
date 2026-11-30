@@ -234,6 +234,8 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
 .ik-link { font-size: 12.5px; }
 .tn-tabs .nav-link { white-space: nowrap; }
 @media (max-width: 575.98px) { .tn-tabs .nav-link { padding: .5rem .55rem; } }
+.user-menu { min-width: 220px; } .user-menu .dropdown-item { padding: 10px 16px; } .user-menu .dropdown-item.active { background: var(--brand); color: #fff; }
+@media (max-width: 575.98px) { .kpi .value { font-size: 18px; white-space: nowrap; } }
 </style>
 
 </head>
@@ -284,7 +286,10 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
       <header class="topbar">
         <h2 id="page-title">Tổng quan</h2>
         <div class="ms-auto d-flex align-items-center gap-2" id="topbar-actions"></div>
-        <a href="#account" class="btn btn-sm btn-light d-lg-none" aria-label="Tài khoản"><i class="bi bi-person-circle"></i></a>
+        <div class="dropdown d-lg-none">
+          <button type="button" class="btn btn-sm btn-light" id="user-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Menu tài khoản"><i class="bi bi-person-circle"></i></button>
+          <ul class="dropdown-menu dropdown-menu-end user-menu" id="user-menu"></ul>
+        </div>
       </header>
       <div class="content" id="content"></div>
     </main>
@@ -339,7 +344,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   };
 
   /** Phiên bản giao diện, phải khớp APP_VERSION trong Schema.gs. */
-  var UI_VERSION = '1.9.4';
+  var UI_VERSION = '1.9.5';
 
   var S = { token: store.get('bh_token') || '', boot: null, thumbs: {}, view: '' };
   var busyCount = 0;
@@ -789,8 +794,8 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
     { id: 'meters',    icon: 'lightning-charge', label: 'Chốt điện nước', perm: 'METER_EDIT', mobile: true, short: 'Điện nước' },
     { id: 'invoices',  icon: 'receipt',      label: 'Hoá đơn',       perm: 'INVOICE_EDIT', mobile: true },
     { id: 'expenses',  icon: 'wallet2',      label: 'Chi phí',       perm: 'EXPENSE_ADD' },
-    { id: 'reports',   icon: 'bar-chart',    label: 'Báo cáo',       perm: 'REPORT_VIEW' },
-    { id: 'config',    icon: 'gear',         label: 'Cấu hình',      perm: 'CONFIG_EDIT', mobile: true }
+    { id: 'reports',   icon: 'bar-chart',    label: 'Báo cáo',       perm: 'REPORT_VIEW', mobile: true },
+    { id: 'config',    icon: 'gear',         label: 'Cấu hình',      perm: 'CONFIG_EDIT' }
   ];
   var VIEWS = {};
 
@@ -801,9 +806,17 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
       return '<a class="nav-link" href="#' + n.id + '" data-nav="' + n.id + '"><i class="bi bi-' + n.icon + '"></i>' + esc(n.label) +
         (n.soon ? '<span class="soon">' + n.soon + '</span>' : '') + '</a>';
     }).join('');
-    $('#bottom-nav').innerHTML = items.filter(function (n) { return n.mobile; }).slice(0, 6).map(function (n) {
+    var bottom = items.filter(function (n) { return n.mobile; }).slice(0, 6);
+    $('#bottom-nav').innerHTML = bottom.map(function (n) {
       return '<a href="#' + n.id + '" data-nav="' + n.id + '"><i class="bi bi-' + n.icon + '"></i>' + esc(n.short || n.label) + '</a>';
     }).join('');
+    // điện thoại: các mục không có ở thanh dưới (Cấu hình, Chi phí, Tạm trú…) nằm trong menu tài khoản góc trên
+    var more = items.filter(function (n) { return bottom.indexOf(n) < 0; });
+    var li = function (href, icon, label, attr) { return '<li><a class="dropdown-item" href="' + href + '"' + (attr || '') + '><i class="bi bi-' + icon + ' me-2"></i>' + esc(label) + '</a></li>'; };
+    $('#user-menu').innerHTML = '<li><h6 class="dropdown-header">' + esc(b.user.fullName || b.user.username) + '</h6></li>' +
+      more.map(function (n) { return li('#' + n.id, n.icon, n.label, ' data-nav="' + n.id + '"'); }).join('') +
+      (more.length ? '<li><hr class="dropdown-divider"></li>' : '') +
+      li('#account', 'person', 'Tài khoản', ' data-nav="account"') + li('#', 'box-arrow-right', 'Đăng xuất', ' data-act="logout"');
     $('#side-user').textContent = b.user.fullName || b.user.username;
     var same = b.version === UI_VERSION;
     $('#app-ver').innerHTML = same ? 'Phiên bản ' + esc(UI_VERSION) :
