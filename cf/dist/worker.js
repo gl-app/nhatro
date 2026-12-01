@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.6 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.7 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -6139,12 +6139,33 @@ var bySheet = Object.fromEntries(TABLES.map((t) => [t.sheet, t]));
 
 // worker/src/db.js
 function db(env) {
-  if (env.SQL)
-    return env.SQL;
+  if (env.SQL) {
+    const f = /* @__PURE__ */ __name((t, p) => env.SQL(t, p || []), "f");
+    f.end = async () => {
+    };
+    return f;
+  }
   if (!env.DATABASE_URL)
     throw new Error("Ch\u01B0a c\u1EA5u h\xECnh DATABASE_URL.");
-  const sql = ys(env.DATABASE_URL);
-  return (text, params = []) => sql.query(text, params);
+  let client2 = null, ready = null;
+  const q3 = /* @__PURE__ */ __name(async (text, params = []) => {
+    if (!ready) {
+      client2 = new ut({ connectionString: env.DATABASE_URL });
+      ready = client2.connect();
+    }
+    await ready;
+    return (await client2.query(text, params)).rows;
+  }, "q");
+  q3.end = async () => {
+    if (ready) {
+      try {
+        await ready;
+        await client2.end();
+      } catch (e) {
+      }
+    }
+  };
+  return q3;
 }
 __name(db, "db");
 var pad = /* @__PURE__ */ __name((n) => String(n).padStart(2, "0"), "pad");
@@ -6753,7 +6774,7 @@ async function presignGet(env, key, downloadName) {
 __name(presignGet, "presignGet");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.6";
+var APP_VERSION = "2.0.0-b2.7";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -12026,8 +12047,10 @@ async function handleImport(q_, env, req) {
         await q_('UPDATE "id_seq" SET "last" = $1 WHERE "prefix" = $2', [Number(n) || 0, prefix]);
       }
       const counts = {};
-      for (const t of TABLES)
-        counts[t.table] = (await q_(`SELECT count(*)::int AS n FROM ${q2(t.table)}`))[0].n;
+      const cnt = (await q_("SELECT " + TABLES.map((t, i) => `(SELECT count(*)::int FROM ${q2(t.table)}) AS c${i}`).join(", ")))[0];
+      TABLES.forEach((t, i) => {
+        counts[t.table] = cnt["c" + i];
+      });
       const sums = (await q_(`SELECT
           (SELECT coalesce(sum("total"), 0) FROM "invoices")::float8 AS invoices_total,
           (SELECT coalesce(sum("paid"), 0) FROM "invoices")::float8 AS invoices_paid,
@@ -12152,8 +12175,17 @@ var json = /* @__PURE__ */ __name((body, status, extra) => new Response(JSON.str
   status: status || 200,
   headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, extra)
 }), "json");
-async function handleApi(env, body, origin) {
-  const q3 = db(env);
+async function handleApi(env, body, origin, q0) {
+  const q3 = q0 || db(env);
+  try {
+    return await runApi(env, body, origin, q3);
+  } finally {
+    if (!q0)
+      await q3.end();
+  }
+}
+__name(handleApi, "handleApi");
+async function runApi(env, body, origin, q3) {
   const action = String(body.action || "");
   const payload = body.payload || {};
   if (action === "auth.login") {
@@ -12177,9 +12209,10 @@ async function handleApi(env, body, origin) {
     throw new AppError("B\u1EA1n kh\xF4ng c\xF3 quy\u1EC1n th\u1EF1c hi\u1EC7n thao t\xE1c n\xE0y (" + route.perm + ").");
   return route.fn({ q: q3, env, user, origin: origin || "" }, payload);
 }
-__name(handleApi, "handleApi");
+__name(runApi, "runApi");
 var src_default = {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
+    const wait = /* @__PURE__ */ __name((p) => ctx && ctx.waitUntil ? ctx.waitUntil(p) : p, "wait");
     const url2 = new URL(req.url);
     const cors = corsHeaders(env, req);
     if (req.method === "OPTIONS")
@@ -12188,10 +12221,13 @@ var src_default = {
       const need = ["DATABASE_URL", "JWT_SECRET", "R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"];
       const missing = need.filter((k) => !env[k]);
       let dbOk = false;
+      const q3 = db(env);
       try {
-        await db(env)("SELECT 1");
+        await q3("SELECT 1");
         dbOk = true;
       } catch (e) {
+      } finally {
+        wait(q3.end());
       }
       return json({ version: APP_VERSION, missingSecrets: missing, database: dbOk, bucket: !!env.FILES, importEnabled: !!env.IMPORT_SECRET }, 200, cors);
     }
@@ -12200,8 +12236,13 @@ var src_default = {
         return importPage(env);
       if (req.method === "POST") {
         try {
-          const r = await handleImport(db(env), env, req);
-          return json(r.body, r.status);
+          const q3 = db(env);
+          try {
+            const r = await handleImport(q3, env, req);
+            return json(r.body, r.status);
+          } finally {
+            wait(q3.end());
+          }
         } catch (e) {
           console.error("import", e);
           return json({ ok: false, error: e.message }, 500);
@@ -12209,8 +12250,14 @@ var src_default = {
       }
     }
     const hd = /^\/hd\/([^/]+)\/([\w-]+)$/.exec(url2.pathname);
-    if (req.method === "GET" && hd)
-      return publicInvoicePage(db(env), env, decodeURIComponent(hd[1]), hd[2]);
+    if (req.method === "GET" && hd) {
+      const q3 = db(env);
+      try {
+        return await publicInvoicePage(q3, env, decodeURIComponent(hd[1]), hd[2]);
+      } finally {
+        wait(q3.end());
+      }
+    }
     if (req.method === "POST" && url2.pathname === "/api") {
       let body;
       try {
@@ -12219,7 +12266,12 @@ var src_default = {
         return json({ ok: false, error: "D\u1EEF li\u1EC7u g\u1EEDi l\xEAn kh\xF4ng h\u1EE3p l\u1EC7." }, 400, cors);
       }
       try {
-        return json({ ok: true, data: await handleApi(env, body, url2.origin) }, 200, cors);
+        const q3 = db(env);
+        try {
+          return json({ ok: true, data: await handleApi(env, body, url2.origin, q3) }, 200, cors);
+        } finally {
+          wait(q3.end());
+        }
       } catch (e) {
         if (!(e instanceof AppError))
           console.error(body.action, e);
@@ -12229,7 +12281,8 @@ var src_default = {
     return json({ ok: false, error: "Kh\xF4ng t\xECm th\u1EA5y." }, 404, cors);
   },
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(cleanup(db(env), env));
+    const q3 = db(env);
+    ctx.waitUntil(cleanup(q3, env).finally(() => q3.end()));
   }
 };
 export {

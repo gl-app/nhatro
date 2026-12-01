@@ -123,8 +123,12 @@ const json = (body, status, extra) => new Response(JSON.stringify(body), {
 });
 
 /** origin: địa chỉ Worker (để dựng link hoá đơn gửi khách). */
-export async function handleApi(env, body, origin) {
-  const q = db(env);
+export async function handleApi(env, body, origin, q0) {
+  const q = q0 || db(env);
+  try { return await runApi(env, body, origin, q); } finally { if (!q0) await q.end(); }
+}
+
+async function runApi(env, body, origin, q) {
   const action = String(body.action || '');
   const payload = body.payload || {};
   if (action === 'auth.login') {
@@ -146,7 +150,9 @@ export async function handleApi(env, body, origin) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
+    // đóng kết nối Neon sau khi trả lời (test không có ctx thì đóng luôn)
+    const wait = (p) => (ctx && ctx.waitUntil ? ctx.waitUntil(p) : p);
     const url = new URL(req.url);
     const cors = corsHeaders(env, req);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -155,7 +161,8 @@ export default {
       const need = ['DATABASE_URL', 'JWT_SECRET', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
       const missing = need.filter((k) => !env[k]);
       let dbOk = false;
-      try { await db(env)('SELECT 1'); dbOk = true; } catch (e) { /* báo bên dưới */ }
+      const q = db(env);
+      try { await q('SELECT 1'); dbOk = true; } catch (e) { /* báo bên dưới */ } finally { wait(q.end()); }
       return json({ version: APP_VERSION, missingSecrets: missing, database: dbOk, bucket: !!env.FILES, importEnabled: !!env.IMPORT_SECRET }, 200, cors);
     }
 
@@ -164,8 +171,11 @@ export default {
       if (req.method === 'GET') return importPage(env);
       if (req.method === 'POST') {
         try {
-          const r = await handleImport(db(env), env, req);
-          return json(r.body, r.status);
+          const q = db(env);
+          try {
+            const r = await handleImport(q, env, req);
+            return json(r.body, r.status);
+          } finally { wait(q.end()); }
         } catch (e) {
           console.error('import', e);
           return json({ ok: false, error: e.message }, 500);
@@ -175,13 +185,17 @@ export default {
 
     // Trang hoá đơn gửi khách qua Zalo (không cần đăng nhập, chỉ cần chữ ký trong link)
     const hd = /^\/hd\/([^/]+)\/([\w-]+)$/.exec(url.pathname);
-    if (req.method === 'GET' && hd) return print.publicInvoicePage(db(env), env, decodeURIComponent(hd[1]), hd[2]);
+    if (req.method === 'GET' && hd) {
+      const q = db(env);
+      try { return await print.publicInvoicePage(q, env, decodeURIComponent(hd[1]), hd[2]); } finally { wait(q.end()); }
+    }
 
     if (req.method === 'POST' && url.pathname === '/api') {
       let body;
       try { body = JSON.parse(await req.text()); } catch (e) { return json({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ.' }, 400, cors); }
       try {
-        return json({ ok: true, data: await handleApi(env, body, url.origin) }, 200, cors);
+        const q = db(env);
+        try { return json({ ok: true, data: await handleApi(env, body, url.origin, q) }, 200, cors); } finally { wait(q.end()); }
       } catch (e) {
         if (!(e instanceof AppError)) console.error(body.action, e);
         return json({ ok: false, error: e instanceof AppError ? e.message : 'Lỗi hệ thống: ' + e.message, code: e.code }, 200, cors);
@@ -191,6 +205,7 @@ export default {
   },
 
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(files.cleanup(db(env), env));
+    const q = db(env);
+    ctx.waitUntil(files.cleanup(q, env).finally(() => q.end()));
   }
 };

@@ -69,7 +69,8 @@ export async function handleImport(q_, env, req) {
         await q_('UPDATE "id_seq" SET "last" = $1 WHERE "prefix" = $2', [Number(n) || 0, prefix]);
       }
       const counts = {};
-      for (const t of TABLES) counts[t.table] = (await q_(`SELECT count(*)::int AS n FROM ${q(t.table)}`))[0].n;
+      const cnt = (await q_('SELECT ' + TABLES.map((t, i) => `(SELECT count(*)::int FROM ${q(t.table)}) AS c${i}`).join(', ')))[0];
+      TABLES.forEach((t, i) => { counts[t.table] = cnt['c' + i]; });
       const sums = (await q_(`SELECT
           (SELECT coalesce(sum("total"), 0) FROM "invoices")::float8 AS invoices_total,
           (SELECT coalesce(sum("paid"), 0) FROM "invoices")::float8 AS invoices_paid,

@@ -1,17 +1,29 @@
 /**
  * db.js — Kết nối Neon và đổi tên cột giữa Postgres (room_id) và API (RoomID, giống app cũ).
  */
-import { neon } from '@neondatabase/serverless';
+import { Client } from '@neondatabase/serverless';
 import { byTable } from '../../shared/schema.js';
 
 /**
- * Trả hàm q(text, params) → mảng dòng. Test truyền env.SQL (PGlite) thay cho Neon.
+ * Trả hàm q(text, params) → mảng dòng, và q.end() để đóng kết nối. Test truyền env.SQL (PGlite) thay cho Neon.
+ *
+ * Dùng 1 kết nối WebSocket cho cả request (mở khi có câu lệnh đầu tiên): Cloudflare chỉ tính 1 lượt gọi ra ngoài,
+ * không như kiểu HTTP mỗi câu lệnh là 1 lượt (gói Workers miễn phí giới hạn 50 lượt / request).
  */
 export function db(env) {
-  if (env.SQL) return env.SQL;
+  if (env.SQL) { const f = (t, p) => env.SQL(t, p || []); f.end = async () => {}; return f; }
   if (!env.DATABASE_URL) throw new Error('Chưa cấu hình DATABASE_URL.');
-  const sql = neon(env.DATABASE_URL);
-  return (text, params = []) => sql.query(text, params);
+  let client = null, ready = null;
+  const q = async (text, params = []) => {
+    if (!ready) {
+      client = new Client({ connectionString: env.DATABASE_URL });
+      ready = client.connect();
+    }
+    await ready;
+    return (await client.query(text, params)).rows;
+  };
+  q.end = async () => { if (ready) { try { await ready; await client.end(); } catch (e) { /* đã đóng */ } } };
+  return q;
 }
 
 const pad = (n) => String(n).padStart(2, '0');
