@@ -6724,7 +6724,7 @@ async function presignPut(env, key, contentType) {
   const signed = await client(env).sign(objectUrl(env, key, PUT_TTL), {
     method: "PUT",
     headers: { "Content-Type": contentType },
-    aws: { signQuery: true }
+    aws: { signQuery: true, allHeaders: true }
   });
   return signed.url;
 }
@@ -6748,6 +6748,7 @@ var CONTRACT_DOC_TYPES = ["HOPDONG-KY", "PHULUC-KY", "NHANPHONG", "TRAPHONG", "T
 var METER_DOC_TYPES = ["HOADON-DIEN", "HOADON-NUOC", "DONGHO"];
 var ID_DOC_ENTITIES = { TENANT: true, INTAKE: true };
 var isDeleted = /* @__PURE__ */ __name((f) => String(f.DocType || "").startsWith("DEL:"), "isDeleted");
+var fileKey = /* @__PURE__ */ __name((f) => f.DriveFileId || f.drive_file_id || f.FileID || f.file_id, "fileKey");
 async function tenantVisible(q3, user, tenantId) {
   const rows = await q3(`SELECT c."block_id" FROM "contract_members" m JOIN "contracts" c ON c."contract_id" = m."contract_id"
                         WHERE m."tenant_id" = $1`, [tenantId]);
@@ -6903,7 +6904,8 @@ async function presign(q3, env, user, p) {
   const fileId = await nextId(q3, "F");
   const prefix = keyPrefix(p.entityType, docType, ctx, p.entityId);
   const r2Key = `${prefix}/${fileId}${isImage ? "_lg" : ""}.${ext}`;
-  const thumbKey = isImage ? `${prefix}/${fileId}_sm.webp` : null;
+  const thumbMime = p.thumbMimeType === "image/jpeg" ? "image/jpeg" : "image/webp";
+  const thumbKey = isImage ? `${prefix}/${fileId}_sm.${ALLOWED_MIME[thumbMime]}` : null;
   const nameParts = [docType, ctx.roomId, ctx.contractId || ctx.tenantId || ctx.expenseId, stamp()].filter(Boolean);
   await insert(q3, "files", {
     FileID: fileId,
@@ -6923,7 +6925,8 @@ async function presign(q3, env, user, p) {
   return {
     fileId,
     uploadUrl: await presignPut(env, r2Key, mime),
-    thumbUploadUrl: thumbKey ? await presignPut(env, thumbKey, "image/webp") : null,
+    thumbUploadUrl: thumbKey ? await presignPut(env, thumbKey, thumbMime) : null,
+    thumbContentType: thumbKey ? thumbMime : null,
     contentType: mime
   };
 }
@@ -6953,23 +6956,24 @@ async function complete(q3, env, user, p) {
     }
   }
   const res = await update(q3, "files", "FileID", f.FileID, { Status: "READY", SizeKB: Math.round(head.size / 1024) }, user);
-  const out = { file: res };
+  const out = { file: res, fileId: f.FileID, driveFileId: fileKey(f), name: f.FileName };
   if (p.replaceFileId) {
     const old = await findBy(q3, "files", "FileID", p.replaceFileId);
     if (old && old.EntityType === f.EntityType && old.EntityID === f.EntityID && !isDeleted(old)) {
       await softDelete(q3, user, old);
       out.replaced = old.FileID;
-      if (f.EntityType === "ROOM" && ctx.room && ctx.room.CoverFileId === old.FileID) {
-        await update(q3, "rooms", "RoomID", ctx.roomId, { CoverFileId: f.FileID }, user);
+      if (f.EntityType === "ROOM" && ctx.room && ctx.room.CoverFileId === fileKey(old)) {
+        await update(q3, "rooms", "RoomID", ctx.roomId, { CoverFileId: fileKey(f) }, user);
         out.cover = true;
       }
     }
   }
   if (f.EntityType === "ROOM" && ctx.room && !ctx.room.CoverFileId) {
-    await update(q3, "rooms", "RoomID", ctx.roomId, { CoverFileId: f.FileID }, user);
+    await update(q3, "rooms", "RoomID", ctx.roomId, { CoverFileId: fileKey(f) }, user);
     out.cover = true;
   }
   out.thumbUrl = f.ThumbKey ? await presignGet(env, f.ThumbKey) : null;
+  out.url = await presignGet(env, f.R2Key, f.FileName);
   return out;
 }
 __name(complete, "complete");
@@ -6986,6 +6990,7 @@ async function list(q3, env, user, p) {
   for (const r of rows) {
     out.push({
       FileID: r.file_id,
+      DriveFileId: fileKey(r),
       EntityType: r.entity_type,
       EntityID: r.entity_id,
       DocType: r.doc_type,
@@ -7000,6 +7005,39 @@ async function list(q3, env, user, p) {
   return out;
 }
 __name(list, "list");
+async function thumbs(q3, env, user, p) {
+  const ids = (p.driveFileIds || []).map(String).filter(Boolean).slice(0, 30);
+  if (!ids.length)
+    return {};
+  const rows = await q3(`SELECT * FROM "files" WHERE ("file_id" = ANY($1) OR "drive_file_id" = ANY($1)) AND "r2_key" IS NOT NULL
+                        AND "doc_type" NOT LIKE 'DEL:%' AND coalesce("status", 'READY') = 'READY'`, [ids]);
+  const cfgIds = new Set((await q3(`SELECT "value" FROM "settings" WHERE "key" IN ('LOGO_FILE_ID', 'WATERMARK_PAID_ID', 'WATERMARK_UNPAID_ID')`)).map((r) => r.value));
+  const checked = {};
+  const out = {};
+  for (const r of rows) {
+    const key = fileKey(r);
+    if (!cfgIds.has(key)) {
+      const k = r.entity_type + ":" + r.entity_id;
+      if (!(k in checked)) {
+        try {
+          await checkAccess(q3, user, r.entity_type, r.entity_id, false);
+          checked[k] = true;
+        } catch (e) {
+          checked[k] = false;
+        }
+      }
+      if (!checked[k])
+        continue;
+    }
+    if (!String(r.mime_type).startsWith("image/")) {
+      out[key] = "";
+      continue;
+    }
+    out[key] = await presignGet(env, r.thumb_key || r.r2_key);
+  }
+  return out;
+}
+__name(thumbs, "thumbs");
 async function url(q3, env, user, p) {
   const f = await findBy(q3, "files", "FileID", p.fileId);
   if (!f || isDeleted(f) || !f.R2Key)
@@ -7819,6 +7857,7 @@ var ROUTES = {
   "files.complete": { fn: (c, p) => complete(c.q, c.env, c.user, p) },
   "files.list": { fn: (c, p) => list(c.q, c.env, c.user, p) },
   "files.url": { fn: (c, p) => url(c.q, c.env, c.user, p) },
+  "files.thumbs": { fn: (c, p) => thumbs(c.q, c.env, c.user, p) },
   "files.delete": { fn: (c, p) => remove(c.q, c.user, p) }
   // B2: các nhóm còn lại (cấu hình, phòng, khách, hợp đồng, điện nước, hoá đơn, chi phí, báo cáo, đăng ký khách).
 };

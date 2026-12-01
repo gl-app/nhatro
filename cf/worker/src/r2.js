@@ -23,7 +23,7 @@ function objectUrl(env, key, ttl) {
 /** URL để trình duyệt PUT file. Content-Type bị ký cố định: gửi sai loại file thì R2 từ chối. */
 export async function presignPut(env, key, contentType) {
   const signed = await client(env).sign(objectUrl(env, key, PUT_TTL), {
-    method: 'PUT', headers: { 'Content-Type': contentType }, aws: { signQuery: true }
+    method: 'PUT', headers: { 'Content-Type': contentType }, aws: { signQuery: true, allHeaders: true }
   });
   return signed.url;
 }

@@ -1,0 +1,160 @@
+/**
+ * Giao diện app mới (cf/web/index.html) chạy trên Chromium, gọi Worker thật (PGlite) và R2 giả:
+ * đăng nhập bằng mật khẩu cũ → tạo dãy, phòng qua giao diện → tải ảnh phòng (nén WebP, PUT thẳng lên R2) → ảnh bìa.
+ */
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, mkdirSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { PGlite } from '@electric-sql/pglite';
+import { schemaSql, splitDdl } from '../shared/sql.js';
+import worker from '../worker/src/index.js';
+import { APP_VERSION } from '../worker/src/version.js';
+import { legacyHash, clearPermCache } from '../worker/src/auth.js';
+
+let chromium = null;
+try { chromium = createRequire(import.meta.url)('playwright').chromium; } catch (e) { /* không có Playwright */ }
+const NM = new URL('../../node_modules/', import.meta.url).pathname;
+let hasBootstrap = false;
+try { readFileSync(NM + 'bootstrap/dist/css/bootstrap.min.css'); hasBootstrap = true; } catch (e) { /* chưa cài */ }
+const SKIP = !chromium ? 'không có Playwright' : !hasBootstrap ? 'chạy npm i ở thư mục gốc để có bootstrap' : false;
+
+let pg, env;
+const objects = {};
+const SHOTS = new URL('./shots/', import.meta.url).pathname;
+
+before(async () => {
+  pg = new PGlite();
+  for (const s of splitDdl(schemaSql())) await pg.exec(s);
+  env = {
+    SQL: (t, p) => pg.query(t, p).then((r) => r.rows), JWT_SECRET: 'z'.repeat(40),
+    R2_ACCOUNT_ID: 'acc', R2_ACCESS_KEY_ID: 'AK', R2_SECRET_ACCESS_KEY: 'SK', R2_BUCKET: 'nhatro-files', ALLOWED_ORIGINS: 'http://app.test',
+    FILES: {
+      async head(k) { return objects[k] ? { size: objects[k].body.length, httpMetadata: { contentType: objects[k].type } } : null; },
+      async delete(keys) { [].concat(keys).forEach((k) => delete objects[k]); }
+    }
+  };
+  await pg.query('INSERT INTO users (username, password_hash, salt, full_name, role, block_scope, active) VALUES ($1,$2,$3,$4,$5,$6,true)',
+    ['admin', await legacyHash('muoi', 'matkhau-cu'), 'muoi', 'Chủ nhà', 'ADMIN', '*']);
+  const perms = ['CONFIG_EDIT', 'USER_EDIT', 'ROOM_VIEW', 'ROOM_EDIT', 'TENANT_VIEW', 'TENANT_EDIT', 'ID_DOC_VIEW', 'REPORT_VIEW', 'INVOICE_EDIT', 'METER_EDIT'];
+  for (const p of perms) await pg.query('INSERT INTO permissions (permission, label, admin) VALUES ($1, $1, true)', [p]);
+  await pg.exec(`INSERT INTO settings (key, value) VALUES ('APP_NAME', 'Nhà trọ Hani');
+    INSERT INTO lists (list_name, value, label, "order") VALUES ('RoomStatus','TRONG','Trống',1), ('RoomStatus','DANG_THUE','Đang thuê',3),
+      ('CalcType','METER_ELEC','Điện theo chỉ số (kWh)',1), ('CalcType','PER_ROOM','Cố định theo phòng',4),
+      ('PayCycle','DAU_THANG','Đầu tháng (trả trước)',1), ('PayCycle','CUOI_THANG','Cuối tháng (trả sau)',2), ('PayCycle','TUY_CHINH','Tuỳ chỉnh ngày',3);`);
+  clearPermCache();
+  mkdirSync(SHOTS, { recursive: true });
+});
+
+test('giao diện app mới: đăng nhập, tạo dãy + phòng, tải ảnh phòng lên R2', { skip: SKIP, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('requestfailed', (q) => /fonts\.googleapis/.test(q.url()) || errors.push('requestfailed ' + q.url().slice(0, 80) + ' ' + (q.failure() || {}).errorText));
+    page.on('response', (r) => { if (r.status() >= 400) errors.push('HTTP ' + r.status() + ' ' + r.url().slice(0, 80)); });
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+    const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+    const cfg = readFileSync(new URL('../web/config.js', import.meta.url), 'utf8').replace(/https:\/\/nhatro-api[^']+/, 'https://api.test/api');
+    await page.route('http://app.test/', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }));
+    await page.route(/http:\/\/app\.test\/config\.js/, (r) => r.fulfill({ contentType: 'application/javascript', body: cfg }));
+    await page.route('https://api.test/api', async (r) => {
+      const req = r.request();
+      const res = await worker.fetch(new Request('https://api.test/api', { method: req.method(), headers: { Origin: 'http://app.test' }, body: req.postData() }), env);
+      r.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
+    });
+    // R2 giả: nhận PUT có chữ ký, trả GET
+    await page.route(/acc\.r2\.cloudflarestorage\.com/, async (r) => {
+      const req = r.request();
+      const u = new URL(req.url());
+      const key = decodeURIComponent(u.pathname.replace('/nhatro-files/', ''));
+      const cors = { 'Access-Control-Allow-Origin': 'http://app.test', 'Access-Control-Allow-Methods': 'PUT, GET', 'Access-Control-Allow-Headers': 'Content-Type' };
+      if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+      if (!u.searchParams.get('X-Amz-Signature')) return r.fulfill({ status: 403, headers: cors });
+      if (req.method() === 'PUT') {
+        const signed = u.searchParams.get('X-Amz-SignedHeaders') || '';
+        if (!signed.includes('content-type')) return r.fulfill({ status: 403, headers: cors });
+        objects[key] = { body: req.postDataBuffer(), type: req.headers()['content-type'] };
+        return r.fulfill({ status: 200, headers: cors });
+      }
+      const o = objects[key];
+      return o ? r.fulfill({ status: 200, headers: Object.assign({ 'Content-Type': o.type }, cors), body: o.body }) : r.fulfill({ status: 404, headers: cors });
+    });
+    await page.route(/cdnjs\.cloudflare\.com/, (route) => {
+      const u = route.request().url();
+      let f = null;
+      if (u.includes('bootstrap.min.css') && !u.includes('icons')) f = NM + 'bootstrap/dist/css/bootstrap.min.css';
+      else if (u.includes('bootstrap.bundle.min.js')) f = NM + 'bootstrap/dist/js/bootstrap.bundle.min.js';
+      else if (u.includes('bootstrap-icons.min.css')) f = NM + 'bootstrap-icons/font/bootstrap-icons.min.css';
+      else if (/fonts\/bootstrap-icons\.woff2/.test(u)) f = NM + 'bootstrap-icons/font/fonts/bootstrap-icons.woff2';
+      if (f) return route.fulfill({ path: f });
+      return route.abort();
+    });
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+
+    await page.goto('http://app.test/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#lg-user');
+    assert.match(await page.textContent('#login-ver'), new RegExp(APP_VERSION.replace(/\./g, '\\.')));
+    await page.screenshot({ path: SHOTS + 'web-login.png' });
+    await page.fill('#lg-user', 'admin'); await page.fill('#lg-pass', 'matkhau-cu'); await page.click('#lg-btn');
+    await page.waitForSelector('#app-view:not(.d-none)');
+    assert.equal((await page.textContent('#app-ver')).trim(), 'Phiên bản ' + APP_VERSION);
+
+    // tạo dãy
+    await page.evaluate(() => { location.hash = '#config'; });
+    await page.click('[data-cfg="blocks"]');
+    await page.click('#blk-add');
+    await page.fill('#f-BlockID', 'HANI'); await page.fill('#f-BlockName', "Hani's house");
+    await page.fill('#f-Address', '12 Nguyễn Trãi'); await page.fill('#f-Contact1Name', 'Chị Hà'); await page.fill('#f-Contact1Phone', '0901234567');
+    await page.click('#modal-foot .btn-primary');
+    await page.waitForSelector('#cfg-pane tr[data-id="HANI"]');
+    await page.waitForTimeout(400);
+    // tạo phòng
+    await page.evaluate(() => { location.hash = '#rooms'; });
+    await page.click('#btn-add-room');
+    await page.fill('#f-RoomNo', '101'); await page.fill('#f-Floor', '1'); await page.fill('#f-BaseRent', '3.000.000'); await page.fill('#f-AreaM2', '20');
+    await page.click('#modal-foot .btn-primary');
+    await page.waitForSelector('.room-card[data-id="HANI-101"]');
+    await page.waitForTimeout(400);
+    const room = (await pg.query("SELECT base_rent, status FROM rooms WHERE room_id='HANI-101'")).rows[0];
+    assert.equal(Number(room.base_rent), 3000000);
+    assert.equal(room.status, 'TRONG');
+
+    // ảnh phòng: tạo ảnh 2000x1200 trong trình duyệt rồi chọn file
+    const png = Buffer.from(await page.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 2000; c.height = 1200;
+      const x = c.getContext('2d'); const g = x.createLinearGradient(0, 0, 2000, 1200);
+      g.addColorStop(0, '#0f4c5c'); g.addColorStop(1, '#f9c74f'); x.fillStyle = g; x.fillRect(0, 0, 2000, 1200);
+      return c.toDataURL('image/png').split(',')[1];
+    }), 'base64');
+    await page.click('.room-card[data-id="HANI-101"]');
+    await page.click('[data-tab="photos"]');
+    await page.waitForSelector('#room-file', { state: 'attached' });
+    await page.setInputFiles('#room-file', { name: 'phong.png', mimeType: 'image/png', buffer: png });
+    await page.waitForSelector('#room-photos .photo img', { timeout: 20000 });
+    await page.waitForSelector('#room-photos .badge-cover');
+    await page.screenshot({ path: SHOTS + 'web-room-photo.png' });
+
+    const f = (await pg.query("SELECT * FROM files WHERE entity_id='HANI-101'")).rows[0];
+    assert.equal(f.status, 'READY');
+    assert.equal(f.mime_type, 'image/webp');
+    assert.match(f.r2_key, /^rooms\/HANI\/HANI-101\/photos\/F000001_lg\.webp$/);
+    assert.equal(objects[f.r2_key].type, 'image/webp');
+    assert.ok(objects[f.thumb_key], 'có ảnh nhỏ');
+    assert.ok(objects[f.r2_key].body.length < 300 * 1024, 'ảnh đã nén');
+    assert.equal(f.width, 1600, 'thu về cạnh dài 1600px');
+    assert.equal((await pg.query("SELECT cover_file_id FROM rooms WHERE room_id='HANI-101'")).rows[0].cover_file_id, 'F000001');
+    assert.match(await page.getAttribute('#room-photos .photo img', 'src'), /_sm\.webp\?.*X-Amz-Signature/);
+  } catch (e) {
+    const pages = browser.contexts().flatMap((c) => c.pages());
+    if (pages[0]) await pages[0].screenshot({ path: SHOTS + 'web-fail.png' });
+    const fr = (await pg.query('SELECT file_id, status, r2_key, thumb_key, mime_type FROM files')).rows;
+    throw new Error(e.message + ' | lỗi trang: ' + errors.join(' ; ') + ' | files: ' + JSON.stringify(fr) + ' | r2: ' + Object.keys(objects).join(','));
+  } finally {
+    await browser.close();
+  }
+  assert.deepEqual(errors, []);
+});
+
+after(() => {});

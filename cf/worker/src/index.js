@@ -38,6 +38,7 @@ const ROUTES = {
   'files.complete': { fn: (c, p) => files.complete(c.q, c.env, c.user, p) },
   'files.list':     { fn: (c, p) => files.list(c.q, c.env, c.user, p) },
   'files.url':      { fn: (c, p) => files.url(c.q, c.env, c.user, p) },
+  'files.thumbs':   { fn: (c, p) => files.thumbs(c.q, c.env, c.user, p) },
   'files.delete':   { fn: (c, p) => files.remove(c.q, c.user, p) }
   // B2: các nhóm còn lại (cấu hình, phòng, khách, hợp đồng, điện nước, hoá đơn, chi phí, báo cáo, đăng ký khách).
 };

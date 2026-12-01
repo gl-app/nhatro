@@ -25,6 +25,8 @@ export const METER_DOC_TYPES = ['HOADON-DIEN', 'HOADON-NUOC', 'DONGHO'];
 const ID_DOC_ENTITIES = { TENANT: true, INTAKE: true };
 
 const isDeleted = (f) => String(f.DocType || '').startsWith('DEL:');
+/** Mã ảnh giao diện dùng làm khoá: file chuyển từ Drive giữ mã Drive cũ (ảnh bìa, logo đang trỏ tới), file mới dùng FileID. */
+export const fileKey = (f) => f.DriveFileId || f.drive_file_id || f.FileID || f.file_id;
 
 async function tenantVisible(q, user, tenantId) {
   const rows = await q(`SELECT c."block_id" FROM "contract_members" m JOIN "contracts" c ON c."contract_id" = m."contract_id"
@@ -133,7 +135,7 @@ export function keyPrefix(entityType, docType, ctx, entityId) {
 
 const stamp = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19).replace(/[-:]/g, '').replace('T', '-');
 
-/** p = { entityType, entityId, docType, mimeType, size, thumbSize?, width?, height?, replaceFileId? } */
+/** p = { entityType, entityId, docType, mimeType, size, thumbMimeType?, width?, height?, replaceFileId? } */
 export async function presign(q, env, user, p) {
   const ctx = await checkAccess(q, user, p.entityType, p.entityId, true);
   let docType = resolveDocType(user, p.entityType, p.docType);
@@ -154,7 +156,9 @@ export async function presign(q, env, user, p) {
   const fileId = await nextId(q, 'F');
   const prefix = keyPrefix(p.entityType, docType, ctx, p.entityId);
   const r2Key = `${prefix}/${fileId}${isImage ? '_lg' : ''}.${ext}`;
-  const thumbKey = isImage ? `${prefix}/${fileId}_sm.webp` : null;
+  // Ảnh nhỏ: WebP; Safari không xuất được WebP thì gửi JPEG.
+  const thumbMime = p.thumbMimeType === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
+  const thumbKey = isImage ? `${prefix}/${fileId}_sm.${ALLOWED_MIME[thumbMime]}` : null;
   const nameParts = [docType, ctx.roomId, ctx.contractId || ctx.tenantId || ctx.expenseId, stamp()].filter(Boolean);
   await insert(q, 'files', {
     FileID: fileId, EntityType: p.entityType, EntityID: String(p.entityId), DocType: docType, DriveFileId: null,
@@ -164,7 +168,8 @@ export async function presign(q, env, user, p) {
   return {
     fileId,
     uploadUrl: await presignPut(env, r2Key, mime),
-    thumbUploadUrl: thumbKey ? await presignPut(env, thumbKey, 'image/webp') : null,
+    thumbUploadUrl: thumbKey ? await presignPut(env, thumbKey, thumbMime) : null,
+    thumbContentType: thumbKey ? thumbMime : null,
     contentType: mime
   };
 }
@@ -191,26 +196,28 @@ export async function complete(q, env, user, p) {
     }
   }
   const res = await update(q, 'files', 'FileID', f.FileID, { Status: 'READY', SizeKB: Math.round(head.size / 1024) }, user);
-  const out = { file: res };
+  // Trường giống kết quả files.upload của app cũ để giao diện dùng lại: driveFileId = mã ảnh dùng làm khoá (ảnh bìa, thumbnail).
+  const out = { file: res, fileId: f.FileID, driveFileId: fileKey(f), name: f.FileName };
 
   if (p.replaceFileId) {
     const old = await findBy(q, 'files', 'FileID', p.replaceFileId);
     if (old && old.EntityType === f.EntityType && old.EntityID === f.EntityID && !isDeleted(old)) {
       await softDelete(q, user, old);
       out.replaced = old.FileID;
-      if (f.EntityType === 'ROOM' && ctx.room && ctx.room.CoverFileId === old.FileID) {
-        await update(q, 'rooms', 'RoomID', ctx.roomId, { CoverFileId: f.FileID }, user);
+      if (f.EntityType === 'ROOM' && ctx.room && ctx.room.CoverFileId === fileKey(old)) {
+        await update(q, 'rooms', 'RoomID', ctx.roomId, { CoverFileId: fileKey(f) }, user);
         out.cover = true;
       }
     }
   }
   // Ảnh phòng đầu tiên tự thành ảnh bìa.
   if (f.EntityType === 'ROOM' && ctx.room && !ctx.room.CoverFileId) {
-    await update(q, 'rooms', 'RoomID', ctx.roomId, { CoverFileId: f.FileID }, user);
+    await update(q, 'rooms', 'RoomID', ctx.roomId, { CoverFileId: fileKey(f) }, user);
     out.cover = true;
   }
   // TODO B2 (nhóm Điện nước): ảnh hoá đơn điện/nước gắn vào bảng meters như attachBill_ ở app cũ.
   out.thumbUrl = f.ThumbKey ? await presignGet(env, f.ThumbKey) : null;
+  out.url = await presignGet(env, f.R2Key, f.FileName);
   return out;
 }
 
@@ -224,10 +231,37 @@ export async function list(q, env, user, p) {
   const out = [];
   for (const r of rows) {
     out.push({
-      FileID: r.file_id, EntityType: r.entity_type, EntityID: r.entity_id, DocType: r.doc_type, FileName: r.file_name,
+      FileID: r.file_id, DriveFileId: fileKey(r), EntityType: r.entity_type, EntityID: r.entity_id, DocType: r.doc_type, FileName: r.file_name,
       MimeType: r.mime_type, SizeKB: r.size_kb, Width: r.width, Height: r.height,
       thumbUrl: r.thumb_key ? await presignGet(env, r.thumb_key) : null
     });
+  }
+  return out;
+}
+
+/**
+ * Ảnh nhỏ theo mã (giống files.thumbs của app cũ): { driveFileIds: [mã] } → { mã: link ảnh nhỏ hết hạn sau 5 phút }.
+ * Chỉ trả ảnh người dùng được xem; logo/watermark (mã trong Cài đặt) ai đăng nhập cũng xem được.
+ */
+export async function thumbs(q, env, user, p) {
+  const ids = (p.driveFileIds || []).map(String).filter(Boolean).slice(0, 30);
+  if (!ids.length) return {};
+  const rows = await q(`SELECT * FROM "files" WHERE ("file_id" = ANY($1) OR "drive_file_id" = ANY($1)) AND "r2_key" IS NOT NULL
+                        AND "doc_type" NOT LIKE 'DEL:%' AND coalesce("status", 'READY') = 'READY'`, [ids]);
+  const cfgIds = new Set((await q(`SELECT "value" FROM "settings" WHERE "key" IN ('LOGO_FILE_ID', 'WATERMARK_PAID_ID', 'WATERMARK_UNPAID_ID')`)).map((r) => r.value));
+  const checked = {};
+  const out = {};
+  for (const r of rows) {
+    const key = fileKey(r);
+    if (!cfgIds.has(key)) {
+      const k = r.entity_type + ':' + r.entity_id;
+      if (!(k in checked)) {
+        try { await checkAccess(q, user, r.entity_type, r.entity_id, false); checked[k] = true; } catch (e) { checked[k] = false; }
+      }
+      if (!checked[k]) continue;
+    }
+    if (!String(r.mime_type).startsWith('image/')) { out[key] = ''; continue; }
+    out[key] = await presignGet(env, r.thumb_key || r.r2_key);
   }
   return out;
 }

@@ -4,3 +4,4 @@ node_modules/
 migrate.sql
 *.xlsx
 .bundle/
+test/shots/

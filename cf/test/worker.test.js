@@ -90,6 +90,7 @@ test('tải ảnh CCCD: khoá R2 chỉ có mã, URL ký sẵn, xác nhận, xem 
   assert.equal(u.pathname, '/nhatro-files/tenants/T00001/id/CCCD-TRUOC/F000001_lg.webp');
   assert.ok(u.searchParams.get('X-Amz-Signature'));
   assert.equal(u.searchParams.get('X-Amz-Expires'), '300');
+  assert.equal(u.searchParams.get('X-Amz-SignedHeaders'), 'content-type;host', 'loại file bị ký cố định');
   assert.ok(!/Nguyen|079095/.test(p.uploadUrl));
   // trước khi file lên R2 thì chưa xác nhận được
   assert.match((await call('files.complete', { fileId: p.fileId }, t)).error, /chưa lên tới/);
