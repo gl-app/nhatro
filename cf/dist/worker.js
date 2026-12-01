@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.4 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.5 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -6753,7 +6753,7 @@ async function presignGet(env, key, downloadName) {
 __name(presignGet, "presignGet");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.4";
+var APP_VERSION = "2.0.0-b2.5";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -9888,6 +9888,233 @@ function billingAlerts(user, D, today, rc, push, mine, label) {
 }
 __name(billingAlerts, "billingAlerts");
 
+// worker/src/print.js
+var INV_OPEN4 = ["DA_PHAT_HANH", "TRA_MOT_PHAN"];
+var bool5 = /* @__PURE__ */ __name((v2) => v2 === true || String(v2).toUpperCase() === "TRUE" || v2 === 1 || v2 === "1", "bool");
+var pad23 = /* @__PURE__ */ __name((v2) => {
+  const t = String(v2 == null ? "" : v2).trim();
+  return /^\d$/.test(t) ? "0" + t : t;
+}, "pad2");
+var vnd3 = /* @__PURE__ */ __name((n) => Math.round(toNum(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " \u0111", "vnd");
+var dmy3 = /* @__PURE__ */ __name((d2) => d2 ? String(d2).slice(8, 10) + "/" + String(d2).slice(5, 7) + "/" + String(d2).slice(0, 4) : "", "dmy");
+var perLabel3 = /* @__PURE__ */ __name((p) => {
+  const a2 = perStr(p).split("-");
+  return a2[1] + "/" + a2[0];
+}, "perLabel");
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+__name(esc, "esc");
+function fmtPhone(p) {
+  const s = String(p == null ? "" : p).trim();
+  let d2 = s.replace(/\D/g, "");
+  if (/^\d{9}$/.test(d2) && s === d2)
+    d2 = "0" + d2;
+  return d2.length === 10 ? d2.slice(0, 4) + "." + d2.slice(4, 7) + "." + d2.slice(7) : s;
+}
+__name(fmtPhone, "fmtPhone");
+function b64(buf) {
+  const bytes = new Uint8Array(buf);
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 32768)
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+  return btoa(s);
+}
+__name(b64, "b64");
+async function imageDataUrl(q3, env, id, thumb) {
+  if (!id || !env.FILES || !env.FILES.get)
+    return "";
+  const r = (await q3(`SELECT "r2_key", "thumb_key", "mime_type" FROM "files" WHERE ("file_id" = $1 OR "drive_file_id" = $1) AND "r2_key" IS NOT NULL
+                       AND "doc_type" NOT LIKE 'DEL:%' LIMIT 1`, [id]))[0];
+  if (!r)
+    return "";
+  const key = thumb && r.thumb_key ? r.thumb_key : r.r2_key;
+  const o = await env.FILES.get(key);
+  if (!o)
+    return "";
+  const buf = await o.arrayBuffer();
+  if (buf.byteLength > 3 * 1024 * 1024)
+    return "";
+  const type = o.httpMetadata && o.httpMetadata.contentType || r.mime_type || "image/webp";
+  return "data:" + type + ";base64," + b64(buf);
+}
+__name(imageDataUrl, "imageDataUrl");
+async function vietQr(block, amount, info) {
+  if (!block.BankBin || !block.BankAccountNo)
+    return "";
+  const url2 = "https://img.vietqr.io/image/" + encodeURIComponent(block.BankBin) + "-" + encodeURIComponent(block.BankAccountNo) + "-compact.png?amount=" + Math.round(amount) + "&addInfo=" + encodeURIComponent(info) + "&accountName=" + encodeURIComponent(block.BankAccountName || "");
+  try {
+    const res = await fetch(url2);
+    if (!res.ok)
+      return "";
+    return "data:" + (res.headers.get("Content-Type") || "image/png") + ";base64," + b64(await res.arrayBuffer());
+  } catch (e) {
+    return "";
+  }
+}
+__name(vietQr, "vietQr");
+function renderInvoiceHtml(inv, lines, block, room, tenantName2, img) {
+  const period = String(inv.Period).split("-");
+  const rows = lines.map((l, i) => {
+    const meter = l.CalcType === "METER_ELEC" || l.CalcType === "METER_WATER";
+    const qty = meter ? String(l.Qty).replace(".", ",") : pad23(String(l.Qty).replace(".", ","));
+    return '<tr><td class="c">' + pad23(i + 1) + "</td><td>" + esc(l.Description) + '</td><td class="r">' + esc(qty) + '</td><td class="r">' + vnd3(l.UnitPrice) + '</td><td class="r">' + vnd3(l.Amount) + "</td></tr>";
+  }).join("");
+  const debts = inv.prevDebt || [];
+  const debtHtml = debts.length ? '<div class="debt"><b>Nh\u1EAFc n\u1EE3 k\u1EF3 tr\u01B0\u1EDBc</b> (ch\u01B0a c\u1ED9ng v\xE0o ho\xE1 \u0111\u01A1n n\xE0y): ' + debts.map((d2) => "th\xE1ng " + esc(d2.period) + " c\xF2n " + vnd3(d2.balance) + " (" + esc(d2.id) + ")").join("; ") + "</div>" : "";
+  const contacts = [
+    block.Contact1Name && block.Contact1Name + " " + fmtPhone(block.Contact1Phone),
+    block.Contact2Name && block.Contact2Name + " " + fmtPhone(block.Contact2Phone)
+  ].filter(Boolean).join(" \xB7 ");
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ho\xE1 \u0111\u01A1n ' + esc(inv.InvoiceID) + '</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#1f2933;margin:0;background:#fff}.page{position:relative;max-width:182mm;margin:0 auto;padding:4mm 0;background:#fff}.wm{position:absolute;top:8mm;left:6mm;width:170mm;height:240mm;overflow:hidden;z-index:0}.wm img{width:170mm;height:240mm}.wrap{position:relative;z-index:1}.hd{border-bottom:3px solid #0f4c5c;padding-bottom:8px;margin-bottom:12px}.hd table{width:100%}.logo{width:64px;height:64px;object-fit:contain}.brand{font-size:18px;font-weight:bold;color:#0f4c5c}.muted{color:#5f6b7a}h1{text-align:center;color:#0f4c5c;font-size:20px;margin:10px 0 2px}.sub{text-align:center;margin-bottom:12px}table.info{width:100%;margin-bottom:10px}table.info td{padding:2px 0}table.ln{width:100%;border-collapse:collapse}table.ln th{background:#0f4c5c;color:#fff;padding:6px;font-size:11px}table.ln td{border-bottom:1px solid #dde3e8;padding:6px}.r{text-align:right}.c{text-align:center}.tot td{font-weight:bold;font-size:14px;border-top:2px solid #0f4c5c}.pay{margin-top:14px;width:100%}.pay td{vertical-align:top}.qr{width:150px}.note{margin-top:12px;font-size:11px;color:#5f6b7a}.debt{margin-top:12px;padding:8px 10px;border:1px solid #f0b429;background:#fffbea;font-size:11.5px}.bill{page-break-before:always;position:relative;z-index:1}.bill img{max-width:100%;max-height:250mm}</style></head><body><div class="page" data-page="1">' + (img.wm ? '<div class="wm"><img src="' + img.wm + '"></div>' : "") + '<div class="wrap"><div class="hd"><table><tr>' + (img.logo ? '<td style="width:72px"><img class="logo" src="' + img.logo + '"></td>' : "") + '<td><div class="brand">' + esc(block.BlockName) + '</div><div class="muted">' + esc(block.Address) + '</div><div class="muted">' + esc(contacts) + '</div></td><td class="r"><b>S\u1ED1: ' + esc(inv.InvoiceID) + '</b><br><span class="muted">Ng\xE0y l\u1EADp: ' + esc(inv.IssueDate) + '</span><br><span class="muted">H\u1EA1n thanh to\xE1n: ' + esc(inv.DueDate) + '</span></td></tr></table></div><h1>HO\xC1 \u0110\u01A0N TI\u1EC0N PH\xD2NG</h1><div class="sub">Th\xE1ng ' + esc(period[1]) + "/" + esc(period[0]) + '</div><table class="info"><tr><td>Ph\xF2ng: <b>' + esc(room.RoomNo) + "</b> (" + esc(room.RoomID) + ')</td><td class="r">Kh\xE1ch thu\xEA: <b>' + esc(tenantName2) + '</b></td></tr></table><table class="ln"><tr><th>#</th><th style="text-align:left">Kho\u1EA3n</th><th class="r">SL</th><th class="r">\u0110\u01A1n gi\xE1</th><th class="r">Th\xE0nh ti\u1EC1n</th></tr>' + rows + (toNum(inv.Discount) ? '<tr><td></td><td colspan="3">C\u1ED9ng</td><td class="r">' + vnd3(inv.SubTotal) + '</td></tr><tr><td></td><td colspan="3">Gi\u1EA3m gi\xE1</td><td class="r">-' + vnd3(inv.Discount) + "</td></tr>" : "") + '<tr class="tot"><td></td><td colspan="3">T\u1ED4NG C\u1ED8NG</td><td class="r">' + vnd3(inv.Total) + "</td></tr>" + (toNum(inv.Paid) ? '<tr><td></td><td colspan="3">\u0110\xE3 thanh to\xE1n</td><td class="r">' + vnd3(inv.Paid) + '</td></tr><tr><td></td><td colspan="3"><b>C\xF2n l\u1EA1i</b></td><td class="r"><b>' + vnd3(inv.Balance) + "</b></td></tr>" : "") + '</table><table class="pay"><tr><td>' + (block.BankAccountNo ? "<b>Chuy\u1EC3n kho\u1EA3n:</b><br>" + esc(block.BankName) + "<br>STK: <b>" + esc(block.BankAccountNo) + "</b><br>Ch\u1EE7 TK: " + esc(block.BankAccountName) + "<br>N\u1ED9i dung: <b>" + esc(inv.InvoiceID) + "</b>" : "") + "</td>" + (img.qr ? '<td class="r"><img class="qr" src="' + img.qr + '"></td>' : "") + "</tr></table>" + debtHtml + (inv.Note ? '<div class="note">Ghi ch\xFA: ' + esc(inv.Note) + "</div>" : "") + '<div class="note">Xin c\u1EA3m \u01A1n qu\xFD kh\xE1ch!</div></div></div>' + (inv.billImages || []).map((b2) => '<div class="page bill" data-page="1"><div class="brand" style="margin-bottom:8px">\u1EA2nh ho\xE1 \u0111\u01A1n ' + esc(b2.label) + " th\xE1ng " + esc(period[1]) + "/" + esc(period[0]) + '</div><img src="' + b2.src + '"></div>').join("") + "</body></html>";
+}
+__name(renderInvoiceHtml, "renderInvoiceHtml");
+async function invoiceImages(q3, env, settings, block, inv) {
+  const paid = inv.Status === "DA_THU";
+  const [wm, logo, qr] = await Promise.all([
+    imageDataUrl(q3, env, settings[paid ? "WATERMARK_PAID_ID" : "WATERMARK_UNPAID_ID"]),
+    imageDataUrl(q3, env, settings.LOGO_FILE_ID, true),
+    paid ? "" : vietQr(block, inv.Balance, inv.InvoiceID)
+  ]);
+  return { wm, logo, qr };
+}
+__name(invoiceImages, "invoiceImages");
+async function hmac2(secret, text) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(text)));
+  return btoa(String.fromCharCode(...sig)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "").slice(0, 22);
+}
+__name(hmac2, "hmac");
+var invoiceSig = /* @__PURE__ */ __name((env, id) => hmac2(env.JWT_SECRET, "invoice-link:" + id), "invoiceSig");
+async function invoiceHtml(q3, env, v2) {
+  const cfg = await getConfig(q3), period = perStr(v2.Period);
+  const room = cfg.Rooms.find((r) => r.RoomID === v2.RoomID) || { RoomID: v2.RoomID, RoomNo: v2.RoomID };
+  const block = cfg.Blocks.find((b2) => b2.BlockID === v2.BlockID) || {};
+  const c = await findBy(q3, "contracts", "ContractID", v2.ContractID) || {};
+  const t = c.MainTenantID ? await findBy(q3, "tenants", "TenantID", c.MainTenantID) : null;
+  const [lines, debt, meters] = await Promise.all([
+    all(q3, "invoice_lines", '"invoice_id" = $1', [v2.InvoiceID], '"line_no"'),
+    all(q3, "invoices", '"contract_id" = $1 AND "invoice_id" <> $2 AND "status" = ANY($3) AND "balance" > 0 AND "period" < $4', [v2.ContractID, v2.InvoiceID, INV_OPEN4, period], '"period"'),
+    all(q3, "meters", '"room_id" = $1 AND "period" = $2', [v2.RoomID, period])
+  ]);
+  const m = meters[0];
+  const bills = [];
+  if (m && m.ElecBillFileId && lines.some((l) => l.CalcType === "ELEC_EVN"))
+    bills.push({ id: m.ElecBillFileId, label: "ti\u1EC1n \u0111i\u1EC7n" });
+  if (m && m.WaterBillFileId && lines.some((l) => l.CalcType === "WATER_BILL"))
+    bills.push({ id: m.WaterBillFileId, label: "ti\u1EC1n n\u01B0\u1EDBc" });
+  const billImages = [];
+  for (const b2 of bills) {
+    const src = await imageDataUrl(q3, env, b2.id);
+    if (src)
+      billImages.push({ label: b2.label, src });
+  }
+  const inv = Object.assign({}, v2, {
+    Period: period,
+    IssueDate: dmy3(v2.IssueDate),
+    DueDate: dmy3(v2.DueDate),
+    prevDebt: debt.map((x2) => ({ period: perLabel3(x2.Period), id: x2.InvoiceID, balance: toNum(x2.Balance) })),
+    billImages
+  });
+  const html = renderInvoiceHtml(inv, lines, block, room, t ? t.FullName : "", await invoiceImages(q3, env, cfg.settings, block, inv));
+  return { html, block, room, inv };
+}
+__name(invoiceHtml, "invoiceHtml");
+async function invoicePdf(q3, env, user, p, origin) {
+  const v2 = p.InvoiceID ? await findBy(q3, "invoices", "InvoiceID", p.InvoiceID) : null;
+  if (!v2)
+    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y ho\xE1 \u0111\u01A1n " + p.InvoiceID + ".");
+  requirePerm(user, "INVOICE_EDIT", v2.BlockID);
+  if (v2.Status === "NHAP" || v2.Status === "HUY")
+    throw new AppError(v2.Status === "NHAP" ? "Ph\xE1t h\xE0nh ho\xE1 \u0111\u01A1n tr\u01B0\u1EDBc khi xu\u1EA5t PDF." : "Ho\xE1 \u0111\u01A1n \u0111\xE3 hu\u1EF7.");
+  const { html, block, room, inv } = await invoiceHtml(q3, env, v2);
+  const url2 = (origin || "") + "/hd/" + encodeURIComponent(v2.InvoiceID) + "/" + await invoiceSig(env, v2.InvoiceID);
+  const shareText = [
+    (block.BlockName || "") + " \u2013 Ph\xF2ng " + room.RoomNo + ": ho\xE1 \u0111\u01A1n th\xE1ng " + perLabel3(inv.Period),
+    "T\u1ED5ng: " + vnd3(v2.Total) + (toNum(v2.Paid) ? " \xB7 \u0110\xE3 tr\u1EA3: " + vnd3(v2.Paid) + " \xB7 C\xF2n l\u1EA1i: " + vnd3(v2.Balance) : ""),
+    v2.Status === "DA_THU" ? "\u0110\xE3 thanh to\xE1n \u0111\u1EE7. C\u1EA3m \u01A1n anh/ch\u1ECB!" : "H\u1EA1n thanh to\xE1n: " + inv.DueDate + (block.BankAccountNo ? "\nChuy\u1EC3n kho\u1EA3n " + (block.BankName || "") + " " + block.BankAccountNo + " (" + (block.BankAccountName || "") + "), n\u1ED9i dung: " + v2.InvoiceID : ""),
+    "Xem ho\xE1 \u0111\u01A1n: " + url2
+  ].join("\n");
+  return { html, name: "HOADON_" + v2.RoomID + "_" + v2.InvoiceID + ".pdf", url: url2, shareText, mimeType: "application/pdf" };
+}
+__name(invoicePdf, "invoicePdf");
+async function publicInvoicePage(q3, env, id, sig) {
+  const page = /* @__PURE__ */ __name((body, status) => new Response('<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ho\xE1 \u0111\u01A1n</title></head><body style="font-family:Arial,sans-serif;padding:24px;color:#1f2933">' + body + "</body></html>", { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } }), "page");
+  if (!id || !sig || sig !== await invoiceSig(env, id))
+    return page("Link ho\xE1 \u0111\u01A1n kh\xF4ng \u0111\xFAng.", 404);
+  const v2 = await findBy(q3, "invoices", "InvoiceID", id);
+  if (!v2 || v2.Status === "NHAP")
+    return page("Kh\xF4ng t\xECm th\u1EA5y ho\xE1 \u0111\u01A1n.", 404);
+  if (v2.Status === "HUY")
+    return page("Ho\xE1 \u0111\u01A1n " + esc(id) + " \u0111\xE3 hu\u1EF7. Vui l\xF2ng li\xEAn h\u1EC7 ch\u1EE7 nh\xE0.", 410);
+  return new Response((await invoiceHtml(q3, env, v2)).html, { headers: {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": "no-store",
+    "X-Robots-Tag": "noindex",
+    "Referrer-Policy": "no-referrer"
+  } });
+}
+__name(publicInvoicePage, "publicInvoicePage");
+async function demoInvoicePdf(q3, env, user, p) {
+  const cfg = await getConfig(q3);
+  const room = cfg.Rooms.find((r) => r.RoomID === p.roomId);
+  if (!room)
+    throw new AppError("Ch\u1ECDn 1 ph\xF2ng \u0111\u1EC3 l\xE0m th\u1EED.");
+  requirePerm(user, "INVOICE_EDIT", room.BlockID);
+  const block = cfg.Blocks.find((b2) => b2.BlockID === room.BlockID) || {};
+  const today = todayVN(), period = today.slice(0, 7);
+  const lines = [{ Description: "Ti\u1EC1n ph\xF2ng", Qty: 1, UnitPrice: toNum(room.BaseRent), Amount: toNum(room.BaseRent) }];
+  const sample = { METER_ELEC: 85, ELEC_EVN: 85, METER_WATER: 4, PER_PERSON: 2, PER_ROOM: 1 };
+  effectiveFees(cfg.Fees, room, today).forEach((f) => {
+    if (f.CalcType === "OPTIONAL" || bool5(f.Free))
+      return;
+    if (f.CalcType === "ELEC_EVN" || f.CalcType === "WATER_BILL") {
+      const amt = f.CalcType === "ELEC_EVN" ? 25e4 : 8e4;
+      lines.push({ Description: f.FeeName + (f.CalcType === "ELEC_EVN" ? " (theo ho\xE1 \u0111\u01A1n \u0111i\u1EC7n)" : " (theo ho\xE1 \u0111\u01A1n n\u01B0\u1EDBc)"), Qty: 1, UnitPrice: amt, Amount: amt });
+      return;
+    }
+    const n = sample[f.CalcType] || 1;
+    lines.push({ Description: f.FeeName + (f.Unit ? " (" + f.Unit + ")" : ""), Qty: n, UnitPrice: toNum(f.UnitPrice), Amount: n * toNum(f.UnitPrice) });
+  });
+  const total = lines.reduce((s, l) => s + l.Amount, 0);
+  const paid = p.status === "DA_THU";
+  const id = "INV" + period.replace("-", "").slice(2) + "-" + room.RoomID + "-DEMO";
+  const due = new Date(Date.parse(today) + 5 * 864e5).toISOString().slice(0, 10);
+  const inv = {
+    InvoiceID: id,
+    Period: period,
+    IssueDate: dmy3(today),
+    DueDate: dmy3(due),
+    Total: total,
+    Paid: paid ? total : 0,
+    Balance: paid ? 0 : total,
+    Status: p.status,
+    Note: "B\u1EA3n l\xE0m th\u1EED: ch\u1EC9 s\u1ED1 \u0111i\u1EC7n n\u01B0\u1EDBc l\xE0 s\u1ED1 gi\u1EA3 \u0111\u1ECBnh."
+  };
+  const html = renderInvoiceHtml(inv, lines, block, room, "Nguy\u1EC5n V\u0103n A", await invoiceImages(q3, env, cfg.settings, block, inv));
+  return { html, name: "HOADON_" + room.RoomID + "_" + id + ".pdf", url: "", mimeType: "application/pdf" };
+}
+__name(demoInvoicePdf, "demoInvoicePdf");
+async function reportPdf(q3, user, p) {
+  const d2 = await reportYear(q3, user, p);
+  const cfg = await getConfig(q3);
+  const bname = d2.blockId ? (cfg.Blocks.find((b2) => b2.BlockID === d2.blockId) || {}).BlockName || d2.blockId : "T\u1EA5t c\u1EA3 d\xE3y";
+  const n = /* @__PURE__ */ __name((v2) => Math.round(toNum(v2)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."), "n");
+  const sgn = /* @__PURE__ */ __name((v2) => (v2 < 0 ? "\u2212" : "") + n(Math.abs(v2)), "sgn");
+  const th = /* @__PURE__ */ __name((s, r) => "<th" + (r ? ' class="r"' : "") + ">" + s + "</th>", "th");
+  const head12 = "<tr>" + th("Kho\u1EA3n") + d2.months.map((m) => th("T" + m.period.slice(5), 1)).join("") + th("C\u1EA3 n\u0103m", 1) + "</tr>";
+  const grid = /* @__PURE__ */ __name((title, rows, label) => !rows.length ? "" : "<h3>" + title + '</h3><table class="sm">' + head12 + rows.map((r) => "<tr><td>" + esc(label ? label(r.key) : r.key) + "</td>" + r.months.map((v2) => '<td class="r">' + (v2 ? sgn(v2) : "") + "</td>").join("") + '<td class="r b">' + sgn(r.total) + "</td></tr>").join("") + "</table>", "grid");
+  const cats = {};
+  cfg.Lists.forEach((l) => {
+    if (l.ListName === "ExpenseCategory")
+      cats[l.Value] = l.Label;
+  });
+  const today = dmy3(todayVN());
+  const html = '<!doctype html><html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#1f2933;margin:0;background:#fff}.page{padding:2mm}h1{font-size:18px;margin:0 0 2px}h3{font-size:13px;margin:16px 0 6px}.muted{color:#6b7280}table{border-collapse:collapse;width:100%}th,td{border:1px solid #d1d5db;padding:4px 6px}th{background:#f3f4f6;text-align:left}.r{text-align:right}.b{font-weight:bold}table.sm td,table.sm th{font-size:9.5px;padding:3px 4px}.kpi td{border:none;padding:4px 12px 4px 0}.kpi b{font-size:15px}.neg{color:#b91c1c}</style></head><body><div class="page" data-page="1"><h1>B\xE1o c\xE1o n\u0103m ' + d2.year + " \xB7 " + esc(bname) + '</h1><div class="muted">L\u1EADp ng\xE0y ' + today + '. Doanh thu theo ho\xE1 \u0111\u01A1n \u0111\xE3 ph\xE1t h\xE0nh c\u1EE7a k\u1EF3; \u0111\xE3 thu theo ng\xE0y kh\xE1ch tr\u1EA3; l\xE3i r\xF2ng = doanh thu \u2212 chi ph\xED.</div><table class="kpi" style="width:auto;margin-top:10px"><tr><td>Doanh thu<br><b>' + n(d2.totals.revenue) + " \u0111</b></td><td>\u0110\xE3 thu<br><b>" + n(d2.totals.collected) + " \u0111</b></td><td>Chi ph\xED<br><b>" + n(d2.totals.expense) + ' \u0111</b></td><td>L\xE3i r\xF2ng<br><b class="' + (d2.totals.net < 0 ? "neg" : "") + '">' + sgn(d2.totals.net) + " \u0111</b></td></tr></table><h3>Theo th\xE1ng</h3><table><tr>" + th("Th\xE1ng") + th("Doanh thu", 1) + th("\u0110\xE3 thu", 1) + th("Chi ph\xED", 1) + th("L\xE3i r\xF2ng", 1) + "</tr>" + d2.months.map((m) => "<tr><td>" + m.period.slice(5) + "/" + m.period.slice(0, 4) + '</td><td class="r">' + n(m.revenue) + '</td><td class="r">' + n(m.collected) + '</td><td class="r">' + n(m.expense) + '</td><td class="r' + (m.net < 0 ? " neg" : "") + '">' + sgn(m.net) + "</td></tr>").join("") + '<tr class="b"><td>C\u1EA3 n\u0103m</td><td class="r">' + n(d2.totals.revenue) + '</td><td class="r">' + n(d2.totals.collected) + '</td><td class="r">' + n(d2.totals.expense) + '</td><td class="r">' + sgn(d2.totals.net) + "</td></tr></table>" + grid("Doanh thu theo kho\u1EA3n", d2.items) + grid("Chi ph\xED theo lo\u1EA1i", d2.categories, (k) => cats[k] || k) + "<h3>C\xF4ng n\u1EE3 theo ph\xF2ng (\u0111\u1EBFn " + today + ")</h3>" + (d2.debts.length ? "<table><tr>" + th("Ph\xF2ng") + th("Kh\xE1ch") + th("K\u1EF3 c\xF2n n\u1EE3") + th("Tr\u1EC5 h\u1EA1n", 1) + th("C\xF2n n\u1EE3", 1) + "</tr>" + d2.debts.map((r) => "<tr><td>" + esc(r.BlockID + " \xB7 " + r.RoomNo) + "</td><td>" + esc(r.TenantName) + "</td><td>" + r.periods.map((x2) => x2.slice(5) + "/" + x2.slice(0, 4)).join(", ") + '</td><td class="r">' + (r.overdueDays ? r.overdueDays + " ng\xE0y" : "") + '</td><td class="r b">' + n(r.balance) + "</td></tr>").join("") + "</table>" : '<div class="muted">Kh\xF4ng c\xF3 ph\xF2ng n\xE0o c\xF2n n\u1EE3.</div>') + "</div></body></html>";
+  return { html, landscape: true, name: "BaoCao_" + d2.year + (d2.blockId ? "_" + d2.blockId : "") + ".pdf", mimeType: "application/pdf" };
+}
+__name(reportPdf, "reportPdf");
+
 // shared/sql.js
 var PG = { text: "text", int: "integer", num: "numeric", date: "date", ts: "timestamptz", bool: "boolean", json: "text" };
 var q = /* @__PURE__ */ __name((s) => '"' + s + '"', "q");
@@ -10256,8 +10483,11 @@ var ROUTES = {
   "expenses.list": { fn: (c, p) => expenseList(c.q, c.user, p) },
   "expenses.save": { perm: "EXPENSE_ADD", fn: (c, p) => saveExpense(c.q, c.user, p) },
   "expenses.delete": { perm: "EXPENSE_DELETE", fn: (c, p) => deleteExpense(c.q, c.user, p) },
-  "reports.year": { perm: "REPORT_VIEW", fn: (c, p) => reportYear(c.q, c.user, p) }
-  // Còn lại: in hợp đồng (contracts.export, contracts.photosPdf), mẫu hợp đồng (templates.save/delete), PDF hoá đơn / báo cáo.
+  "reports.year": { perm: "REPORT_VIEW", fn: (c, p) => reportYear(c.q, c.user, p) },
+  "reports.pdf": { perm: "REPORT_VIEW", fn: (c, p) => reportPdf(c.q, c.user, p) },
+  "invoices.pdf": { perm: "INVOICE_EDIT", fn: (c, p) => invoicePdf(c.q, c.env, c.user, p, c.origin) },
+  "invoice.demoPdf": { perm: "INVOICE_EDIT", fn: (c, p) => demoInvoicePdf(c.q, c.env, c.user, p) }
+  // Còn lại: in hợp đồng (contracts.export, contracts.photosPdf), mẫu hợp đồng (templates.save/delete).
 };
 function corsHeaders(env, req) {
   const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -10276,7 +10506,7 @@ var json = /* @__PURE__ */ __name((body, status, extra) => new Response(JSON.str
   status: status || 200,
   headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, extra)
 }), "json");
-async function handleApi(env, body) {
+async function handleApi(env, body, origin) {
   const q3 = db(env);
   const action = String(body.action || "");
   const payload = body.payload || {};
@@ -10299,7 +10529,7 @@ async function handleApi(env, body) {
   const user = await requireAuth(q3, env, body.token);
   if (route.perm && !user.perms[route.perm])
     throw new AppError("B\u1EA1n kh\xF4ng c\xF3 quy\u1EC1n th\u1EF1c hi\u1EC7n thao t\xE1c n\xE0y (" + route.perm + ").");
-  return route.fn({ q: q3, env, user }, payload);
+  return route.fn({ q: q3, env, user, origin: origin || "" }, payload);
 }
 __name(handleApi, "handleApi");
 var src_default = {
@@ -10332,6 +10562,9 @@ var src_default = {
         }
       }
     }
+    const hd = /^\/hd\/([^/]+)\/([\w-]+)$/.exec(url2.pathname);
+    if (req.method === "GET" && hd)
+      return publicInvoicePage(db(env), env, decodeURIComponent(hd[1]), hd[2]);
     if (req.method === "POST" && url2.pathname === "/api") {
       let body;
       try {
@@ -10340,7 +10573,7 @@ var src_default = {
         return json({ ok: false, error: "D\u1EEF li\u1EC7u g\u1EEDi l\xEAn kh\xF4ng h\u1EE3p l\u1EC7." }, 400, cors);
       }
       try {
-        return json({ ok: true, data: await handleApi(env, body) }, 200, cors);
+        return json({ ok: true, data: await handleApi(env, body, url2.origin) }, 200, cors);
       } catch (e) {
         if (!(e instanceof AppError))
           console.error(body.action, e);

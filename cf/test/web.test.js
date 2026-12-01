@@ -80,6 +80,8 @@ async function mockRoutes(page) {
     else if (u.includes('bootstrap.bundle.min.js')) f = NM + 'bootstrap/dist/js/bootstrap.bundle.min.js';
     else if (u.includes('bootstrap-icons.min.css')) f = NM + 'bootstrap-icons/font/bootstrap-icons.min.css';
     else if (/fonts\/bootstrap-icons\.woff2/.test(u)) f = NM + 'bootstrap-icons/font/fonts/bootstrap-icons.woff2';
+    else if (u.includes('html2canvas.min.js')) f = NM + 'html2canvas/dist/html2canvas.min.js';
+    else if (u.includes('jspdf.umd.min.js')) f = NM + 'jspdf/dist/jspdf.umd.min.js';
     if (f) return route.fulfill({ path: f });
     return route.abort();
   });
@@ -151,6 +153,16 @@ test('giao diện app mới: đăng nhập, tạo dãy + phòng, tải ảnh ph�
     assert.equal(f.width, 1600, 'thu về cạnh dài 1600px');
     assert.equal((await pg.query("SELECT cover_file_id FROM rooms WHERE room_id='HANI-101'")).rows[0].cover_file_id, 'F000001');
     assert.match(await page.getAttribute('#room-photos .photo img', 'src'), /_sm\.webp\?.*X-Amz-Signature/);
+
+    // báo cáo năm → PDF tạo ngay trên trình duyệt
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { location.hash = '#reports'; });
+    await page.waitForSelector('#rp-pdf');
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#rp-pdf')]);
+    assert.match(dl.suggestedFilename(), /^BaoCao_\d{4}.*\.pdf$/);
+    const pdf = readFileSync(await dl.path());
+    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+    assert.ok(pdf.length > 5000, 'PDF có nội dung');
   } catch (e) {
     const pages = browser.contexts().flatMap((c) => c.pages());
     if (pages[0]) await pages[0].screenshot({ path: SHOTS + 'web-fail.png' });

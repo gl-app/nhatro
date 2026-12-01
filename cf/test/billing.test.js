@@ -5,7 +5,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { schemaSql, splitDdl } from '../shared/sql.js';
-import { handleApi } from '../worker/src/index.js';
+import worker, { handleApi } from '../worker/src/index.js';
 import { legacyHash, clearPermCache } from '../worker/src/auth.js';
 
 let pg, env, admin, kt;
@@ -25,7 +25,8 @@ before(async () => {
   env = {
     SQL: (t, p) => pg.query(t, p).then((r) => r.rows), JWT_SECRET: 'b'.repeat(40),
     R2_ACCOUNT_ID: 'acc', R2_ACCESS_KEY_ID: 'AK', R2_SECRET_ACCESS_KEY: 'SK',
-    FILES: { async head(k) { return objects[k] || null; }, async delete(keys) { [].concat(keys).forEach((k) => delete objects[k]); } }
+    FILES: { async head(k) { return objects[k] || null; },
+      async get(k) { const o = objects[k]; return o && o.bytes ? { httpMetadata: o.httpMetadata, arrayBuffer: async () => o.bytes.buffer } : null; }, async delete(keys) { [].concat(keys).forEach((k) => delete objects[k]); } }
   };
   for (const [u, role] of [['admin', 'ADMIN'], ['kt', 'ACCOUNTANT']]) {
     await pg.query('INSERT INTO users (username, password_hash, salt, full_name, role, block_scope, active) VALUES ($1,$2,$3,$4,$5,$6,true)',
@@ -199,4 +200,36 @@ test('cảnh báo Tổng quan: quá hạn thu tiền, nháp chưa phát hành, m
   assert.match(a.find((x) => x.title === 'Quá hạn thu tiền').items[0], /^Tổng: /);
   const lg = ok(await call('auth.login', { username: 'kt', password: 'matkhau1', withBoot: true }));
   assert.ok(Array.isArray(lg.boot.alerts));
+});
+
+test('PDF hoá đơn: HTML có ảnh hoá đơn điện từ R2, link gửi khách mở được, sai chữ ký thì không', async () => {
+  // hoá đơn tháng 01/2027 có tiền điện theo hoá đơn EVN + ảnh đã tải ở bài trước
+  await pg.exec(`UPDATE fees SET calc_type = 'ELEC_EVN' WHERE fee_id = 'FEE001'; UPDATE meters SET elec_amount = 450000, water_old = 18, water_new = 20 WHERE period = '2027-01'`);
+  const bill = (await pg.query("SELECT f.r2_key FROM meters m JOIN files f ON f.file_id = m.elec_bill_file_id WHERE m.period = '2027-01'")).rows[0];
+  objects[bill.r2_key].bytes = new Uint8Array([82, 73, 70, 70]);
+  const g = ok(await call('invoices.generate', { blockId: 'A1', period: '2027-01' }, kt));
+  assert.deepEqual(g.skipped, []);
+  const id = g.list.invoices.find((x) => x.Period === '2027-01').InvoiceID;
+  assert.match(err(await call('invoices.pdf', { InvoiceID: id }, kt)), /Phát hành/);
+  ok(await call('invoices.issue', { ids: [id] }, kt));
+  const r = (await handleApi(env, { action: 'invoices.pdf', payload: { InvoiceID: id }, token: kt }, 'https://api.test'));
+  assert.match(r.html, /HOÁ ĐƠN TIỀN PHÒNG/);
+  assert.match(r.html, /theo hoá đơn điện/);
+  assert.match(r.html, /Ảnh hoá đơn tiền điện tháng 01\/2027/);
+  assert.match(r.html, /data:image\/webp;base64,UklGRg==/);
+  assert.match(r.html, /Nhắc nợ kỳ trước/);
+  assert.equal(r.name, 'HOADON_A1-101_' + id + '.pdf');
+  assert.match(r.url, new RegExp('^https://api\\.test/hd/' + id + '/[\\w-]{22}$'));
+  assert.match(r.shareText, /Xem hoá đơn: https:\/\/api\.test\/hd\//);
+  const page = await worker.fetch(new Request(r.url), env);
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), new RegExp('Số: ' + id));
+  const bad = await worker.fetch(new Request(r.url.slice(0, -3) + 'abc'), env);
+  assert.equal(bad.status, 404);
+
+  const rp = ok(await call('reports.pdf', { year: 2026, blockId: 'A1' }, kt));
+  assert.equal(rp.landscape, true);
+  assert.match(rp.html, /Báo cáo năm 2026 · Dãy A/);
+  const demo = ok(await call('invoice.demoPdf', { roomId: 'A1-101', status: 'DA_THU' }, kt));
+  assert.match(demo.html, /Bản làm thử/);
 });

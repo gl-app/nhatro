@@ -85,6 +85,70 @@ js = patch(js, "return call('public.intake.upload', { token: dk, person: key, do
           }) : call('public.intake.upload', { token: dk, person: key, docType: doc, base64: pp.dataUrl, mimeType: pp.mimeType, seq: st.files.length + 1, replaceFileId: repId }, { silent: true }))`,
   'ảnh khách đăng ký lên R2');
 
+// PDF hoá đơn / báo cáo: Worker trả HTML, trình duyệt đổi thành PDF (html2canvas + jsPDF, tải khi cần).
+js = patch(js, "  function b64ToBlob(b64, type) {", `  var PDF_LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+  var _libs = {};
+  function loadScript(src) {
+    return _libs[src] || (_libs[src] = new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = src; s.onload = ok;
+      s.onerror = function () { delete _libs[src]; no(new Error('Không tải được thư viện tạo PDF, kiểm tra mạng rồi thử lại.')); };
+      document.head.appendChild(s);
+    }));
+  }
+  /** HTML (mỗi phần data-page = 1 trang, dài quá thì cắt thêm trang) → Blob PDF khổ A4. */
+  function htmlToPdfBlob(html, landscape) {
+    var W = landscape ? 297 : 210, H = landscape ? 210 : 297, M = 10, px = landscape ? 1080 : 760, frame;
+    return Promise.all(PDF_LIBS.map(loadScript)).then(function () {
+      return new Promise(function (ok) {
+        frame = document.createElement('iframe');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + px + 'px;height:1200px;border:0';
+        frame.onload = function () { ok(); };
+        frame.srcdoc = html;
+        document.body.appendChild(frame);
+      });
+    }).then(function () {
+      var doc = frame.contentDocument;
+      return Promise.all(Array.prototype.slice.call(doc.images).map(function (im) {
+        return im.complete ? 0 : new Promise(function (ok) { im.onload = im.onerror = ok; });
+      })).then(function () { return doc; });
+    }).then(function (doc) {
+      var pdf = new window.jspdf.jsPDF({ orientation: landscape ? 'l' : 'p', unit: 'mm', format: 'a4' });
+      var parts = Array.prototype.slice.call(doc.querySelectorAll('[data-page]'));
+      if (!parts.length) parts = [doc.body];
+      var first = true, chain = Promise.resolve();
+      parts.forEach(function (el) {
+        chain = chain.then(function () { return window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false, windowWidth: px }); }).then(function (cv) {
+          var w = W - 2 * M, mmPerPx = w / cv.width, sliceH = Math.floor((H - 2 * M) / mmPerPx);
+          for (var y = 0; y < cv.height; y += sliceH) {
+            var h = Math.min(sliceH, cv.height - y), c = document.createElement('canvas');
+            c.width = cv.width; c.height = h;
+            c.getContext('2d').drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+            if (!first) pdf.addPage();
+            first = false;
+            pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', M, M, w, h * mmPerPx);
+          }
+        });
+      });
+      return chain.then(function () { return pdf.output('blob'); });
+    }).then(function (b) { if (frame) frame.remove(); return b; }, function (e) { if (frame) frame.remove(); throw e; });
+  }
+  /** Kết quả có html (app mới) → thêm base64 PDF như kết quả của app cũ. */
+  function cloudPdf(r) {
+    if (!r || !r.html) return r;
+    return htmlToPdfBlob(r.html, r.landscape).then(function (blob) {
+      return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.readAsDataURL(blob); });
+    }).then(function (b64) { r.base64 = b64; r.mimeType = 'application/pdf'; delete r.html; return r; });
+  }
+  function b64ToBlob(b64, type) {`, 'tạo PDF trên trình duyệt');
+js = patch(js, "call('invoices.pdf', { InvoiceID: v.InvoiceID }).then(function (r) {", "call('invoices.pdf', { InvoiceID: v.InvoiceID }).then(cloudPdf).then(function (r) {", 'PDF hoá đơn');
+js = patch(js, "call('reports.pdf', { year: RPT.year, blockId: RPT.block }).then(function (r) {", "call('reports.pdf', { year: RPT.year, blockId: RPT.block }).then(cloudPdf).then(function (r) {", 'PDF báo cáo');
+js = patch(js, "call('invoice.demoPdf', readForm(form)).then(function (r) {", "call('invoice.demoPdf', readForm(form)).then(cloudPdf).then(function (r) {", 'PDF hoá đơn làm thử');
+js = patch(js, `<i class="bi bi-box-arrow-up-right"></i> Mở trên Drive</a>`, `<i class="bi bi-box-arrow-up-right"></i> ' + (CLOUD ? 'Mở trang hoá đơn' : 'Mở trên Drive') + '</a>`, 'nút mở hoá đơn');
+js = patch(js, `'<a class="btn btn-outline-primary btn-sm" href="' + esc(r.url) + '" target="_blank" rel="noopener"><i class="bi bi-google"></i> Mở trên Drive</a></div>'`,
+  `(r.url ? '<a class="btn btn-outline-primary btn-sm" href="' + esc(r.url) + '" target="_blank" rel="noopener"><i class="bi bi-google"></i> Mở trên Drive</a>' : '') + '</div>'`, 'ẩn nút Drive khi làm thử');
+js = patch(js, "Link PDF ai có link đều xem được.", "' + (CLOUD ? 'Link hoá đơn ai có link đều xem được, luôn cập nhật số đã thu.' : 'Link PDF ai có link đều xem được.') + '", 'ghi chú link hoá đơn');
+
 let index = read('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, n) => (n === 'JavaScript' ? js : read(n + '.html')));
 const APP_NAME = 'Quản lý phòng trọ';
 const CONFIG_LOADER = `<script>document.write('<script src="config.js?t=' + Date.now() + '"><\\/script>');</script>`;

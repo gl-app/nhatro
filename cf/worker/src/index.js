@@ -16,6 +16,7 @@ import { templatesData } from './templates.js';
 import * as bill from './billing.js';
 import * as rep from './reports.js';
 import { alerts } from './alerts.js';
+import * as print from './print.js';
 
 /** Mở app kèm cảnh báo Tổng quan (1 lượt gọi như app cũ); cảnh báo lỗi thì bỏ qua. */
 async function boot(q, env, user, withAlerts) {
@@ -90,8 +91,11 @@ const ROUTES = {
   'expenses.list':        { fn: (c, p) => rep.expenseList(c.q, c.user, p) },
   'expenses.save':        { perm: 'EXPENSE_ADD',    fn: (c, p) => rep.saveExpense(c.q, c.user, p) },
   'expenses.delete':      { perm: 'EXPENSE_DELETE', fn: (c, p) => rep.deleteExpense(c.q, c.user, p) },
-  'reports.year':         { perm: 'REPORT_VIEW',    fn: (c, p) => rep.reportYear(c.q, c.user, p) }
-  // Còn lại: in hợp đồng (contracts.export, contracts.photosPdf), mẫu hợp đồng (templates.save/delete), PDF hoá đơn / báo cáo.
+  'reports.year':         { perm: 'REPORT_VIEW',    fn: (c, p) => rep.reportYear(c.q, c.user, p) },
+  'reports.pdf':          { perm: 'REPORT_VIEW',    fn: (c, p) => print.reportPdf(c.q, c.user, p) },
+  'invoices.pdf':         { perm: 'INVOICE_EDIT',   fn: (c, p) => print.invoicePdf(c.q, c.env, c.user, p, c.origin) },
+  'invoice.demoPdf':      { perm: 'INVOICE_EDIT',   fn: (c, p) => print.demoInvoicePdf(c.q, c.env, c.user, p) }
+  // Còn lại: in hợp đồng (contracts.export, contracts.photosPdf), mẫu hợp đồng (templates.save/delete).
 };
 
 function corsHeaders(env, req) {
@@ -112,7 +116,8 @@ const json = (body, status, extra) => new Response(JSON.stringify(body), {
   headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, extra)
 });
 
-export async function handleApi(env, body) {
+/** origin: địa chỉ Worker (để dựng link hoá đơn gửi khách). */
+export async function handleApi(env, body, origin) {
   const q = db(env);
   const action = String(body.action || '');
   const payload = body.payload || {};
@@ -131,7 +136,7 @@ export async function handleApi(env, body) {
   if (!route) throw new AppError('Không rõ thao tác: ' + action);
   const user = await requireAuth(q, env, body.token);
   if (route.perm && !user.perms[route.perm]) throw new AppError('Bạn không có quyền thực hiện thao tác này (' + route.perm + ').');
-  return route.fn({ q, env, user }, payload);
+  return route.fn({ q, env, user, origin: origin || '' }, payload);
 }
 
 export default {
@@ -162,11 +167,15 @@ export default {
       }
     }
 
+    // Trang hoá đơn gửi khách qua Zalo (không cần đăng nhập, chỉ cần chữ ký trong link)
+    const hd = /^\/hd\/([^/]+)\/([\w-]+)$/.exec(url.pathname);
+    if (req.method === 'GET' && hd) return print.publicInvoicePage(db(env), env, decodeURIComponent(hd[1]), hd[2]);
+
     if (req.method === 'POST' && url.pathname === '/api') {
       let body;
       try { body = JSON.parse(await req.text()); } catch (e) { return json({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ.' }, 400, cors); }
       try {
-        return json({ ok: true, data: await handleApi(env, body) }, 200, cors);
+        return json({ ok: true, data: await handleApi(env, body, url.origin) }, 200, cors);
       } catch (e) {
         if (!(e instanceof AppError)) console.error(body.action, e);
         return json({ ok: false, error: e instanceof AppError ? e.message : 'Lỗi hệ thống: ' + e.message, code: e.code }, 200, cors);

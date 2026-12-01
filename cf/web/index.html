@@ -350,7 +350,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   };
 
   /** Phiên bản giao diện, phải khớp APP_VERSION trong Schema.gs. */
-  var UI_VERSION = '2.0.0-b2.4'; var UI_VERSION_OLD = '1.9.6';
+  var UI_VERSION = '2.0.0-b2.5'; var UI_VERSION_OLD = '1.9.6';
 
   var S = { token: store.get('bh_token') || '', boot: null, thumbs: {}, view: '' };
   var busyCount = 0;
@@ -1879,15 +1879,69 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
     $('#pdf-go').onclick = function () {
       var form = $('#pdf-form'); if (!validForm(form)) return;
       var btn = this; btn.disabled = true;
-      call('invoice.demoPdf', readForm(form)).then(function (r) {
+      call('invoice.demoPdf', readForm(form)).then(cloudPdf).then(function (r) {
         var blob = b64ToBlob(r.base64, 'application/pdf');
         var url = URL.createObjectURL(blob);
         $('#pdf-out').innerHTML = '<div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary btn-sm" href="' + url + '" download="' + esc(r.name) + '"><i class="bi bi-download"></i> Tải PDF</a>' +
-          '<a class="btn btn-outline-primary btn-sm" href="' + esc(r.url) + '" target="_blank" rel="noopener"><i class="bi bi-google"></i> Mở trên Drive</a></div>' +
+          (r.url ? '<a class="btn btn-outline-primary btn-sm" href="' + esc(r.url) + '" target="_blank" rel="noopener"><i class="bi bi-google"></i> Mở trên Drive</a>' : '') + '</div>' +
           '<div class="small text-muted mt-1">' + esc(r.name) + '</div>';
       }).catch(fail).then(function () { btn.disabled = false; }, function () { btn.disabled = false; });
     };
   };
+  var PDF_LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+  var _libs = {};
+  function loadScript(src) {
+    return _libs[src] || (_libs[src] = new Promise(function (ok, no) {
+      var s = document.createElement('script'); s.src = src; s.onload = ok;
+      s.onerror = function () { delete _libs[src]; no(new Error('Không tải được thư viện tạo PDF, kiểm tra mạng rồi thử lại.')); };
+      document.head.appendChild(s);
+    }));
+  }
+  /** HTML (mỗi phần data-page = 1 trang, dài quá thì cắt thêm trang) → Blob PDF khổ A4. */
+  function htmlToPdfBlob(html, landscape) {
+    var W = landscape ? 297 : 210, H = landscape ? 210 : 297, M = 10, px = landscape ? 1080 : 760, frame;
+    return Promise.all(PDF_LIBS.map(loadScript)).then(function () {
+      return new Promise(function (ok) {
+        frame = document.createElement('iframe');
+        frame.setAttribute('aria-hidden', 'true');
+        frame.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + px + 'px;height:1200px;border:0';
+        frame.onload = function () { ok(); };
+        frame.srcdoc = html;
+        document.body.appendChild(frame);
+      });
+    }).then(function () {
+      var doc = frame.contentDocument;
+      return Promise.all(Array.prototype.slice.call(doc.images).map(function (im) {
+        return im.complete ? 0 : new Promise(function (ok) { im.onload = im.onerror = ok; });
+      })).then(function () { return doc; });
+    }).then(function (doc) {
+      var pdf = new window.jspdf.jsPDF({ orientation: landscape ? 'l' : 'p', unit: 'mm', format: 'a4' });
+      var parts = Array.prototype.slice.call(doc.querySelectorAll('[data-page]'));
+      if (!parts.length) parts = [doc.body];
+      var first = true, chain = Promise.resolve();
+      parts.forEach(function (el) {
+        chain = chain.then(function () { return window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false, windowWidth: px }); }).then(function (cv) {
+          var w = W - 2 * M, mmPerPx = w / cv.width, sliceH = Math.floor((H - 2 * M) / mmPerPx);
+          for (var y = 0; y < cv.height; y += sliceH) {
+            var h = Math.min(sliceH, cv.height - y), c = document.createElement('canvas');
+            c.width = cv.width; c.height = h;
+            c.getContext('2d').drawImage(cv, 0, y, cv.width, h, 0, 0, cv.width, h);
+            if (!first) pdf.addPage();
+            first = false;
+            pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', M, M, w, h * mmPerPx);
+          }
+        });
+      });
+      return chain.then(function () { return pdf.output('blob'); });
+    }).then(function (b) { if (frame) frame.remove(); return b; }, function (e) { if (frame) frame.remove(); throw e; });
+  }
+  /** Kết quả có html (app mới) → thêm base64 PDF như kết quả của app cũ. */
+  function cloudPdf(r) {
+    if (!r || !r.html) return r;
+    return htmlToPdfBlob(r.html, r.landscape).then(function (blob) {
+      return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.readAsDataURL(blob); });
+    }).then(function (b64) { r.base64 = b64; r.mimeType = 'application/pdf'; delete r.html; return r; });
+  }
   function b64ToBlob(b64, type) {
     var bin = atob(b64), arr = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
@@ -3226,13 +3280,13 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   function invoicePdf(v, root, btn) {
     var out = $('#iv-out', root); btn.disabled = true;
     out.innerHTML = '<div class="small text-muted"><span class="spinner-border spinner-border-sm"></span> Đang tạo PDF…</div>';
-    call('invoices.pdf', { InvoiceID: v.InvoiceID }).then(function (r) {
+    call('invoices.pdf', { InvoiceID: v.InvoiceID }).then(cloudPdf).then(function (r) {
       var url = URL.createObjectURL(b64ToBlob(r.base64, r.mimeType));
       out.innerHTML = '<div class="d-flex flex-wrap gap-2 mb-2"><a class="btn btn-success btn-sm" href="' + url + '" download="' + esc(r.name) + '"><i class="bi bi-download"></i> Tải PDF</a>' +
-        '<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="' + esc(r.url) + '"><i class="bi bi-box-arrow-up-right"></i> Mở trên Drive</a>' +
+        '<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="' + esc(r.url) + '"><i class="bi bi-box-arrow-up-right"></i> ' + (CLOUD ? 'Mở trang hoá đơn' : 'Mở trên Drive') + '</a>' +
         '<button class="btn btn-outline-primary btn-sm" id="iv-copy"><i class="bi bi-clipboard"></i> Sao chép tin nhắn</button></div>' +
         '<textarea class="form-control form-control-sm" rows="5" id="iv-msg" readonly>' + esc(r.shareText) + '</textarea>' +
-        '<div class="small text-muted mt-1">Dán tin nhắn vào Zalo của khách. Link PDF ai có link đều xem được.</div>';
+        '<div class="small text-muted mt-1">Dán tin nhắn vào Zalo của khách. ' + (CLOUD ? 'Link hoá đơn ai có link đều xem được, luôn cập nhật số đã thu.' : 'Link PDF ai có link đều xem được.') + '</div>';
       $('#iv-copy', root).onclick = function () {
         var t = $('#iv-msg', root);
         (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).catch(function () { t.select(); document.execCommand('copy'); })
@@ -3450,7 +3504,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
     $('#rp-xls').onclick = function () { if (RPT.data) reportCsv(RPT.data); };
     $('#rp-pdf').onclick = function () {
       var btn = this; btn.disabled = true;
-      call('reports.pdf', { year: RPT.year, blockId: RPT.block }).then(function (r) {
+      call('reports.pdf', { year: RPT.year, blockId: RPT.block }).then(cloudPdf).then(function (r) {
         saveBlob(b64ToBlob(r.base64, 'application/pdf'), r.name); toast('Đã tạo ' + r.name, 'ok');
       }).catch(fail).then(function () { btn.disabled = false; });
     };
