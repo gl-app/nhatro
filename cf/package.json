@@ -7,7 +7,8 @@
     "test": "node --test test/*.test.js",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "migrate": "node migrate/sheets-to-neon.js"
+    "migrate": "node migrate/sheets-to-neon.js",
+    "bundle": "wrangler deploy --dry-run --outdir .bundle && node -e \"const fs=require('fs');fs.mkdirSync('dist',{recursive:true});fs.writeFileSync('dist/worker.js','// nhatro-api '+require('./package.json').version+' — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.\\n'+fs.readFileSync('.bundle/index.js','utf8').replace(/\\n\\/\\/# sourceMappingURL=.*\\n?$/,'\\n'))\""
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
