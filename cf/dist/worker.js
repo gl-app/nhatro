@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.5 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.6 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -3310,7 +3310,7 @@ var _s = T((Yh, Cs) => {
 var Ps = T((Xh, ye) => {
   "use strict";
   h();
-  var Ts = (mr(), O(yr)), ac = (xr(), O(br)).Stream, uc = _s(), Is = (it(), O(nt)), cc = 5432, Pt = y.platform === "win32", st = y.stderr, lc = 56, fc = 7, hc = 61440, pc = 32768;
+  var Ts = (mr(), O(yr)), ac = (xr(), O(br)).Stream, uc = _s(), Is = (it(), O(nt)), cc = 5432, Pt = y.platform === "win32", st = y.stderr, lc2 = 56, fc = 7, hc = 61440, pc = 32768;
   function dc(r) {
     return (r & hc) == pc;
   }
@@ -3341,7 +3341,7 @@ var Ps = T((Xh, ye) => {
     return t;
   };
   ye.exports.usePgPass = function(r, e) {
-    return Object.prototype.hasOwnProperty.call(y.env, "PGPASSWORD") ? false : Pt ? true : (e = e || "<unkn>", dc(r.mode) ? r.mode & (lc | fc) ? (Ar('WARNING: password file "%s" has group or world access; permissions should be u=rw (0600) or less', e), false) : true : (Ar('WARNING: password file "%s" is not a plain file', e), false));
+    return Object.prototype.hasOwnProperty.call(y.env, "PGPASSWORD") ? false : Pt ? true : (e = e || "<unkn>", dc(r.mode) ? r.mode & (lc2 | fc) ? (Ar('WARNING: password file "%s" has group or world access; permissions should be u=rw (0600) or less', e), false) : true : (Ar('WARNING: password file "%s" is not a plain file', e), false));
   };
   var mc = ye.exports.match = function(r, e) {
     return Ue.slice(0, -1).reduce(function(t, n, i) {
@@ -3530,7 +3530,7 @@ var Lt = T((fp, Qs) => {
     return Ds.ssl;
   }, "readSSLConfigFromEnvironment"), De = a(function(r) {
     return "'" + ("" + r).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'";
-  }, "quoteParamValue"), te = a(function(r, e, t) {
+  }, "quoteParamValue"), te2 = a(function(r, e, t) {
     var n = e[t];
     n != null && r.push(t + "=" + De(n));
   }, "add"), Rr = /* @__PURE__ */ __name(class Rr {
@@ -3544,13 +3544,13 @@ var Lt = T((fp, Qs) => {
     }
     getLibpqConnectionString(e) {
       var t = [];
-      te(t, this, "user"), te(t, this, "password"), te(t, this, "port"), te(t, this, "application_name"), te(
+      te2(t, this, "user"), te2(t, this, "password"), te2(t, this, "port"), te2(t, this, "application_name"), te2(
         t,
         this,
         "fallback_application_name"
-      ), te(t, this, "connect_timeout"), te(t, this, "options");
+      ), te2(t, this, "connect_timeout"), te2(t, this, "options");
       var n = typeof this.ssl == "object" ? this.ssl : this.ssl ? { sslmode: this.ssl } : {};
-      if (te(t, n, "sslmode"), te(t, n, "sslca"), te(t, n, "sslkey"), te(t, n, "sslcert"), te(t, n, "sslrootcert"), this.database && t.push("dbname=" + De(this.database)), this.replication && t.push("replication=" + De(this.replication)), this.host && t.push("host=" + De(this.host)), this.isDomainSocket)
+      if (te2(t, n, "sslmode"), te2(t, n, "sslca"), te2(t, n, "sslkey"), te2(t, n, "sslcert"), te2(t, n, "sslrootcert"), this.database && t.push("dbname=" + De(this.database)), this.replication && t.push("replication=" + De(this.replication)), this.host && t.push("host=" + De(this.host)), this.isDomainSocket)
         return e(null, t.join(" "));
       this.client_encoding && t.push("client_encoding=" + De(this.client_encoding)), Sc.lookup(this.host, function(i, s) {
         return i ? e(i, null) : (t.push("hostaddr=" + De(s)), e(null, t.join(" ")));
@@ -4291,11 +4291,11 @@ var vn = T((_e) => {
     },
     "get"
   ) });
-  var fl = zs();
+  var fl2 = zs();
   Object.defineProperty(_e, "serialize", {
     enumerable: true,
     get: a(function() {
-      return fl.serialize;
+      return fl2.serialize;
     }, "get")
   });
   var hl = eo();
@@ -5081,7 +5081,7 @@ var bo = T((Jp, wo) => {
 var Eo = T((rd, So) => {
   "use strict";
   h();
-  var Fl = (yo(), O(po)), Ml = _t(), td = mo(), xo = ve().EventEmitter, kl = (it(), O(nt)), Ol = Lt(), vo = bo(), Y = So.exports = function(r) {
+  var Fl = (yo(), O(po)), Ml = _t(), td2 = mo(), xo = ve().EventEmitter, kl = (it(), O(nt)), Ol = Lt(), vo = bo(), Y = So.exports = function(r) {
     xo.call(this), r = r || {}, this._Promise = r.Promise || b.Promise, this._types = new Ml(r.types), this.native = new Fl({ types: this._types }), this._queryQueue = [], this._ending = false, this._connecting = false, this._connected = false, this._queryable = true;
     var e = this.connectionParameters = new Ol(r);
     this.user = e.user, Object.defineProperty(this, "password", { configurable: true, enumerable: false, writable: true, value: e.password }), this.database = e.database, this.host = e.host, this.port = e.port, this.namedQueries = {};
@@ -6260,7 +6260,7 @@ async function insertMany(q3, table, recs, user) {
   const now = (/* @__PURE__ */ new Date()).toISOString(), by = user ? user.username : "system";
   const built = recs.map((rec) => fromApi(table, Object.assign({}, rec, { UpdatedAt: now, UpdatedBy: by })));
   const cols = built[0].cols, values = [];
-  const rows = built.map((b2) => "(" + b2.values.map((v2) => {
+  const rows = built.map((b3) => "(" + b3.values.map((v2) => {
     values.push(v2);
     return "$" + values.length;
   }).join(", ") + ")");
@@ -6275,7 +6275,7 @@ var MAX_FAILED = 5;
 var LOCK_MINUTES = 15;
 var PBKDF2_ITER = 1e5;
 var enc = new TextEncoder();
-var hex = /* @__PURE__ */ __name((buf) => [...new Uint8Array(buf)].map((b2) => b2.toString(16).padStart(2, "0")).join(""), "hex");
+var hex = /* @__PURE__ */ __name((buf) => [...new Uint8Array(buf)].map((b3) => b3.toString(16).padStart(2, "0")).join(""), "hex");
 var unhex = /* @__PURE__ */ __name((s) => new Uint8Array(s.match(/../g).map((h2) => parseInt(h2, 16))), "unhex");
 var b64url = /* @__PURE__ */ __name((bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""), "b64url");
 var unb64url = /* @__PURE__ */ __name((s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0)), "unb64url");
@@ -6294,16 +6294,16 @@ __name(legacyHash, "legacyHash");
 async function pbkdf2Hash(password, saltHex) {
   const salt = saltHex ? unhex(saltHex) : crypto.getRandomValues(new Uint8Array(16));
   const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITER }, key, 256);
-  return "pbkdf2$" + PBKDF2_ITER + "$" + hex(salt) + "$" + hex(bits);
+  const bits2 = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: PBKDF2_ITER }, key, 256);
+  return "pbkdf2$" + PBKDF2_ITER + "$" + hex(salt) + "$" + hex(bits2);
 }
 __name(pbkdf2Hash, "pbkdf2Hash");
-function timingSafeEqual(a2, b2) {
-  if (a2.length !== b2.length)
+function timingSafeEqual(a2, b3) {
+  if (a2.length !== b3.length)
     return false;
   let r = 0;
   for (let i = 0; i < a2.length; i++)
-    r |= a2.charCodeAt(i) ^ b2.charCodeAt(i);
+    r |= a2.charCodeAt(i) ^ b3.charCodeAt(i);
   return r === 0;
 }
 __name(timingSafeEqual, "timingSafeEqual");
@@ -6753,7 +6753,7 @@ async function presignGet(env, key, downloadName) {
 __name(presignGet, "presignGet");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.5";
+var APP_VERSION = "2.0.0-b2.6";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -6834,8 +6834,8 @@ async function fileUrl(q3, env, id) {
 __name(fileUrl, "fileUrl");
 async function bootstrap(q3, env, user) {
   const cfg = await getConfig(q3);
-  const blocks = cfg.Blocks.filter((b2) => canSeeBlock(user, b2.BlockID));
-  const blockIds = new Set(blocks.map((b2) => b2.BlockID));
+  const blocks = cfg.Blocks.filter((b3) => canSeeBlock(user, b3.BlockID));
+  const blockIds = new Set(blocks.map((b3) => b3.BlockID));
   let rooms = cfg.Rooms.filter((r) => blockIds.has(r.BlockID));
   if (!user.perms.ROOM_VIEW)
     rooms = [];
@@ -7000,8 +7000,8 @@ async function saveRoomFees(q3, user, roomId, blockId, list2) {
     const k = name.toLowerCase();
     seen[k] = true;
     const want = { CalcType: CALC_TYPES.includes(x2.CalcType) ? x2.CalcType : "PER_ROOM", UnitPrice: toNum(x2.UnitPrice), Unit: x2.Unit || "", Free: bool(x2.Free) };
-    const b2 = base[k], cur = byName[k];
-    const same = b2 && b2.CalcType === want.CalcType && toNum(b2.UnitPrice) === want.UnitPrice && !!b2.Free === want.Free;
+    const b3 = base[k], cur = byName[k];
+    const same = b3 && b3.CalcType === want.CalcType && toNum(b3.UnitPrice) === want.UnitPrice && !!b3.Free === want.Free;
     if (same) {
       if (cur)
         del.push(cur.FeeID);
@@ -7017,7 +7017,7 @@ async function saveRoomFees(q3, user, roomId, blockId, list2) {
         FeeName: name,
         EffectiveFrom: null,
         Active: true,
-        Order: b2 ? b2.Order : null
+        Order: b3 ? b3.Order : null
       }, want), user);
     }
   }
@@ -7708,7 +7708,7 @@ function effectiveFees(fees, room, d2) {
     if (!cur || rank > cur._rank || rank === cur._rank && String(f.EffectiveFrom || "") > String(cur.EffectiveFrom || ""))
       pick[key] = Object.assign({ _rank: rank }, f);
   }
-  return Object.values(pick).sort((a2, b2) => (toNum(a2.Order) || 99) - (toNum(b2.Order) || 99));
+  return Object.values(pick).sort((a2, b3) => (toNum(a2.Order) || 99) - (toNum(b3.Order) || 99));
 }
 __name(effectiveFees, "effectiveFees");
 function applyFeePrices(fees, feePrices) {
@@ -7908,10 +7908,10 @@ function meterModes(fees) {
   return { elec: on("METER_ELEC") ? "KWH" : on("ELEC_EVN") ? "BILL" : "", water: on("METER_WATER") ? "M3" : on("WATER_BILL") ? "BILL" : "" };
 }
 __name(meterModes, "meterModes");
-var meterRowsOf = /* @__PURE__ */ __name((D, roomId) => D.meters.filter((m) => m.RoomID === roomId).sort((a2, b2) => perStr(a2.Period) < perStr(b2.Period) ? -1 : 1), "meterRowsOf");
+var meterRowsOf = /* @__PURE__ */ __name((D, roomId) => D.meters.filter((m) => m.RoomID === roomId).sort((a2, b3) => perStr(a2.Period) < perStr(b3.Period) ? -1 : 1), "meterRowsOf");
 var meterOf = /* @__PURE__ */ __name((D, roomId, p) => D.meters.find((m) => m.RoomID === roomId && perStr(m.Period) === p) || null, "meterOf");
 function handoverOf(D, contractId, type) {
-  return D.handover.filter((h2) => h2.ContractID === contractId && h2.Type === type).sort((a2, b2) => String(b2.Date || "").localeCompare(String(a2.Date || "")))[0] || null;
+  return D.handover.filter((h2) => h2.ContractID === contractId && h2.Type === type).sort((a2, b3) => String(b3.Date || "").localeCompare(String(a2.Date || "")))[0] || null;
 }
 __name(handoverOf, "handoverOf");
 function oldIndex(D, c, p, kind) {
@@ -7932,7 +7932,7 @@ function avgUse(D, roomId, p, kind) {
 }
 __name(avgUse, "avgUse");
 var tenantName = /* @__PURE__ */ __name((D, id) => (D.tenants.find((t) => t.TenantID === id) || {}).FullName || "", "tenantName");
-var versionsOf2 = /* @__PURE__ */ __name((D, contractId) => D.versions.filter((v2) => v2.ContractID === contractId).sort((a2, b2) => toNum(a2.VersionNo) - toNum(b2.VersionNo)), "versionsOf");
+var versionsOf2 = /* @__PURE__ */ __name((D, contractId) => D.versions.filter((v2) => v2.ContractID === contractId).sort((a2, b3) => toNum(a2.VersionNo) - toNum(b3.VersionNo)), "versionsOf");
 function termsAt(c, d2, vs2) {
   if (!vs2.length)
     return c;
@@ -8015,7 +8015,7 @@ function buildSheet(D, blockId, period) {
       row.ReadDate = "";
     }
     return row;
-  }).sort((a2, b2) => String(a2.RoomNo).localeCompare(String(b2.RoomNo), "vi", { numeric: true }));
+  }).sort((a2, b3) => String(a2.RoomNo).localeCompare(String(b3.RoomNo), "vi", { numeric: true }));
   return { period, blockId, rows };
 }
 __name(buildSheet, "buildSheet");
@@ -8184,8 +8184,8 @@ function buildLines(D, c, p) {
           problems.push("thi\u1EBFu ch\u1EC9 s\u1ED1 " + (k === "Elec" ? "\u0111i\u1EC7n" : "n\u01B0\u1EDBc"));
           continue;
         }
-        const a2 = toNum(rd[k + "Old"]), b2 = toNum(rd[k + "New"]);
-        add(Object.assign(base, { Description: f.FeeName + " (" + fmtNum(a2) + " \u2192 " + fmtNum(b2) + " " + unit + ")", Qty: Math.max(0, b2 - a2) }));
+        const a2 = toNum(rd[k + "Old"]), b3 = toNum(rd[k + "New"]);
+        add(Object.assign(base, { Description: f.FeeName + " (" + fmtNum(a2) + " \u2192 " + fmtNum(b3) + " " + unit + ")", Qty: Math.max(0, b3 - a2) }));
         continue;
       }
       case "ELEC_EVN":
@@ -8241,7 +8241,7 @@ function remindCfg(settings) {
 __name(remindCfg, "remindCfg");
 function payDayOf(cfg, room, p, rc) {
   const r = periodRange(p);
-  const block = cfg.Blocks.find((b2) => b2.BlockID === (room && room.BlockID)) || {};
+  const block = cfg.Blocks.find((b3) => b3.BlockID === (room && room.BlockID)) || {};
   const src = room && room.PayCycle ? room : block;
   const cyc = src.PayCycle || "DAU_THANG";
   if (cyc === "CUOI_THANG")
@@ -8277,14 +8277,14 @@ async function createDrafts(q3, user, D, contracts, p, keep) {
   const today = todayVN();
   for (const c of contracts) {
     const room = D.cfg.Rooms.find((r) => r.RoomID === c.RoomID);
-    const b2 = buildLines(D, c, p);
+    const b3 = buildLines(D, c, p);
     const label = "P." + (room ? room.RoomNo : c.RoomID);
-    if (b2.problems.length) {
-      skipped.push(label + ": " + b2.problems.join(", "));
+    if (b3.problems.length) {
+      skipped.push(label + ": " + b3.problems.join(", "));
       continue;
     }
     const k = keep && keep[c.ContractID] || {};
-    const ls2 = b2.lines.concat((k.extra || []).map((x2) => Object.assign({}, x2)));
+    const ls2 = b3.lines.concat((k.extra || []).map((x2) => Object.assign({}, x2)));
     ls2.forEach((l, i) => {
       l.LineNo = i + 1;
     });
@@ -9438,13 +9438,26 @@ function feeFields(fees) {
   return out;
 }
 __name(feeFields, "feeFields");
-async function templatesData(q3) {
+var r2KeyOf = /* @__PURE__ */ __name((t) => String(t.DocId || "").startsWith("r2:") ? t.DocId.slice(3) : "", "r2KeyOf");
+var safeName = /* @__PURE__ */ __name((s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9-]+/g, "_").slice(0, 60) || "mau", "safeName");
+async function templateUrl(env, t) {
+  const key = r2KeyOf(t);
+  if (!key || !env || !env.R2_ACCOUNT_ID)
+    return "";
+  try {
+    return await presignGet(env, key, safeName(t.Name) + ".docx");
+  } catch (e) {
+    return "";
+  }
+}
+__name(templateUrl, "templateUrl");
+async function templatesData(q3, env) {
   const [templates, fees] = await Promise.all([
     all(q3, "templates", "", [], '"template_key"'),
     all(q3, "fees", "", [], '"scope", "scope_id", "order" NULLS LAST, "fee_id"')
   ]);
   return {
-    templates: templates.map((t) => Object.assign({}, t, { url: "https://docs.google.com/document/d/" + t.DocId + "/edit" })),
+    templates: await Promise.all(templates.map(async (t) => Object.assign({}, t, { url: await templateUrl(env, t), legacy: !r2KeyOf(t) }))),
     fields: CONTRACT_FIELDS.map((f) => ({ key: f[0], label: f[1], group: f[2] })).concat(feeFields(fees))
   };
 }
@@ -9458,7 +9471,7 @@ async function expenseList(q3, user, p) {
     throw new AppError("B\u1EA1n kh\xF4ng c\xF3 quy\u1EC1n xem chi ph\xED.");
   if (blockId && !canSeeBlock(user, blockId))
     throw new AppError("B\u1EA1n kh\xF4ng \u0111\u01B0\u1EE3c giao qu\u1EA3n l\xFD d\xE3y " + blockId + ".");
-  const inBlock = /* @__PURE__ */ __name((b2) => (!blockId || b2 === blockId) && canSeeBlock(user, b2), "inBlock");
+  const inBlock = /* @__PURE__ */ __name((b3) => (!blockId || b3 === blockId) && canSeeBlock(user, b3), "inBlock");
   const [expenses, rooms, income, meters] = await Promise.all([
     all(q3, "expenses", '"period" = $1', [period], '"pay_date" DESC NULLS LAST, "expense_id" DESC'),
     q3('SELECT "room_id", "block_id" FROM "rooms"'),
@@ -9550,7 +9563,7 @@ async function reportYear(q3, user, p) {
   const blockId = String(p.blockId || "");
   if (blockId && !canSeeBlock(user, blockId))
     throw new AppError("B\u1EA1n kh\xF4ng \u0111\u01B0\u1EE3c giao qu\u1EA3n l\xFD d\xE3y " + blockId + ".");
-  const inBlock = /* @__PURE__ */ __name((b2) => (!blockId || b2 === blockId) && canSeeBlock(user, b2), "inBlock");
+  const inBlock = /* @__PURE__ */ __name((b3) => (!blockId || b3 === blockId) && canSeeBlock(user, b3), "inBlock");
   const ys2 = String(year), mIdx = /* @__PURE__ */ __name((per) => {
     const s = String(per || "");
     return s.slice(0, 4) === ys2 ? Number(s.slice(5, 7)) - 1 : -1;
@@ -9614,15 +9627,15 @@ async function reportYear(q3, user, p) {
     x2.net = x2.revenue - x2.expense;
   });
   const order = ["Ti\u1EC1n ph\xF2ng", "Ti\u1EC1n \u0111i\u1EC7n", "Ti\u1EC1n n\u01B0\u1EDBc"];
-  const rows = /* @__PURE__ */ __name((o) => Object.keys(o).filter((k) => o[k].some((v2) => v2)).map((k) => ({ key: k, months: o[k], total: o[k].reduce((s, v2) => s + v2, 0) })).sort((a2, b2) => {
-    const ia = order.indexOf(a2.key), ib = order.indexOf(b2.key);
+  const rows = /* @__PURE__ */ __name((o) => Object.keys(o).filter((k) => o[k].some((v2) => v2)).map((k) => ({ key: k, months: o[k], total: o[k].reduce((s, v2) => s + v2, 0) })).sort((a2, b3) => {
+    const ia = order.indexOf(a2.key), ib = order.indexOf(b3.key);
     if (a2.key === "Gi\u1EA3m tr\u1EEB")
       return 1;
-    if (b2.key === "Gi\u1EA3m tr\u1EEB")
+    if (b3.key === "Gi\u1EA3m tr\u1EEB")
       return -1;
     if (ia >= 0 || ib >= 0)
       return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
-    return b2.total - a2.total;
+    return b3.total - a2.total;
   }), "rows");
   const sum = /* @__PURE__ */ __name((k) => months.reduce((s, x2) => s + x2[k], 0), "sum");
   const years = /* @__PURE__ */ new Set([Number(todayVN().slice(0, 4)), year]);
@@ -9639,7 +9652,7 @@ async function reportYear(q3, user, p) {
     categories: rows(cats),
     totals: { revenue: sum("revenue"), collected: sum("collected"), expense: sum("expense"), net: sum("revenue") - sum("expense") },
     debts,
-    years: [...years].sort((a2, b2) => b2 - a2)
+    years: [...years].sort((a2, b3) => b3 - a2)
   };
 }
 __name(reportYear, "reportYear");
@@ -9690,7 +9703,7 @@ async function reportDebts(q3, user, blockId) {
   return Object.values(by).map((r) => {
     r.periods.sort();
     return r;
-  }).sort((a2, b2) => b2.balance - a2.balance);
+  }).sort((a2, b3) => b3.balance - a2.balance);
 }
 __name(reportDebts, "reportDebts");
 
@@ -9817,7 +9830,7 @@ __name(alerts, "alerts");
 function billingAlerts(user, D, today, rc, push, mine, label) {
   const cfg = D.cfg;
   const cur = today.slice(0, 7), periods = [shiftPer(cur, -1), cur];
-  const days = /* @__PURE__ */ __name((a2, b2) => dayNo2(a2) - dayNo2(b2), "days");
+  const days = /* @__PURE__ */ __name((a2, b3) => dayNo2(a2) - dayNo2(b3), "days");
   if (user.perms.METER_EDIT || user.perms.INVOICE_EDIT) {
     const sent = {}, draft = {};
     D.invoices.forEach((v2) => {
@@ -9966,7 +9979,7 @@ function renderInvoiceHtml(inv, lines, block, room, tenantName2, img) {
     block.Contact1Name && block.Contact1Name + " " + fmtPhone(block.Contact1Phone),
     block.Contact2Name && block.Contact2Name + " " + fmtPhone(block.Contact2Phone)
   ].filter(Boolean).join(" \xB7 ");
-  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ho\xE1 \u0111\u01A1n ' + esc(inv.InvoiceID) + '</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#1f2933;margin:0;background:#fff}.page{position:relative;max-width:182mm;margin:0 auto;padding:4mm 0;background:#fff}.wm{position:absolute;top:8mm;left:6mm;width:170mm;height:240mm;overflow:hidden;z-index:0}.wm img{width:170mm;height:240mm}.wrap{position:relative;z-index:1}.hd{border-bottom:3px solid #0f4c5c;padding-bottom:8px;margin-bottom:12px}.hd table{width:100%}.logo{width:64px;height:64px;object-fit:contain}.brand{font-size:18px;font-weight:bold;color:#0f4c5c}.muted{color:#5f6b7a}h1{text-align:center;color:#0f4c5c;font-size:20px;margin:10px 0 2px}.sub{text-align:center;margin-bottom:12px}table.info{width:100%;margin-bottom:10px}table.info td{padding:2px 0}table.ln{width:100%;border-collapse:collapse}table.ln th{background:#0f4c5c;color:#fff;padding:6px;font-size:11px}table.ln td{border-bottom:1px solid #dde3e8;padding:6px}.r{text-align:right}.c{text-align:center}.tot td{font-weight:bold;font-size:14px;border-top:2px solid #0f4c5c}.pay{margin-top:14px;width:100%}.pay td{vertical-align:top}.qr{width:150px}.note{margin-top:12px;font-size:11px;color:#5f6b7a}.debt{margin-top:12px;padding:8px 10px;border:1px solid #f0b429;background:#fffbea;font-size:11.5px}.bill{page-break-before:always;position:relative;z-index:1}.bill img{max-width:100%;max-height:250mm}</style></head><body><div class="page" data-page="1">' + (img.wm ? '<div class="wm"><img src="' + img.wm + '"></div>' : "") + '<div class="wrap"><div class="hd"><table><tr>' + (img.logo ? '<td style="width:72px"><img class="logo" src="' + img.logo + '"></td>' : "") + '<td><div class="brand">' + esc(block.BlockName) + '</div><div class="muted">' + esc(block.Address) + '</div><div class="muted">' + esc(contacts) + '</div></td><td class="r"><b>S\u1ED1: ' + esc(inv.InvoiceID) + '</b><br><span class="muted">Ng\xE0y l\u1EADp: ' + esc(inv.IssueDate) + '</span><br><span class="muted">H\u1EA1n thanh to\xE1n: ' + esc(inv.DueDate) + '</span></td></tr></table></div><h1>HO\xC1 \u0110\u01A0N TI\u1EC0N PH\xD2NG</h1><div class="sub">Th\xE1ng ' + esc(period[1]) + "/" + esc(period[0]) + '</div><table class="info"><tr><td>Ph\xF2ng: <b>' + esc(room.RoomNo) + "</b> (" + esc(room.RoomID) + ')</td><td class="r">Kh\xE1ch thu\xEA: <b>' + esc(tenantName2) + '</b></td></tr></table><table class="ln"><tr><th>#</th><th style="text-align:left">Kho\u1EA3n</th><th class="r">SL</th><th class="r">\u0110\u01A1n gi\xE1</th><th class="r">Th\xE0nh ti\u1EC1n</th></tr>' + rows + (toNum(inv.Discount) ? '<tr><td></td><td colspan="3">C\u1ED9ng</td><td class="r">' + vnd3(inv.SubTotal) + '</td></tr><tr><td></td><td colspan="3">Gi\u1EA3m gi\xE1</td><td class="r">-' + vnd3(inv.Discount) + "</td></tr>" : "") + '<tr class="tot"><td></td><td colspan="3">T\u1ED4NG C\u1ED8NG</td><td class="r">' + vnd3(inv.Total) + "</td></tr>" + (toNum(inv.Paid) ? '<tr><td></td><td colspan="3">\u0110\xE3 thanh to\xE1n</td><td class="r">' + vnd3(inv.Paid) + '</td></tr><tr><td></td><td colspan="3"><b>C\xF2n l\u1EA1i</b></td><td class="r"><b>' + vnd3(inv.Balance) + "</b></td></tr>" : "") + '</table><table class="pay"><tr><td>' + (block.BankAccountNo ? "<b>Chuy\u1EC3n kho\u1EA3n:</b><br>" + esc(block.BankName) + "<br>STK: <b>" + esc(block.BankAccountNo) + "</b><br>Ch\u1EE7 TK: " + esc(block.BankAccountName) + "<br>N\u1ED9i dung: <b>" + esc(inv.InvoiceID) + "</b>" : "") + "</td>" + (img.qr ? '<td class="r"><img class="qr" src="' + img.qr + '"></td>' : "") + "</tr></table>" + debtHtml + (inv.Note ? '<div class="note">Ghi ch\xFA: ' + esc(inv.Note) + "</div>" : "") + '<div class="note">Xin c\u1EA3m \u01A1n qu\xFD kh\xE1ch!</div></div></div>' + (inv.billImages || []).map((b2) => '<div class="page bill" data-page="1"><div class="brand" style="margin-bottom:8px">\u1EA2nh ho\xE1 \u0111\u01A1n ' + esc(b2.label) + " th\xE1ng " + esc(period[1]) + "/" + esc(period[0]) + '</div><img src="' + b2.src + '"></div>').join("") + "</body></html>";
+  return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ho\xE1 \u0111\u01A1n ' + esc(inv.InvoiceID) + '</title><style>@page{size:A4;margin:14mm}body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#1f2933;margin:0;background:#fff}.page{position:relative;max-width:182mm;margin:0 auto;padding:4mm 0;background:#fff}.wm{position:absolute;top:8mm;left:6mm;width:170mm;height:240mm;overflow:hidden;z-index:0}.wm img{width:170mm;height:240mm}.wrap{position:relative;z-index:1}.hd{border-bottom:3px solid #0f4c5c;padding-bottom:8px;margin-bottom:12px}.hd table{width:100%}.logo{width:64px;height:64px;object-fit:contain}.brand{font-size:18px;font-weight:bold;color:#0f4c5c}.muted{color:#5f6b7a}h1{text-align:center;color:#0f4c5c;font-size:20px;margin:10px 0 2px}.sub{text-align:center;margin-bottom:12px}table.info{width:100%;margin-bottom:10px}table.info td{padding:2px 0}table.ln{width:100%;border-collapse:collapse}table.ln th{background:#0f4c5c;color:#fff;padding:6px;font-size:11px}table.ln td{border-bottom:1px solid #dde3e8;padding:6px}.r{text-align:right}.c{text-align:center}.tot td{font-weight:bold;font-size:14px;border-top:2px solid #0f4c5c}.pay{margin-top:14px;width:100%}.pay td{vertical-align:top}.qr{width:150px}.note{margin-top:12px;font-size:11px;color:#5f6b7a}.debt{margin-top:12px;padding:8px 10px;border:1px solid #f0b429;background:#fffbea;font-size:11.5px}.bill{page-break-before:always;position:relative;z-index:1}.bill img{max-width:100%;max-height:250mm}</style></head><body><div class="page" data-page="1">' + (img.wm ? '<div class="wm"><img src="' + img.wm + '"></div>' : "") + '<div class="wrap"><div class="hd"><table><tr>' + (img.logo ? '<td style="width:72px"><img class="logo" src="' + img.logo + '"></td>' : "") + '<td><div class="brand">' + esc(block.BlockName) + '</div><div class="muted">' + esc(block.Address) + '</div><div class="muted">' + esc(contacts) + '</div></td><td class="r"><b>S\u1ED1: ' + esc(inv.InvoiceID) + '</b><br><span class="muted">Ng\xE0y l\u1EADp: ' + esc(inv.IssueDate) + '</span><br><span class="muted">H\u1EA1n thanh to\xE1n: ' + esc(inv.DueDate) + '</span></td></tr></table></div><h1>HO\xC1 \u0110\u01A0N TI\u1EC0N PH\xD2NG</h1><div class="sub">Th\xE1ng ' + esc(period[1]) + "/" + esc(period[0]) + '</div><table class="info"><tr><td>Ph\xF2ng: <b>' + esc(room.RoomNo) + "</b> (" + esc(room.RoomID) + ')</td><td class="r">Kh\xE1ch thu\xEA: <b>' + esc(tenantName2) + '</b></td></tr></table><table class="ln"><tr><th>#</th><th style="text-align:left">Kho\u1EA3n</th><th class="r">SL</th><th class="r">\u0110\u01A1n gi\xE1</th><th class="r">Th\xE0nh ti\u1EC1n</th></tr>' + rows + (toNum(inv.Discount) ? '<tr><td></td><td colspan="3">C\u1ED9ng</td><td class="r">' + vnd3(inv.SubTotal) + '</td></tr><tr><td></td><td colspan="3">Gi\u1EA3m gi\xE1</td><td class="r">-' + vnd3(inv.Discount) + "</td></tr>" : "") + '<tr class="tot"><td></td><td colspan="3">T\u1ED4NG C\u1ED8NG</td><td class="r">' + vnd3(inv.Total) + "</td></tr>" + (toNum(inv.Paid) ? '<tr><td></td><td colspan="3">\u0110\xE3 thanh to\xE1n</td><td class="r">' + vnd3(inv.Paid) + '</td></tr><tr><td></td><td colspan="3"><b>C\xF2n l\u1EA1i</b></td><td class="r"><b>' + vnd3(inv.Balance) + "</b></td></tr>" : "") + '</table><table class="pay"><tr><td>' + (block.BankAccountNo ? "<b>Chuy\u1EC3n kho\u1EA3n:</b><br>" + esc(block.BankName) + "<br>STK: <b>" + esc(block.BankAccountNo) + "</b><br>Ch\u1EE7 TK: " + esc(block.BankAccountName) + "<br>N\u1ED9i dung: <b>" + esc(inv.InvoiceID) + "</b>" : "") + "</td>" + (img.qr ? '<td class="r"><img class="qr" src="' + img.qr + '"></td>' : "") + "</tr></table>" + debtHtml + (inv.Note ? '<div class="note">Ghi ch\xFA: ' + esc(inv.Note) + "</div>" : "") + '<div class="note">Xin c\u1EA3m \u01A1n qu\xFD kh\xE1ch!</div></div></div>' + (inv.billImages || []).map((b3) => '<div class="page bill" data-page="1"><div class="brand" style="margin-bottom:8px">\u1EA2nh ho\xE1 \u0111\u01A1n ' + esc(b3.label) + " th\xE1ng " + esc(period[1]) + "/" + esc(period[0]) + '</div><img src="' + b3.src + '"></div>').join("") + "</body></html>";
 }
 __name(renderInvoiceHtml, "renderInvoiceHtml");
 async function invoiceImages(q3, env, settings, block, inv) {
@@ -9989,7 +10002,7 @@ var invoiceSig = /* @__PURE__ */ __name((env, id) => hmac2(env.JWT_SECRET, "invo
 async function invoiceHtml(q3, env, v2) {
   const cfg = await getConfig(q3), period = perStr(v2.Period);
   const room = cfg.Rooms.find((r) => r.RoomID === v2.RoomID) || { RoomID: v2.RoomID, RoomNo: v2.RoomID };
-  const block = cfg.Blocks.find((b2) => b2.BlockID === v2.BlockID) || {};
+  const block = cfg.Blocks.find((b3) => b3.BlockID === v2.BlockID) || {};
   const c = await findBy(q3, "contracts", "ContractID", v2.ContractID) || {};
   const t = c.MainTenantID ? await findBy(q3, "tenants", "TenantID", c.MainTenantID) : null;
   const [lines, debt, meters] = await Promise.all([
@@ -10004,10 +10017,10 @@ async function invoiceHtml(q3, env, v2) {
   if (m && m.WaterBillFileId && lines.some((l) => l.CalcType === "WATER_BILL"))
     bills.push({ id: m.WaterBillFileId, label: "ti\u1EC1n n\u01B0\u1EDBc" });
   const billImages = [];
-  for (const b2 of bills) {
-    const src = await imageDataUrl(q3, env, b2.id);
+  for (const b3 of bills) {
+    const src = await imageDataUrl(q3, env, b3.id);
     if (src)
-      billImages.push({ label: b2.label, src });
+      billImages.push({ label: b3.label, src });
   }
   const inv = Object.assign({}, v2, {
     Period: period,
@@ -10061,7 +10074,7 @@ async function demoInvoicePdf(q3, env, user, p) {
   if (!room)
     throw new AppError("Ch\u1ECDn 1 ph\xF2ng \u0111\u1EC3 l\xE0m th\u1EED.");
   requirePerm(user, "INVOICE_EDIT", room.BlockID);
-  const block = cfg.Blocks.find((b2) => b2.BlockID === room.BlockID) || {};
+  const block = cfg.Blocks.find((b3) => b3.BlockID === room.BlockID) || {};
   const today = todayVN(), period = today.slice(0, 7);
   const lines = [{ Description: "Ti\u1EC1n ph\xF2ng", Qty: 1, UnitPrice: toNum(room.BaseRent), Amount: toNum(room.BaseRent) }];
   const sample = { METER_ELEC: 85, ELEC_EVN: 85, METER_WATER: 4, PER_PERSON: 2, PER_ROOM: 1 };
@@ -10098,7 +10111,7 @@ __name(demoInvoicePdf, "demoInvoicePdf");
 async function reportPdf(q3, user, p) {
   const d2 = await reportYear(q3, user, p);
   const cfg = await getConfig(q3);
-  const bname = d2.blockId ? (cfg.Blocks.find((b2) => b2.BlockID === d2.blockId) || {}).BlockName || d2.blockId : "T\u1EA5t c\u1EA3 d\xE3y";
+  const bname = d2.blockId ? (cfg.Blocks.find((b3) => b3.BlockID === d2.blockId) || {}).BlockName || d2.blockId : "T\u1EA5t c\u1EA3 d\xE3y";
   const n = /* @__PURE__ */ __name((v2) => Math.round(toNum(v2)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, "."), "n");
   const sgn = /* @__PURE__ */ __name((v2) => (v2 < 0 ? "\u2212" : "") + n(Math.abs(v2)), "sgn");
   const th = /* @__PURE__ */ __name((s, r) => "<th" + (r ? ' class="r"' : "") + ">" + s + "</th>", "th");
@@ -10114,6 +10127,1635 @@ async function reportPdf(q3, user, p) {
   return { html, landscape: true, name: "BaoCao_" + d2.year + (d2.blockId ? "_" + d2.blockId : "") + ".pdf", mimeType: "application/pdf" };
 }
 __name(reportPdf, "reportPdf");
+
+// node_modules/fflate/esm/browser.js
+var u8 = Uint8Array;
+var u16 = Uint16Array;
+var i32 = Int32Array;
+var fleb = new u8([
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  1,
+  1,
+  2,
+  2,
+  2,
+  2,
+  3,
+  3,
+  3,
+  3,
+  4,
+  4,
+  4,
+  4,
+  5,
+  5,
+  5,
+  5,
+  0,
+  /* unused */
+  0,
+  0,
+  /* impossible */
+  0
+]);
+var fdeb = new u8([
+  0,
+  0,
+  0,
+  0,
+  1,
+  1,
+  2,
+  2,
+  3,
+  3,
+  4,
+  4,
+  5,
+  5,
+  6,
+  6,
+  7,
+  7,
+  8,
+  8,
+  9,
+  9,
+  10,
+  10,
+  11,
+  11,
+  12,
+  12,
+  13,
+  13,
+  /* unused */
+  0,
+  0
+]);
+var clim = new u8([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]);
+var freb = /* @__PURE__ */ __name(function(eb, start) {
+  var b3 = new u16(31);
+  for (var i = 0; i < 31; ++i) {
+    b3[i] = start += 1 << eb[i - 1];
+  }
+  var r = new i32(b3[30]);
+  for (var i = 1; i < 30; ++i) {
+    for (var j = b3[i]; j < b3[i + 1]; ++j) {
+      r[j] = j - b3[i] << 5 | i;
+    }
+  }
+  return { b: b3, r };
+}, "freb");
+var _a2 = freb(fleb, 2);
+var fl = _a2.b;
+var revfl = _a2.r;
+fl[28] = 258, revfl[258] = 28;
+var _b = freb(fdeb, 0);
+var fd = _b.b;
+var revfd = _b.r;
+var rev = new u16(32768);
+for (i = 0; i < 32768; ++i) {
+  x2 = (i & 43690) >> 1 | (i & 21845) << 1;
+  x2 = (x2 & 52428) >> 2 | (x2 & 13107) << 2;
+  x2 = (x2 & 61680) >> 4 | (x2 & 3855) << 4;
+  rev[i] = ((x2 & 65280) >> 8 | (x2 & 255) << 8) >> 1;
+}
+var x2;
+var i;
+var hMap = /* @__PURE__ */ __name(function(cd, mb, r) {
+  var s = cd.length;
+  var i = 0;
+  var l = new u16(mb);
+  for (; i < s; ++i) {
+    if (cd[i])
+      ++l[cd[i] - 1];
+  }
+  var le = new u16(mb);
+  for (i = 1; i < mb; ++i) {
+    le[i] = le[i - 1] + l[i - 1] << 1;
+  }
+  var co;
+  if (r) {
+    co = new u16(1 << mb);
+    var rvb = 15 - mb;
+    for (i = 0; i < s; ++i) {
+      if (cd[i]) {
+        var sv = i << 4 | cd[i];
+        var r_1 = mb - cd[i];
+        var v2 = le[cd[i] - 1]++ << r_1;
+        for (var m = v2 | (1 << r_1) - 1; v2 <= m; ++v2) {
+          co[rev[v2] >> rvb] = sv;
+        }
+      }
+    }
+  } else {
+    co = new u16(s);
+    for (i = 0; i < s; ++i) {
+      if (cd[i]) {
+        co[i] = rev[le[cd[i] - 1]++] >> 15 - cd[i];
+      }
+    }
+  }
+  return co;
+}, "hMap");
+var flt = new u8(288);
+for (i = 0; i < 144; ++i)
+  flt[i] = 8;
+var i;
+for (i = 144; i < 256; ++i)
+  flt[i] = 9;
+var i;
+for (i = 256; i < 280; ++i)
+  flt[i] = 7;
+var i;
+for (i = 280; i < 288; ++i)
+  flt[i] = 8;
+var i;
+var fdt = new u8(32);
+for (i = 0; i < 32; ++i)
+  fdt[i] = 5;
+var i;
+var flm = /* @__PURE__ */ hMap(flt, 9, 0);
+var flrm = /* @__PURE__ */ hMap(flt, 9, 1);
+var fdm = /* @__PURE__ */ hMap(fdt, 5, 0);
+var fdrm = /* @__PURE__ */ hMap(fdt, 5, 1);
+var max = /* @__PURE__ */ __name(function(a2) {
+  var m = a2[0];
+  for (var i = 1; i < a2.length; ++i) {
+    if (a2[i] > m)
+      m = a2[i];
+  }
+  return m;
+}, "max");
+var bits = /* @__PURE__ */ __name(function(d2, p, m) {
+  var o = p / 8 | 0;
+  return (d2[o] | d2[o + 1] << 8) >> (p & 7) & m;
+}, "bits");
+var bits16 = /* @__PURE__ */ __name(function(d2, p) {
+  var o = p / 8 | 0;
+  return (d2[o] | d2[o + 1] << 8 | d2[o + 2] << 16) >> (p & 7);
+}, "bits16");
+var shft = /* @__PURE__ */ __name(function(p) {
+  return (p + 7) / 8 | 0;
+}, "shft");
+var slc = /* @__PURE__ */ __name(function(v2, s, e) {
+  if (s == null || s < 0)
+    s = 0;
+  if (e == null || e > v2.length)
+    e = v2.length;
+  return new u8(v2.subarray(s, e));
+}, "slc");
+var ec2 = [
+  "unexpected EOF",
+  "invalid block type",
+  "invalid length/literal",
+  "invalid distance",
+  "stream finished",
+  "no stream handler",
+  ,
+  "no callback",
+  "invalid UTF-8 data",
+  "extra field too long",
+  "date not in range 1980-2099",
+  "filename too long",
+  "stream finishing",
+  "invalid zip data"
+  // determined by unknown compression method
+];
+var err = /* @__PURE__ */ __name(function(ind, msg, nt2) {
+  var e = new Error(msg || ec2[ind]);
+  e.code = ind;
+  if (Error.captureStackTrace)
+    Error.captureStackTrace(e, err);
+  if (!nt2)
+    throw e;
+  return e;
+}, "err");
+var inflt = /* @__PURE__ */ __name(function(dat, st, buf, dict) {
+  var sl = dat.length, dl2 = dict ? dict.length : 0;
+  if (!sl || st.f && !st.l)
+    return buf || new u8(0);
+  var noBuf = !buf;
+  var resize = noBuf || st.i != 2;
+  var noSt = st.i;
+  if (noBuf)
+    buf = new u8(sl * 3);
+  var cbuf = /* @__PURE__ */ __name(function(l2) {
+    var bl = buf.length;
+    if (l2 > bl) {
+      var nbuf = new u8(Math.max(bl * 2, l2));
+      nbuf.set(buf);
+      buf = nbuf;
+    }
+  }, "cbuf");
+  var final = st.f || 0, pos = st.p || 0, bt = st.b || 0, lm = st.l, dm3 = st.d, lbt = st.m, dbt = st.n;
+  var tbts = sl * 8;
+  do {
+    if (!lm) {
+      final = bits(dat, pos, 1);
+      var type = bits(dat, pos + 1, 3);
+      pos += 3;
+      if (!type) {
+        var s = shft(pos) + 4, l = dat[s - 4] | dat[s - 3] << 8, t = s + l;
+        if (t > sl) {
+          if (noSt)
+            err(0);
+          break;
+        }
+        if (resize)
+          cbuf(bt + l);
+        buf.set(dat.subarray(s, t), bt);
+        st.b = bt += l, st.p = pos = t * 8, st.f = final;
+        continue;
+      } else if (type == 1)
+        lm = flrm, dm3 = fdrm, lbt = 9, dbt = 5;
+      else if (type == 2) {
+        var hLit = bits(dat, pos, 31) + 257, hcLen = bits(dat, pos + 10, 15) + 4;
+        var tl = hLit + bits(dat, pos + 5, 31) + 1;
+        pos += 14;
+        var ldt = new u8(tl);
+        var clt = new u8(19);
+        for (var i = 0; i < hcLen; ++i) {
+          clt[clim[i]] = bits(dat, pos + i * 3, 7);
+        }
+        pos += hcLen * 3;
+        var clb = max(clt), clbmsk = (1 << clb) - 1;
+        var clm = hMap(clt, clb, 1);
+        for (var i = 0; i < tl; ) {
+          var r = clm[bits(dat, pos, clbmsk)];
+          pos += r & 15;
+          var s = r >> 4;
+          if (s < 16) {
+            ldt[i++] = s;
+          } else {
+            var c = 0, n = 0;
+            if (s == 16)
+              n = 3 + bits(dat, pos, 3), pos += 2, c = ldt[i - 1];
+            else if (s == 17)
+              n = 3 + bits(dat, pos, 7), pos += 3;
+            else if (s == 18)
+              n = 11 + bits(dat, pos, 127), pos += 7;
+            while (n--)
+              ldt[i++] = c;
+          }
+        }
+        var lt = ldt.subarray(0, hLit), dt2 = ldt.subarray(hLit);
+        lbt = max(lt);
+        dbt = max(dt2);
+        lm = hMap(lt, lbt, 1);
+        dm3 = hMap(dt2, dbt, 1);
+      } else
+        err(1);
+      if (pos > tbts) {
+        if (noSt)
+          err(0);
+        break;
+      }
+    }
+    if (resize)
+      cbuf(bt + 131072);
+    var lms = (1 << lbt) - 1, dms = (1 << dbt) - 1;
+    var lpos = pos;
+    for (; ; lpos = pos) {
+      var c = lm[bits16(dat, pos) & lms], sym = c >> 4;
+      pos += c & 15;
+      if (pos > tbts) {
+        if (noSt)
+          err(0);
+        break;
+      }
+      if (!c)
+        err(2);
+      if (sym < 256)
+        buf[bt++] = sym;
+      else if (sym == 256) {
+        lpos = pos, lm = null;
+        break;
+      } else {
+        var add = sym - 254;
+        if (sym > 264) {
+          var i = sym - 257, b3 = fleb[i];
+          add = bits(dat, pos, (1 << b3) - 1) + fl[i];
+          pos += b3;
+        }
+        var d2 = dm3[bits16(dat, pos) & dms], dsym = d2 >> 4;
+        if (!d2)
+          err(3);
+        pos += d2 & 15;
+        var dt2 = fd[dsym];
+        if (dsym > 3) {
+          var b3 = fdeb[dsym];
+          dt2 += bits16(dat, pos) & (1 << b3) - 1, pos += b3;
+        }
+        if (pos > tbts) {
+          if (noSt)
+            err(0);
+          break;
+        }
+        if (resize)
+          cbuf(bt + 131072);
+        var end = bt + add;
+        if (bt < dt2) {
+          var shift = dl2 - dt2, dend = Math.min(dt2, end);
+          if (shift + bt < 0)
+            err(3);
+          for (; bt < dend; ++bt)
+            buf[bt] = dict[shift + bt];
+        }
+        for (; bt < end; ++bt)
+          buf[bt] = buf[bt - dt2];
+      }
+    }
+    st.l = lm, st.p = lpos, st.b = bt, st.f = final;
+    if (lm)
+      final = 1, st.m = lbt, st.d = dm3, st.n = dbt;
+  } while (!final);
+  return bt != buf.length && noBuf ? slc(buf, 0, bt) : buf.subarray(0, bt);
+}, "inflt");
+var wbits = /* @__PURE__ */ __name(function(d2, p, v2) {
+  v2 <<= p & 7;
+  var o = p / 8 | 0;
+  d2[o] |= v2;
+  d2[o + 1] |= v2 >> 8;
+}, "wbits");
+var wbits16 = /* @__PURE__ */ __name(function(d2, p, v2) {
+  v2 <<= p & 7;
+  var o = p / 8 | 0;
+  d2[o] |= v2;
+  d2[o + 1] |= v2 >> 8;
+  d2[o + 2] |= v2 >> 16;
+}, "wbits16");
+var hTree = /* @__PURE__ */ __name(function(d2, mb) {
+  var t = [];
+  for (var i = 0; i < d2.length; ++i) {
+    if (d2[i])
+      t.push({ s: i, f: d2[i] });
+  }
+  var s = t.length;
+  var t2 = t.slice();
+  if (!s)
+    return { t: et2, l: 0 };
+  if (s == 1) {
+    var v2 = new u8(t[0].s + 1);
+    v2[t[0].s] = 1;
+    return { t: v2, l: 1 };
+  }
+  t.sort(function(a2, b3) {
+    return a2.f - b3.f;
+  });
+  t.push({ s: -1, f: 25001 });
+  var l = t[0], r = t[1], i0 = 0, i1 = 1, i2 = 2;
+  t[0] = { s: -1, f: l.f + r.f, l, r };
+  while (i1 != s - 1) {
+    l = t[t[i0].f < t[i2].f ? i0++ : i2++];
+    r = t[i0 != i1 && t[i0].f < t[i2].f ? i0++ : i2++];
+    t[i1++] = { s: -1, f: l.f + r.f, l, r };
+  }
+  var maxSym = t2[0].s;
+  for (var i = 1; i < s; ++i) {
+    if (t2[i].s > maxSym)
+      maxSym = t2[i].s;
+  }
+  var tr2 = new u16(maxSym + 1);
+  var mbt = ln2(t[i1 - 1], tr2, 0);
+  if (mbt > mb) {
+    var i = 0, dt2 = 0;
+    var lft = mbt - mb, cst = 1 << lft;
+    t2.sort(function(a2, b3) {
+      return tr2[b3.s] - tr2[a2.s] || a2.f - b3.f;
+    });
+    for (; i < s; ++i) {
+      var i2_1 = t2[i].s;
+      if (tr2[i2_1] > mb) {
+        dt2 += cst - (1 << mbt - tr2[i2_1]);
+        tr2[i2_1] = mb;
+      } else
+        break;
+    }
+    dt2 >>= lft;
+    while (dt2 > 0) {
+      var i2_2 = t2[i].s;
+      if (tr2[i2_2] < mb)
+        dt2 -= 1 << mb - tr2[i2_2]++ - 1;
+      else
+        ++i;
+    }
+    for (; i >= 0 && dt2; --i) {
+      var i2_3 = t2[i].s;
+      if (tr2[i2_3] == mb) {
+        --tr2[i2_3];
+        ++dt2;
+      }
+    }
+    mbt = mb;
+  }
+  return { t: new u8(tr2), l: mbt };
+}, "hTree");
+var ln2 = /* @__PURE__ */ __name(function(n, l, d2) {
+  return n.s == -1 ? Math.max(ln2(n.l, l, d2 + 1), ln2(n.r, l, d2 + 1)) : l[n.s] = d2;
+}, "ln");
+var lc = /* @__PURE__ */ __name(function(c) {
+  var s = c.length;
+  while (s && !c[--s])
+    ;
+  var cl = new u16(++s);
+  var cli = 0, cln = c[0], cls = 1;
+  var w = /* @__PURE__ */ __name(function(v2) {
+    cl[cli++] = v2;
+  }, "w");
+  for (var i = 1; i <= s; ++i) {
+    if (c[i] == cln && i != s)
+      ++cls;
+    else {
+      if (!cln && cls > 2) {
+        for (; cls > 138; cls -= 138)
+          w(32754);
+        if (cls > 2) {
+          w(cls > 10 ? cls - 11 << 5 | 28690 : cls - 3 << 5 | 12305);
+          cls = 0;
+        }
+      } else if (cls > 3) {
+        w(cln), --cls;
+        for (; cls > 6; cls -= 6)
+          w(8304);
+        if (cls > 2)
+          w(cls - 3 << 5 | 8208), cls = 0;
+      }
+      while (cls--)
+        w(cln);
+      cls = 1;
+      cln = c[i];
+    }
+  }
+  return { c: cl.subarray(0, cli), n: s };
+}, "lc");
+var clen = /* @__PURE__ */ __name(function(cf, cl) {
+  var l = 0;
+  for (var i = 0; i < cl.length; ++i)
+    l += cf[i] * cl[i];
+  return l;
+}, "clen");
+var wfblk = /* @__PURE__ */ __name(function(out, pos, dat) {
+  var s = dat.length;
+  var o = shft(pos + 2);
+  out[o] = s & 255;
+  out[o + 1] = s >> 8;
+  out[o + 2] = out[o] ^ 255;
+  out[o + 3] = out[o + 1] ^ 255;
+  for (var i = 0; i < s; ++i)
+    out[o + i + 4] = dat[i];
+  return (o + 4 + s) * 8;
+}, "wfblk");
+var wblk = /* @__PURE__ */ __name(function(dat, out, final, syms, lf, df, eb, li2, bs, bl, p) {
+  wbits(out, p++, final);
+  ++lf[256];
+  var _a3 = hTree(lf, 15), dlt = _a3.t, mlb = _a3.l;
+  var _b2 = hTree(df, 15), ddt = _b2.t, mdb = _b2.l;
+  var _c = lc(dlt), lclt = _c.c, nlc = _c.n;
+  var _d = lc(ddt), lcdt = _d.c, ndc = _d.n;
+  var lcfreq = new u16(19);
+  for (var i = 0; i < lclt.length; ++i)
+    ++lcfreq[lclt[i] & 31];
+  for (var i = 0; i < lcdt.length; ++i)
+    ++lcfreq[lcdt[i] & 31];
+  var _e = hTree(lcfreq, 7), lct = _e.t, mlcb = _e.l;
+  var nlcc = 19;
+  for (; nlcc > 4 && !lct[clim[nlcc - 1]]; --nlcc)
+    ;
+  var flen = bl + 5 << 3;
+  var ftlen = clen(lf, flt) + clen(df, fdt) + eb;
+  var dtlen = clen(lf, dlt) + clen(df, ddt) + eb + 14 + 3 * nlcc + clen(lcfreq, lct) + 2 * lcfreq[16] + 3 * lcfreq[17] + 7 * lcfreq[18];
+  if (bs >= 0 && flen <= ftlen && flen <= dtlen)
+    return wfblk(out, p, dat.subarray(bs, bs + bl));
+  var lm, ll, dm3, dl2;
+  wbits(out, p, 1 + (dtlen < ftlen)), p += 2;
+  if (dtlen < ftlen) {
+    lm = hMap(dlt, mlb, 0), ll = dlt, dm3 = hMap(ddt, mdb, 0), dl2 = ddt;
+    var llm = hMap(lct, mlcb, 0);
+    wbits(out, p, nlc - 257);
+    wbits(out, p + 5, ndc - 1);
+    wbits(out, p + 10, nlcc - 4);
+    p += 14;
+    for (var i = 0; i < nlcc; ++i)
+      wbits(out, p + 3 * i, lct[clim[i]]);
+    p += 3 * nlcc;
+    var lcts = [lclt, lcdt];
+    for (var it2 = 0; it2 < 2; ++it2) {
+      var clct = lcts[it2];
+      for (var i = 0; i < clct.length; ++i) {
+        var len = clct[i] & 31;
+        wbits(out, p, llm[len]), p += lct[len];
+        if (len > 15)
+          wbits(out, p, clct[i] >> 5 & 127), p += clct[i] >> 12;
+      }
+    }
+  } else {
+    lm = flm, ll = flt, dm3 = fdm, dl2 = fdt;
+  }
+  for (var i = 0; i < li2; ++i) {
+    var sym = syms[i];
+    if (sym > 255) {
+      var len = sym >> 18 & 31;
+      wbits16(out, p, lm[len + 257]), p += ll[len + 257];
+      if (len > 7)
+        wbits(out, p, sym >> 23 & 31), p += fleb[len];
+      var dst = sym & 31;
+      wbits16(out, p, dm3[dst]), p += dl2[dst];
+      if (dst > 3)
+        wbits16(out, p, sym >> 5 & 8191), p += fdeb[dst];
+    } else {
+      wbits16(out, p, lm[sym]), p += ll[sym];
+    }
+  }
+  wbits16(out, p, lm[256]);
+  return p + ll[256];
+}, "wblk");
+var deo = /* @__PURE__ */ new i32([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]);
+var et2 = /* @__PURE__ */ new u8(0);
+var dflt = /* @__PURE__ */ __name(function(dat, lvl, plvl, pre, post, st) {
+  var s = st.z || dat.length;
+  var o = new u8(pre + s + 5 * (1 + Math.ceil(s / 7e3)) + post);
+  var w = o.subarray(pre, o.length - post);
+  var lst = st.l;
+  var pos = (st.r || 0) & 7;
+  if (lvl) {
+    if (pos)
+      w[0] = st.r >> 3;
+    var opt = deo[lvl - 1];
+    var n = opt >> 13, c = opt & 8191;
+    var msk_1 = (1 << plvl) - 1;
+    var prev = st.p || new u16(32768), head = st.h || new u16(msk_1 + 1);
+    var bs1_1 = Math.ceil(plvl / 3), bs2_1 = 2 * bs1_1;
+    var hsh = /* @__PURE__ */ __name(function(i2) {
+      return (dat[i2] ^ dat[i2 + 1] << bs1_1 ^ dat[i2 + 2] << bs2_1) & msk_1;
+    }, "hsh");
+    var syms = new i32(25e3);
+    var lf = new u16(288), df = new u16(32);
+    var lc_1 = 0, eb = 0, i = st.i || 0, li2 = 0, wi = st.w || 0, bs = 0;
+    for (; i + 2 < s; ++i) {
+      var hv = hsh(i);
+      var imod = i & 32767, pimod = head[hv];
+      prev[imod] = pimod;
+      head[hv] = imod;
+      if (wi <= i) {
+        var rem = s - i;
+        if ((lc_1 > 7e3 || li2 > 24576) && (rem > 423 || !lst)) {
+          pos = wblk(dat, w, 0, syms, lf, df, eb, li2, bs, i - bs, pos);
+          li2 = lc_1 = eb = 0, bs = i;
+          for (var j = 0; j < 286; ++j)
+            lf[j] = 0;
+          for (var j = 0; j < 30; ++j)
+            df[j] = 0;
+        }
+        var l = 2, d2 = 0, ch_1 = c, dif = imod - pimod & 32767;
+        if (rem > 2 && hv == hsh(i - dif)) {
+          var maxn = Math.min(n, rem) - 1;
+          var maxd = Math.min(32767, i);
+          var ml = Math.min(258, rem);
+          while (dif <= maxd && --ch_1 && imod != pimod) {
+            if (dat[i + l] == dat[i + l - dif]) {
+              var nl = 0;
+              for (; nl < ml && dat[i + nl] == dat[i + nl - dif]; ++nl)
+                ;
+              if (nl > l) {
+                l = nl, d2 = dif;
+                if (nl > maxn)
+                  break;
+                var mmd = Math.min(dif, nl - 2);
+                var md = 0;
+                for (var j = 0; j < mmd; ++j) {
+                  var ti = i - dif + j & 32767;
+                  var pti = prev[ti];
+                  var cd = ti - pti & 32767;
+                  if (cd > md)
+                    md = cd, pimod = ti;
+                }
+              }
+            }
+            imod = pimod, pimod = prev[imod];
+            dif += imod - pimod & 32767;
+          }
+        }
+        if (d2) {
+          syms[li2++] = 268435456 | revfl[l] << 18 | revfd[d2];
+          var lin = revfl[l] & 31, din = revfd[d2] & 31;
+          eb += fleb[lin] + fdeb[din];
+          ++lf[257 + lin];
+          ++df[din];
+          wi = i + l;
+          ++lc_1;
+        } else {
+          syms[li2++] = dat[i];
+          ++lf[dat[i]];
+        }
+      }
+    }
+    for (i = Math.max(i, wi); i < s; ++i) {
+      syms[li2++] = dat[i];
+      ++lf[dat[i]];
+    }
+    pos = wblk(dat, w, lst, syms, lf, df, eb, li2, bs, i - bs, pos);
+    if (!lst) {
+      st.r = pos & 7 | w[pos / 8 | 0] << 3;
+      pos -= 7;
+      st.h = head, st.p = prev, st.i = i, st.w = wi;
+    }
+  } else {
+    for (var i = st.w || 0; i < s + lst; i += 65535) {
+      var e = i + 65535;
+      if (e >= s) {
+        w[pos / 8 | 0] = lst;
+        e = s;
+      }
+      pos = wfblk(w, pos + 1, dat.subarray(i, e));
+    }
+    st.i = s;
+  }
+  return slc(o, 0, pre + shft(pos) + post);
+}, "dflt");
+var crct = /* @__PURE__ */ function() {
+  var t = new Int32Array(256);
+  for (var i = 0; i < 256; ++i) {
+    var c = i, k = 9;
+    while (--k)
+      c = (c & 1 && -306674912) ^ c >>> 1;
+    t[i] = c;
+  }
+  return t;
+}();
+var crc = /* @__PURE__ */ __name(function() {
+  var c = -1;
+  return {
+    p: function(d2) {
+      var cr = c;
+      for (var i = 0; i < d2.length; ++i)
+        cr = crct[cr & 255 ^ d2[i]] ^ cr >>> 8;
+      c = cr;
+    },
+    d: function() {
+      return ~c;
+    }
+  };
+}, "crc");
+var dopt = /* @__PURE__ */ __name(function(dat, opt, pre, post, st) {
+  if (!st) {
+    st = { l: 1 };
+    if (opt.dictionary) {
+      var dict = opt.dictionary.subarray(-32768);
+      var newDat = new u8(dict.length + dat.length);
+      newDat.set(dict);
+      newDat.set(dat, dict.length);
+      dat = newDat;
+      st.w = dict.length;
+    }
+  }
+  return dflt(dat, opt.level == null ? 6 : opt.level, opt.mem == null ? st.l ? Math.ceil(Math.max(8, Math.min(13, Math.log(dat.length))) * 1.5) : 20 : 12 + opt.mem, pre, post, st);
+}, "dopt");
+var mrg = /* @__PURE__ */ __name(function(a2, b3) {
+  var o = {};
+  for (var k in a2)
+    o[k] = a2[k];
+  for (var k in b3)
+    o[k] = b3[k];
+  return o;
+}, "mrg");
+var b2 = /* @__PURE__ */ __name(function(d2, b3) {
+  return d2[b3] | d2[b3 + 1] << 8;
+}, "b2");
+var b4 = /* @__PURE__ */ __name(function(d2, b3) {
+  return (d2[b3] | d2[b3 + 1] << 8 | d2[b3 + 2] << 16 | d2[b3 + 3] << 24) >>> 0;
+}, "b4");
+var b8 = /* @__PURE__ */ __name(function(d2, b3) {
+  return b4(d2, b3) + b4(d2, b3 + 4) * 4294967296;
+}, "b8");
+var wbytes = /* @__PURE__ */ __name(function(d2, b3, v2) {
+  for (; v2; ++b3)
+    d2[b3] = v2, v2 >>>= 8;
+}, "wbytes");
+function deflateSync(data, opts) {
+  return dopt(data, opts || {}, 0, 0);
+}
+__name(deflateSync, "deflateSync");
+function inflateSync(data, opts) {
+  return inflt(data, { i: 2 }, opts && opts.out, opts && opts.dictionary);
+}
+__name(inflateSync, "inflateSync");
+var fltn = /* @__PURE__ */ __name(function(d2, p, t, o) {
+  for (var k in d2) {
+    var val = d2[k], n = p + k, op = o;
+    if (Array.isArray(val))
+      op = mrg(o, val[1]), val = val[0];
+    if (val instanceof u8)
+      t[n] = [val, op];
+    else {
+      t[n += "/"] = [new u8(0), op];
+      fltn(val, n, t, o);
+    }
+  }
+}, "fltn");
+var te = typeof TextEncoder != "undefined" && /* @__PURE__ */ new TextEncoder();
+var td = typeof TextDecoder != "undefined" && /* @__PURE__ */ new TextDecoder();
+var tds = 0;
+try {
+  td.decode(et2, { stream: true });
+  tds = 1;
+} catch (e) {
+}
+var dutf8 = /* @__PURE__ */ __name(function(d2) {
+  for (var r = "", i = 0; ; ) {
+    var c = d2[i++];
+    var eb = (c > 127) + (c > 223) + (c > 239);
+    if (i + eb > d2.length)
+      return { s: r, r: slc(d2, i - 1) };
+    if (!eb)
+      r += String.fromCharCode(c);
+    else if (eb == 3) {
+      c = ((c & 15) << 18 | (d2[i++] & 63) << 12 | (d2[i++] & 63) << 6 | d2[i++] & 63) - 65536, r += String.fromCharCode(55296 | c >> 10, 56320 | c & 1023);
+    } else if (eb & 1)
+      r += String.fromCharCode((c & 31) << 6 | d2[i++] & 63);
+    else
+      r += String.fromCharCode((c & 15) << 12 | (d2[i++] & 63) << 6 | d2[i++] & 63);
+  }
+}, "dutf8");
+function strToU8(str2, latin1) {
+  if (latin1) {
+    var ar_1 = new u8(str2.length);
+    for (var i = 0; i < str2.length; ++i)
+      ar_1[i] = str2.charCodeAt(i);
+    return ar_1;
+  }
+  if (te)
+    return te.encode(str2);
+  var l = str2.length;
+  var ar = new u8(str2.length + (str2.length >> 1));
+  var ai2 = 0;
+  var w = /* @__PURE__ */ __name(function(v2) {
+    ar[ai2++] = v2;
+  }, "w");
+  for (var i = 0; i < l; ++i) {
+    if (ai2 + 5 > ar.length) {
+      var n = new u8(ai2 + 8 + (l - i << 1));
+      n.set(ar);
+      ar = n;
+    }
+    var c = str2.charCodeAt(i);
+    if (c < 128 || latin1)
+      w(c);
+    else if (c < 2048)
+      w(192 | c >> 6), w(128 | c & 63);
+    else if (c > 55295 && c < 57344)
+      c = 65536 + (c & 1023 << 10) | str2.charCodeAt(++i) & 1023, w(240 | c >> 18), w(128 | c >> 12 & 63), w(128 | c >> 6 & 63), w(128 | c & 63);
+    else
+      w(224 | c >> 12), w(128 | c >> 6 & 63), w(128 | c & 63);
+  }
+  return slc(ar, 0, ai2);
+}
+__name(strToU8, "strToU8");
+function strFromU8(dat, latin1) {
+  if (latin1) {
+    var r = "";
+    for (var i = 0; i < dat.length; i += 16384)
+      r += String.fromCharCode.apply(null, dat.subarray(i, i + 16384));
+    return r;
+  } else if (td) {
+    return td.decode(dat);
+  } else {
+    var _a3 = dutf8(dat), s = _a3.s, r = _a3.r;
+    if (r.length)
+      err(8);
+    return s;
+  }
+}
+__name(strFromU8, "strFromU8");
+var slzh = /* @__PURE__ */ __name(function(d2, b3) {
+  return b3 + 30 + b2(d2, b3 + 26) + b2(d2, b3 + 28);
+}, "slzh");
+var zh = /* @__PURE__ */ __name(function(d2, b3, z) {
+  var fnl = b2(d2, b3 + 28), fn = strFromU8(d2.subarray(b3 + 46, b3 + 46 + fnl), !(b2(d2, b3 + 8) & 2048)), es2 = b3 + 46 + fnl, bs = b4(d2, b3 + 20);
+  var _a3 = z && bs == 4294967295 ? z64e(d2, es2) : [bs, b4(d2, b3 + 24), b4(d2, b3 + 42)], sc = _a3[0], su = _a3[1], off = _a3[2];
+  return [b2(d2, b3 + 10), sc, su, fn, es2 + b2(d2, b3 + 30) + b2(d2, b3 + 32), off];
+}, "zh");
+var z64e = /* @__PURE__ */ __name(function(d2, b3) {
+  for (; b2(d2, b3) != 1; b3 += 4 + b2(d2, b3 + 2))
+    ;
+  return [b8(d2, b3 + 12), b8(d2, b3 + 4), b8(d2, b3 + 20)];
+}, "z64e");
+var exfl = /* @__PURE__ */ __name(function(ex) {
+  var le = 0;
+  if (ex) {
+    for (var k in ex) {
+      var l = ex[k].length;
+      if (l > 65535)
+        err(9);
+      le += l + 4;
+    }
+  }
+  return le;
+}, "exfl");
+var wzh = /* @__PURE__ */ __name(function(d2, b3, f, fn, u, c, ce, co) {
+  var fl2 = fn.length, ex = f.extra, col2 = co && co.length;
+  var exl = exfl(ex);
+  wbytes(d2, b3, ce != null ? 33639248 : 67324752), b3 += 4;
+  if (ce != null)
+    d2[b3++] = 20, d2[b3++] = f.os;
+  d2[b3] = 20, b3 += 2;
+  d2[b3++] = f.flag << 1 | (c < 0 && 8), d2[b3++] = u && 8;
+  d2[b3++] = f.compression & 255, d2[b3++] = f.compression >> 8;
+  var dt2 = new Date(f.mtime == null ? Date.now() : f.mtime), y2 = dt2.getFullYear() - 1980;
+  if (y2 < 0 || y2 > 119)
+    err(10);
+  wbytes(d2, b3, y2 << 25 | dt2.getMonth() + 1 << 21 | dt2.getDate() << 16 | dt2.getHours() << 11 | dt2.getMinutes() << 5 | dt2.getSeconds() >> 1), b3 += 4;
+  if (c != -1) {
+    wbytes(d2, b3, f.crc);
+    wbytes(d2, b3 + 4, c < 0 ? -c - 2 : c);
+    wbytes(d2, b3 + 8, f.size);
+  }
+  wbytes(d2, b3 + 12, fl2);
+  wbytes(d2, b3 + 14, exl), b3 += 16;
+  if (ce != null) {
+    wbytes(d2, b3, col2);
+    wbytes(d2, b3 + 6, f.attrs);
+    wbytes(d2, b3 + 10, ce), b3 += 14;
+  }
+  d2.set(fn, b3);
+  b3 += fl2;
+  if (exl) {
+    for (var k in ex) {
+      var exf = ex[k], l = exf.length;
+      wbytes(d2, b3, +k);
+      wbytes(d2, b3 + 2, l);
+      d2.set(exf, b3 + 4), b3 += 4 + l;
+    }
+  }
+  if (col2)
+    d2.set(co, b3), b3 += col2;
+  return b3;
+}, "wzh");
+var wzf = /* @__PURE__ */ __name(function(o, b3, c, d2, e) {
+  wbytes(o, b3, 101010256);
+  wbytes(o, b3 + 8, c);
+  wbytes(o, b3 + 10, c);
+  wbytes(o, b3 + 12, d2);
+  wbytes(o, b3 + 16, e);
+}, "wzf");
+function zipSync(data, opts) {
+  if (!opts)
+    opts = {};
+  var r = {};
+  var files = [];
+  fltn(data, "", r, opts);
+  var o = 0;
+  var tot = 0;
+  for (var fn in r) {
+    var _a3 = r[fn], file = _a3[0], p = _a3[1];
+    var compression = p.level == 0 ? 0 : 8;
+    var f = strToU8(fn), s = f.length;
+    var com = p.comment, m = com && strToU8(com), ms = m && m.length;
+    var exl = exfl(p.extra);
+    if (s > 65535)
+      err(11);
+    var d2 = compression ? deflateSync(file, p) : file, l = d2.length;
+    var c = crc();
+    c.p(file);
+    files.push(mrg(p, {
+      size: file.length,
+      crc: c.d(),
+      c: d2,
+      f,
+      m,
+      u: s != fn.length || m && com.length != ms,
+      o,
+      compression
+    }));
+    o += 30 + s + exl + l;
+    tot += 76 + 2 * (s + exl) + (ms || 0) + l;
+  }
+  var out = new u8(tot + 22), oe = o, cdl = tot - o;
+  for (var i = 0; i < files.length; ++i) {
+    var f = files[i];
+    wzh(out, f.o, f, f.f, f.u, f.c.length);
+    var badd = 30 + f.f.length + exfl(f.extra);
+    out.set(f.c, f.o + badd);
+    wzh(out, o, f, f.f, f.u, f.c.length, f.o, f.m), o += 16 + badd + (f.m ? f.m.length : 0);
+  }
+  wzf(out, o, files.length, cdl, oe);
+  return out;
+}
+__name(zipSync, "zipSync");
+function unzipSync(data, opts) {
+  var files = {};
+  var e = data.length - 22;
+  for (; b4(data, e) != 101010256; --e) {
+    if (!e || data.length - e > 65558)
+      err(13);
+  }
+  ;
+  var c = b2(data, e + 8);
+  if (!c)
+    return {};
+  var o = b4(data, e + 16);
+  var z = o == 4294967295 || c == 65535;
+  if (z) {
+    var ze = b4(data, e - 12);
+    z = b4(data, ze) == 101075792;
+    if (z) {
+      c = b4(data, ze + 32);
+      o = b4(data, ze + 48);
+    }
+  }
+  var fltr = opts && opts.filter;
+  for (var i = 0; i < c; ++i) {
+    var _a3 = zh(data, o, z), c_2 = _a3[0], sc = _a3[1], su = _a3[2], fn = _a3[3], no = _a3[4], off = _a3[5], b3 = slzh(data, off);
+    o = no;
+    if (!fltr || fltr({
+      name: fn,
+      size: sc,
+      originalSize: su,
+      compression: c_2
+    })) {
+      if (!c_2)
+        files[fn] = slc(data, b3, b3 + sc);
+      else if (c_2 == 8)
+        files[fn] = inflateSync(data.subarray(b3, b3 + sc), { out: new u8(su) });
+      else
+        err(14, "unknown compression type " + c_2);
+    }
+  }
+  return files;
+}
+__name(unzipSync, "unzipSync");
+
+// worker/src/docx.js
+var DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+var BLANK = "\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026";
+var ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+var unesc = /* @__PURE__ */ __name((s) => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) => {
+  if (e[0] === "#")
+    return String.fromCodePoint(e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10));
+  return ENT[e] != null ? ENT[e] : m;
+}), "unesc");
+var xesc = /* @__PURE__ */ __name((s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]), "xesc");
+var clean = /* @__PURE__ */ __name((s) => String(s == null ? "" : s).replace(/\r?\n+/g, "; ").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ""), "clean");
+var PH = /\{\{\s*(\w+)\s*\}\}/g;
+var TABLE_WIDTHS = {
+  DS_NGUOI_O: [32, 128, 78, 70, 118, 70],
+  BANG_GIA: [150, 140, 206],
+  DS_TRANG_THIET_BI: [32, 180, 170, 114]
+};
+function topParagraphs(xml) {
+  const re = /<(\/?)w:(p|tbl|txbxContent)(?=[\s>/])[^>]*?(\/?)>/g, stack = [], out = [];
+  let m;
+  while (m = re.exec(xml)) {
+    const [tag, close, name, self] = m;
+    if (self)
+      continue;
+    if (!close) {
+      stack.push({ name, start: m.index });
+      continue;
+    }
+    const top = stack.pop();
+    if (name === "p" && top && !stack.length)
+      out.push({ start: top.start, end: m.index + tag.length });
+  }
+  return out;
+}
+__name(topParagraphs, "topParagraphs");
+var textOf = /* @__PURE__ */ __name((px) => {
+  let s = "";
+  px.replace(/<w:t(?=[\s>])[^>]*>([^<]*)<\/w:t>/g, (_, t) => {
+    s += unesc(t);
+    return _;
+  });
+  return s;
+}, "textOf");
+function baseRunProps(px) {
+  const r = /<w:r[\s>][\s\S]*?<w:rPr>([\s\S]*?)<\/w:rPr>/.exec(px);
+  const inner = r ? r[1] : "";
+  const pick = /* @__PURE__ */ __name((name) => {
+    const m = new RegExp("<w:" + name + "(?=[\\s/>])[^>]*/>").exec(inner);
+    return m ? m[0] : "";
+  }, "pick");
+  return { fonts: pick("rFonts"), sz: pick("sz"), szCs: pick("szCs") };
+}
+__name(baseRunProps, "baseRunProps");
+function tableXml(rows, widthsPt, rp) {
+  const n = rows[0] ? rows[0].length : 1;
+  const tw = (widthsPt && widthsPt.length >= n ? widthsPt.slice(0, n) : Array(n).fill(496 / n)).map((w) => Math.round(w * 20));
+  const total = tw.reduce((a2, b5) => a2 + b5, 0);
+  const b3 = /* @__PURE__ */ __name((s) => `<w:${s} w:val="single" w:sz="4" w:space="0" w:color="000000"/>`, "b");
+  const cell = /* @__PURE__ */ __name((txt, i, head) => `<w:tc><w:tcPr><w:tcW w:w="${tw[i]}" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/>${head ? '<w:jc w:val="center"/>' : ""}</w:pPr><w:r><w:rPr>${rp.fonts}${head ? "<w:b/><w:bCs/>" : ""}${rp.sz}${rp.szCs}</w:rPr><w:t xml:space="preserve">${xesc(clean(txt))}</w:t></w:r></w:p></w:tc>`, "cell");
+  return '<w:tbl><w:tblPr><w:tblW w:w="' + total + '" w:type="dxa"/><w:tblBorders>' + ["top", "left", "bottom", "right", "insideH", "insideV"].map(b3).join("") + '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar><w:tblLook w:val="0000"/></w:tblPr><w:tblGrid>' + tw.map((w) => `<w:gridCol w:w="${w}"/>`).join("") + "</w:tblGrid>" + rows.map((r, ri) => "<w:tr>" + (ri === 0 ? "<w:trPr><w:tblHeader/></w:trPr>" : "") + Array.from({ length: n }, (_, i) => cell(r[i] == null ? "" : r[i], i, ri === 0)).join("") + "</w:tr>").join("") + "</w:tbl>";
+}
+__name(tableXml, "tableXml");
+function insertTables(xml, tables) {
+  const pars = topParagraphs(xml).reverse();
+  for (const p of pars) {
+    const px = xml.slice(p.start, p.end);
+    if (px.indexOf("{{") < 0 && px.indexOf("{") < 0)
+      continue;
+    const m = /^\s*\{\{\s*(\w+)\s*\}\}\s*$/.exec(textOf(px));
+    if (!m || !tables[m[1]])
+      continue;
+    let t = tableXml(tables[m[1]], TABLE_WIDTHS[m[1]], baseRunProps(px));
+    if (/^\s*<w:(tbl|sectPr)[\s>]|^\s*<\/w:body>/.test(xml.slice(p.end, p.end + 200)))
+      t += "<w:p/>";
+    xml = xml.slice(0, p.start) + t + xml.slice(p.end);
+  }
+  return xml;
+}
+__name(insertTables, "insertTables");
+function replaceText(xml, values, unknown) {
+  const re = /<w:t(?=[\s>])([^>]*)>([^<]*)<\/w:t>|<\/?w:p(?=[\s>/])[^>]*>/g;
+  const groups = [];
+  let cur = [], m;
+  while (m = re.exec(xml)) {
+    if (m[0].startsWith("<w:t"))
+      cur.push({ start: m.index, end: m.index + m[0].length, text: unesc(m[2]), orig: m[2] });
+    else {
+      if (cur.length)
+        groups.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length)
+    groups.push(cur);
+  const edits = [];
+  for (const g of groups) {
+    const full = g.map((n) => n.text).join("");
+    if (full.indexOf("{{") < 0)
+      continue;
+    const found = [...full.matchAll(PH)];
+    if (!found.length)
+      continue;
+    for (let i = found.length - 1; i >= 0; i--) {
+      const f = found[i], key = f[1];
+      let val;
+      if (Object.prototype.hasOwnProperty.call(values, key))
+        val = values[key];
+      else {
+        val = BLANK;
+        if (!key.startsWith("PHI_"))
+          unknown.add(key);
+      }
+      let pos = 0, si2 = -1, so = 0, ei = -1, eo2 = 0;
+      const a2 = f.index, z = f.index + f[0].length;
+      for (let k = 0; k < g.length; k++) {
+        const len = g[k].text.length;
+        if (si2 < 0 && a2 < pos + len) {
+          si2 = k;
+          so = a2 - pos;
+        }
+        if (ei < 0 && z <= pos + len) {
+          ei = k;
+          eo2 = z - pos;
+        }
+        pos += len;
+      }
+      if (si2 < 0 || ei < 0)
+        continue;
+      if (si2 === ei)
+        g[si2].text = g[si2].text.slice(0, so) + clean(val) + g[si2].text.slice(eo2);
+      else {
+        g[si2].text = g[si2].text.slice(0, so) + clean(val);
+        for (let k = si2 + 1; k < ei; k++)
+          g[k].text = "";
+        g[ei].text = g[ei].text.slice(eo2);
+      }
+      g.forEach((n) => {
+        n.dirty = true;
+      });
+    }
+    g.forEach((n) => {
+      if (n.dirty)
+        edits.push([n.start, n.end, '<w:t xml:space="preserve">' + xesc(n.text) + "</w:t>"]);
+    });
+  }
+  edits.sort((x2, y2) => y2[0] - x2[0]);
+  for (const [s, e, r] of edits)
+    xml = xml.slice(0, s) + r + xml.slice(e);
+  return xml;
+}
+__name(replaceText, "replaceText");
+function openDocx(bytes) {
+  let files;
+  try {
+    files = unzipSync(bytes);
+  } catch (e) {
+    throw new Error("File kh\xF4ng ph\u1EA3i Word (.docx) ho\u1EB7c b\u1ECB h\u1ECFng.");
+  }
+  if (!files["word/document.xml"])
+    throw new Error("File kh\xF4ng ph\u1EA3i Word (.docx). File .doc c\u0169: m\u1EDF b\u1EB1ng Word r\u1ED3i L\u01B0u th\xE0nh .docx.");
+  return files;
+}
+__name(openDocx, "openDocx");
+function fieldsInDocx(bytes) {
+  const files = openDocx(bytes), keys = /* @__PURE__ */ new Set();
+  for (const name of Object.keys(files)) {
+    if (!/^word\/(document|header\d*|footer\d*)\.xml$/.test(name))
+      continue;
+    const xml = strFromU8(files[name]);
+    const re = /<w:t(?=[\s>])[^>]*>([^<]*)<\/w:t>|<\/?w:p(?=[\s>/])[^>]*>/g;
+    let s = "", m;
+    const flush = /* @__PURE__ */ __name(() => {
+      for (const f of s.matchAll(PH))
+        keys.add(f[1]);
+      s = "";
+    }, "flush");
+    while (m = re.exec(xml)) {
+      if (m[0].startsWith("<w:t"))
+        s += unesc(m[1]);
+      else
+        flush();
+    }
+    flush();
+  }
+  return [...keys];
+}
+__name(fieldsInDocx, "fieldsInDocx");
+function mergeDocx(bytes, merged) {
+  const files = openDocx(bytes), unknown = /* @__PURE__ */ new Set();
+  const values = Object.assign({}, merged.inline || {}, merged.data);
+  for (const name of Object.keys(files)) {
+    const isBody = name === "word/document.xml";
+    if (!isBody && !/^word\/(header\d*|footer\d*|footnotes|endnotes)\.xml$/.test(name))
+      continue;
+    let xml = strFromU8(files[name]);
+    if (xml.indexOf("{") < 0)
+      continue;
+    if (isBody)
+      xml = insertTables(xml, merged.tables || {});
+    xml = replaceText(xml, values, unknown);
+    files[name] = strToU8(xml);
+  }
+  return { bytes: zipSync(files, { level: 6 }), unknown: [...unknown] };
+}
+__name(mergeDocx, "mergeDocx");
+
+// worker/src/std-template.gen.js
+var STD_TEMPLATE_B64 = "UEsDBBQAAAAIADEheV2tUqWRlQEAAMoGAAATAAAAW0NvbnRlbnRfVHlwZXNdLnhtbLWVTU/bQBCG7/0Vli8+IHtDDxWq4nAocCyRGkSvm/U4Wdgv7UwC+ffMOolV0VCHBi6RnJn3fR7bsj2+fLYmW0NE7V1dnFejIgOnfKPdoi7uZjflRZEhSddI4x3UxQawuJx8Gc82ATDjsMM6XxKF70KgWoKVWPkAjietj1YSH8aFCFI9ygWIr6PRN6G8I3BUUurIJ+MraOXKUHb9zH93IvlDgEWe/dguJlada5sKuoE4mIlg8FVGhmC0ksRzsXbNK7NyZ1VxstvBpQ54xgtvENLkbcAud8tXM+oGsqmM9FNa3hJqheTtb2uEJrDT6AOeV/9uO6Dr21YraLxaWY5UfWnqg0gaevdDDpzrwIIpJ7MhXZQGmjK8j618hPfD9/cppY8kPvnYiF731NNNbcxVgMgPhjVVP7FSu0GPlskzOTf/cepDIn31oIRb2TlETn28RF89KIFAxHv48Q775mEF2hj4DIGu90j8vabldduComNMLJYpW/2VHaQRv5Fh+3v6C6erGUQ+wfzXp93lP8r3IqL7FE1eAFBLAwQUAAAACAAxIXldeSZLQPgAAADeAgAACwAAAF9yZWxzLy5yZWxzrZLNSgMxEIDvPkXIJadutlVEpNleROhNpD7AmMzupm5+SKbavr1RRF1YFsEe5+/jY2bWm6Mb2CumbINXYlnVgqHXwVjfKfG0u1/cCJYJvIEheFTihFlsmov1Iw5AZSb3NmZWID4r3hPFWymz7tFBrkJEXyptSA6ohKmTEfQLdChXdX0t028Gb0ZMtjWKp6255Gx3ivg/tnRIYIBA6pBwEVOZTmQxFzikDklxE/RDSefPjqqQuZwWuvq7UGhbq/Eu6INDT1NeeCT0Bs28EsQ4Z7Q8p9G440fmLSQjzVd6zmZ13oNRf3DPHuwwsZfvWrWP2H0IydFbNu9QSwMEFAAAAAgAMSF5XYiGC1NpAQAA0QIAABEAAABkb2NQcm9wcy9jb3JlLnhtbJ2Sy07DMBBF93xF1E1WifMQCEVJKgHqikpIFIHYufY0NU1sy542zd/jpG1aoCt2Ht87x/NwPt03tbcDY4WShR+Hke+BZIoLWRX+22IW3PueRSo5rZWEwu/A+tPyJmc6Y8rAi1EaDAqwngNJmzFdTNaIOiPEsjU01IbOIZ24Uqah6EJTEU3ZhlZAkii6Iw0g5RQp6YGBHomTI5KzEam3ph4AnBGooQGJlsRhTM5eBNPYqwmDcuFsBHYarlpP4ujeWzEa27YN23Swuvpj8jF/fh1aDYTsR8VgUuacZSiwBjIc7Xb5BQwPATNAUZlSd7hWMuCK7XNycd/PdgNdqwy3hwwOlhmh0e2orECCoQjcW3beb8SlscfU1OLcLXMlgD90ZLgzsBP9tss4J5dhfpzdoQ7Hdz1nhwmdlPf08Wkxm5RJFKdBnARJukjSLL7Nouizf/9H/hnYHCv4N/EEGOpnDl4p03dD/vzC8htQSwMEFAAAAAgAMSF5XfTb2xfrAQAAbAQAABAAAABkb2NQcm9wcy9hcHAueG1snVTLbtswELz7KwRddIppB0FRGJKC1kHRQ90asJKct9TKIkqRBLkx4n59+YgVOYYv9Yk7szv7tMr710FmB7ROaFUVy/miyFBx3Qq1r4rH5tvN5yJzBKoFqRVWxRFdcV/Pyq3VBi0JdJlXUK7KeyKzYszxHgdwc08rz3TaDkDetHumu05wfND8ZUBF7Hax+MTwlVC12N6YUTBPiqsD/a9oq3mozz01R+P16lmWlQ0ORgJh/TMEy3mraSjZiEYXTSAbMWC98MxoBGoLe3T1smTpEaBnbVsXPNMjQOseLHDy0wz4xArkF2Ok4EB+0PVGcKud7ijbABeKtOuzIFOyqVeI8o3tkL9YQcegOTUD/UMojMnSI5VqYW/B9BGfWIHccZC49rOpO5AOS/YOBPo7Qtj8FkQq2kMHWh2Qk7aZE3+xym/z7Dc4DJOt8gNYAYry5PvmnbATlEBpHNm6ESR9ztE+RbHLsKtK4i6sIT2uxicklh37Yh8bK2Mp7lfn50PXWl1OW40VnzUaEXYl4YV+uQHlbycFlGs9GFBHdlriH/doGv0QLvFtMefg+XU9C+p3Bjh+uLMJHpftCWz9yYzLHoG4bN+XlT7NV98kO4ecF1V7bE+Rl8TbST+lT0e9vJsv/C8e8Amb+fMb/9X17B9QSwMEFAAAAAgAMSF5XXnnAWNdFAAApHAAABEAAAB3b3JkL2RvY3VtZW50LnhtbO1dbW8b15X+vr/iQl8sF7REWrJi07ELinJEwTWlWrTTfBKGQ5ozK84MQw4pq4YBGwLWaNygUZOgm3aDSta6jl0bjusURUR4A+yo/h/0L9nzcu+8kJREmRTNZAsYImc4c+fc8/qcc88dv//zm1ZZNIrVmunYF04kJuInRNHWnYJply6cuJb74NTZE6LmanZBKzt28cKJ9WLtxM8v/tv7a8mCo9etou0KGMGuJdcq+oUxw3UrycnJmm4ULa02YZl61ak5N9wJ3bEmnRs3TL04ueZUC5On44k4fatUHb1Yq8Hj0prd0GpjcjjL6W00S9PV19Px+Fk4Nm1/jE6KnErRhh9vOFVLc+GwWoI7qqv1yikYs6K5Zt4sm+46jjXjD9O4MFav2kk5ximfDrwnCQQkG1ZZXewcdC0TKj/UHdVeiORb5iTLibzJarEMBDt2zTArAd/edjT40VCDHDjh0GTXKonp/oQ+V9XW4CMYsBfyC3yTVWbKDx4xEe9BIjiEf0cvJESfqSgJK9/a27EmzNxSf7ydrzr1SjCa2d9oC/aqPxY4gqOMJWUUnlqtP2KWDa0CBmTpyYWS7VS1fBkoAo4L1Mixi+Cd8k5hHT8r9Gepih//rou1ZEMrXxjTQe2L1bHJi+9P+r/yH/6en8S/pro8Lq+Uv7oX063mf2bnRWbRuyN+5W2IDBwviDR8/EVk5zN736TE9YVW8z9yIpu6gne6fD8/7/jo2vus1fxKF+XW7rOKeHPnc5FrNV+IgkPfM63dbdsQFcPb1QdJU4Sag6h7c+eLzn+HUlKraDqIHEbNF8EEQdCJ0/JR/TEOhv61OjF1up1YkOWDJYEM/T1IOpe55n0iljIeHVxtNX/7Tji43GpuJsWtW8uLK5nFpZW5xez87dsk3CXD+xsw6datpUxw8tatudRHK7mri7dvHye5bURmS97WOjw7O5/6CAhxDW+bKMtlUkSZvbdh4c+pKz2Q1ZP0y8Ub7tsbzaz3SVakxDh9pjOLLOyTySOwrD8CvC9ggvD4rbZnvqWWoJMlvgGzKtVirVhtFMcuAsfTmWuoDCu5S9kjKUR/s0un03Oihoo7lMnh427fnhBCHPS4Q2hmFdZbuw8rw6EabWUlnVrqn/LX2+ZQCV9ckHQPTaH2PjNbzXs2OBYHIpo5nHkuz+WGOcect2WKVZzgji1sA+I5zBemfdc+3ulCYMmlFlYuZxZTWT+IgHJmV6TzxjNpo9V8JNwQiUnFqeDew3k1LNc+K137T9WtX86k0hl26gNxewCwjWFQTD5veSGbGaZhDSka8Qx/XLEoJJUfUySSZA8/DkGG8BU4wNbu4zrEotfftppfg8G7VW93KPaeuQZAH2LTtZ9s7OWJHk/kbXcL3vcgO9vQ6jy1HfioU9Rd9V6J1dbuD66AqLdTEXubrebnKGej7j3BZPpvJPRW81PRaDX/BCrvbevCBt0wRaEOv9VgzL1N78H64ZFnCBGRBHi3LhJJkQ1ojExtcKzuTwNmvSc25GWK4SAH3XBEHs/OSva3mn+OioA8ez9ey0+gj1GzXTQdUDZvq09S5xZSK+nMwko2kxoMwRcHaGf9MWkehG71x51lTKuuQVxoL38MVpp2iVy/Kcogz+GzD9VgeZ+JHkxA3nGNQRCQq6rYx24EjdI1vCdWwJoKRMkdE0wZj3d0NNMXEcOGhEJj005NQH6Bd3jP5CgW+Ck3ymasJi1cykIQvHSF53779qS6YpIrTkdR5UNYcTgQCAUGf5Ku98w2IHY0N8Dim3+FGQCQO96ISeDtemoRNaEf44G57P5gD43izKUc5pdA87hrkJANrFVTzRDUmn46LyI/oQ+1CGwBw/c2gO8YqF2j6ESvi0S2kyORlKoQfDoplgA2vt4mNNFqPtY5qg3fhLtL51Q/GpSjYoUM0yCKFzRJtMvj1ad5CIkAjS+hLs3yY3Xg7fNk6DeImQCa8fzu3+2TE2Le9LYlpbr3kmQBJmto66Q3X5oRtdrbhJltWAP0Lu9eSmju/3DRC3+qoCvMdvehG4NPk8BvvtW8f7ySI4eeXkx3k5z6LSq5mIwYCK93VJXMDq0+8HDHKKo2do5342cQD6qYV5QJ/IWRbNWBqTbk8s2yrAVjEU1yg2eEacQqBEbORVxcxOuakTS8Lf9a+YQC0IGeEG+ki4nAbT0mSZIIuobnDPx4hZzdskXJ1ByfYO+phuU+MBW8+xEbx6NY6PFkH2A3EPVcuM6OXCjLl2w/9+yYsJEtfyIiNLo9ULQIHogxFoBJ3AfqIMd6GMO/96hOJcZtuKuOdnuSpk7Zlyqcrhp4VDZxnI/rGhMEca2BJOiUuz/XEZw0HwIzX3+LDP0d5RLtFIUfycQppjky7TNkYlzFsFMSefm0R/WJk6OCqftyFekwY0PCiDr3Y/QQ4919c4mdd4eDHmSh9whYfDaVnV+BQDPIBbZ3KPW9z0LYCsD48YaAOWTe5Y8I1o/ICkI64/1ReF8fRZn6iyFv7vzXrCpxBJ5UOk/pdOIJ9MqP7En4wnYXwzwDzaOO4ZJYeG0FoyaWcbPkImUwaHhPIYV6hU0htrflYOx8SQH1mSXDgRuGbhb4VHCj37GF40fe23bI1faUzeFdT9WQkcdAHicS8fhEPB4X17NzkxTmKCRBrtRA0tRdGEYnRI7NG2JS20CSvI/r4AjiUxwuz8twF8kF1I+KNHQoH9fXZVgCHA78lXgcH/DQQj/3uK3wB4HLxKy0YmDYZoHEfBYRQRz3GwHnEMfcr2O2ggHWplBhofe8y6toNXKq6Fv/wXhBk3G6iiEXYpIZqXJNvLnz9ejAz/b0X+oZMrcATKxzZKxjGP2dzy/UOrij5L00I5BEFBBqoEw27NDsV416tM5HWiXFiIClHx/HeXoUngD5WBAmNEHwIwARQ6qzDTERnUqKX0ozQKVtU1O2ZkNjODkKdHPDzuEu2bQLMAY+68LY1PRRiehZlokJMeujZVDsXTSFKBqUumsjxtQ1i0H84TowpAmcnhBX6q3mpo1R5eG6RPySZlm6I6/vVhmzh9OXxBnpVFF1ID3YsqNhhJ1hcEPfsx5U2XKqPTBymXJbFRw5L7MxBaWqHtuKQsDR1Eu6bjlSz7EkYGgkTlE6i5BrnFOLPKbiHOBl5C55T09GfGA4lNkliKDtizpwVluXjaEu1Zrk2AoV+MEqLEPWhKgk//lYaXIUlOjwl28YCefGrR+j5CRynehKss5PXHVV+ebMVTmT1u73Nuc4EZmOjCmBA7lsmBJydam7AmYKW5oCS5hekzZC9g3OU1V2Ua3DXsf3HanAXqbi0uv4Z1aJgLDGhyslyGEFXB2ZmEvoPEFNvkEFIxZGMG2xEC74AyGQHUWRhasdYBnPNKKT5GZI6aoJUnJK1nazaEmZj4zswA1Skzg4mR0HfAh5txAqZUTQUaFh7yjnAtIniQalrlCCrhMIxEq97sM/i+pjea4cyAqOgbAXeX7Y4lA3LF2TEgBnrR1cyYlQDunNU9sXF/3ghtIMHBX99sMRktc01qthmhgD7FBVKlS9i06RXXsdL32BWwOam1QjQZiNoqh5DyhWbcszaniYvo3jYiB45qL+vug+LpbPNkEuFOQaFORQNoiVqQqmo2rEpI0AR78cGVae8RUXFeexxpHaBc4+WAf3YshCJXaCNDepMP5lTDT++Rit/Fl3C0BnhmtTEGUJUUG6DI6NfNROndIe3IKBfSaEPsAw9jZs5edtFAJEcVL++7bhjxrSQzQa8CklrcaV17t++AXPs040inEbbaXzJpnb9LAKNiQBzCgI5ps9aMkmegeQguVtu2FHRKgoKEtLyBW6gGNmwUemJMaq5vtzCWzob/eM3A8mwNPtiijXSfXbCtzgRD43ww1fdDPHvVBhP0gYR4bd7wG7QauxeqGTtRLmoE4unuVXaNY+DI4wgQCfRVMseA+sWES9KLrWQVUxxtrC0oRb917FutqTEvlNkNlAxMOhnVHw/ki7Hf7GonCXa0yjIqiznRG1pknUDUeBD+ZiSNcAiooIVz2utMVP5v5+40rwhQUPb8uS+D/KSYuQDFbvzgTVu5Fh3bkJscTYEYHZvohUzkKuGXZJc8ZxDW3/5biTEx11rwOepTR0tlspNbIGR/w3uveToBVs1InzroJIaLFh6NzR/iDLNkFOKVGxMiUsxI2M8BJxLKVw8RuT2XvsljZNxTefFzZ4G1qUfAlg0vsGwgGYt+4gIEKfwKEgAlfYSNrHOchURiGLVSW66aSYPTDudCncSS/pvRp+rfjiKSG7N6MVcK5kAJcf70ssr0pwbTw8w1gYFhQ4/u9w8MLFZMJm6A6/ouD2vMJxIXgeSVou/NIjWEfQNu1SfR2ptQ3EwjfrdBMS5HLjFt/qfYfJCOkZgpRoYjKr8IjfpoaOOLTyHL72HfSO7CeQ9vyWJ8F0o+lhP/P+ixfgRD81MbLvAXimxeDOtfY2eLGKOUXB0fx1dMkSZff7RH4K0nlsuMcHj0xV52fiCrEA1ORLO9IzE1gmTZBdUZCGccYZYFVUq6DDsbvaKEA7Mu76Z4KaAkJ2yWbbmXNHe4raelCwkki3RO2pF45wJ3UbW9+Nee2zDNYg/9KLYNv8OcUxCaC5shTVnTL6Kp3gS0cqdEBPTagSEAwQVJJn/cpbW7QJFeFkrTioc8loG9hodCq0wtxZXAkv2/qLCG3dsqEsgdeFscrHfSDRTRpIwUgF7DNJkVYLPZL1lG31tIY2eEd1SmQUEmQBzgbrUCguYYDwjIgrP2Kp+VhojqZwqBA+cpO5HNMdP031SxtBQvMPcqIlqmPFE+on1BvuFqqiPYQQB+a2VJMZgVkilXLFvEx22m4SPqRfJdJR/98poEA/vmPJ+rErARfaZlCZyYeWR8k62kBBXlZhgz106Cx8pyDL9e2MgCc+d9WPUW0Vy5C9qftjEqdEysKOcj2ANPDh0vuFqxphr0gJV7jIHOMaN4a0H2LtnYRyNXB/FzqeB16UcItLEln2HHEjDPHKFh+mY/KMi72WrqgB72Kyugee9Bs4UJOI9Ce6vOKMZZY3d/7SQ41vcG+dkbusf+XdTYtsprX7NCvGc5ifUdKJMvlUj/GBzGGr3t9lC5Ff5Q9tnmtfawURPbG7d1G6+bL8kMTkyx8Cne56BZy7VnedMTha89UZfv6F46zCuRtmteamnXLdsiEKjKkzV501eVjWgt/j6gT9TEe2k5nV7IJ/dJ2P6Fbm0nRKMSpM3XzVLODXEnzC8Ezd9LmZBBPY9fRk5E6Xh9L5rxxYD2ZduKmNdd4vL+xVAZi/k8FzjvVpb6Fu/EKecc4auumGpH3SZ9hPnm3trruNbeOXsSQL7oGsz6Auqn3s6th4FwAw7QZMhvBXBwAbBlsHQcj/I9U6xCIj76A4VJ8mfbdd8R+Ur/r0V7RSUT3guCNXmkIWvbwtB4Hrv3Mxkbuaovd9LbR2/yeHRbdPhHxB1Kx3JyvmF1KL9JIoGfRyVxfh8vCLwcR8q/n7K0dpGO7bsn1sv0qt75j9UXhFY3cRpTC+ks1omEPJwjfXRt/BBgXetUq8XgFeX8qtzC4McvPqIU/nd2pEmDCEbY7ZTCq7IreX9/lyDeyC+A3tdlerusf9GqSFleXFlTnch5XlrZqrHxqDm4TcDDSUSWSvLabVJKz/7WH1Y4D+JuP9Ef2E98WC2PvM26DWo9+mxXXvjv+qQa97b/e/kO4oRLroOwIl/kwdgKFGkf7RxM7HjWZ/9BP4FxwfITh+VIB82Ls3R9Nd/HiB/U/+Bc3v6LXInCz98tpHIpsB3g78Vcg98O8+12B/gzsd938DUjc6htfrn8aFu0qwqsJNd0g1HIdaPOXS0C+4lS1NS6HeLq+jymaF0OtNyq+/5U7qWOj9JyOzHCx3AeAChr/iiS+5igWHLnVYfFwv2iLPxWuse0MSgM3Ce5u8rzLa+a/zy0ap0U3ew5XjTq5w/1O4gXZUWDMFGsEbCrGgbdAylC4XqKiPO7J26z3TSTForVezqMHL7/LlrmKXFtRlo2aDO8LuYY/Tti1uYp0df49Fe4NldzwdjMzes2m5/YA5oofNJtzlGeywVQzp1rsa4YpchaHrunGn10XjoTejUzcArosIb8tRbU+dbfjte2LPi5tFwYUfp3PDrDSr0DA+S6vYjVHS/GPg0/euqHjfnQdV/M7mAajPEGxYGSw2EGoxdcSmy75M7ZgLjL4ruaS13TYZ8C6EUdHPmX22W8jdE5Jl2KbAux7yreZfsa9jxzzPJ1xmvOS/TlsLaSt0WTZH8KomLWZX69Sb2H0zwKhw5D1286r3Swq5+051Ne1QXZK3Iti094H3ve36OxMkNyL7GsJ9fqHXM6nGkJGx37PMFmWAOnaE+btnLe+lrk5x+wy+R0ee6DLpoGMIpi13S6mRuQuMumK7mE/IX2ArJLdaHckwR4aj53BnHr0mILrRlKiMdbxIiKO/sh4q8IaBFk/20He4jvv9kZCMG9iCcU83ou+W6H//zMCAZjyAXA0Quy21SBlHL2CKtW8VmFRR7Vk3sQmi7L0aGU1IMKIG0hFPqk6S9vdIyV2YpOvcBhSRbPhlVOe7dICEWz+UP1KqFWodUYG0vSGEJRFt5g+7wEgPTPBWLH4lAM1N3kV9EnQhLtSQybeafx4dnQOYn3ub5nzCd9EO/X76rY52ddcss2M5AlII71VStmmW6X0kDb8HWirfahd74/fPeU/q3KqS7O3/jagVdXcJyyPVmlm4CqyOf5CeOTf1wZg6tVTFk/GZ+MxUWp1chpvo7NT0TGKG/qurSmn511wXSiTO4X9bt5Y04PvM2amzLMxK6YpGZRincmHs7Bmq41fNkuH6R2CormP5h6xEicTUNA1W1ApYk3vvNP14w3Hc0GGp7tKhVBzdKdfEmlp+eU+VJAqOjlV9HNu0i0umqwOJUzNKu5gV9JX/467J4P8XvPh/UEsDBBQAAAAIADEheV1ugBsSMgEAAMsEAAAcAAAAd29yZC9fcmVscy9kb2N1bWVudC54bWwucmVsc62UQU+DMBiG7/4KwoWTFKZuixnsoia7KkavpXyFRtqS9kPl31vdZCxD4oHj9zZ9nydt0832U9beOxgrtEqCOIwCDxTThVBlEjxnD5frwLNIVUFrrSAJOrDBNr3YPEJN0e2xlWis50qUTfwKsbklxLIKJLWhbkC5Fa6NpOhGU5KGsjdaAllE0ZKYYYefnnR6uyLxza648r2sa+A/3ZpzweBOs1aCwhEEsdjVYF0jNSVg4u/n0PX4ZBx//QdeCma01RxDpuWB/E1cjRJfBFb3nAPDM/hgacrjZtZjAER3v0OXQzKlsJxT4QPypzOLQTglsppThGuFGc1rOGr00ZTEek4JdHsHAj/jPoynHOI5HVhrUctXR+s9wvCYEoEgJ20Wc9qoVuZg3Es42vTRrwQ5+YPSL1BLAwQUAAAACAAxIXldCmfho5QvAADWVQUADwAAAHdvcmQvc3R5bGVzLnhtbO1dXZPiRrJ9v7+io1/85G2QhADHzm4AknYcYXu9nrHvM00z0+zQ0Bdoj+1ffyUhQB9VUlVWSqqSciZi1yNBpZRfdU5SlfX3f/7xsr37fX04bva7d98M/zb45m69W+2fNrvP77759WPw7eSbu+NpuXtabve79btv/lwfv/nnP/7n71+/O57+3K6Pd+H3d8fvXlbv7p9Pp9fvHh6Oq+f1y/L4t/3rehfe/LQ/vCxP4T8Pnx9elocvb6/frvYvr8vT5nGz3Zz+fLAGA/c+GeYgMsr+06fNau3tV28v690p/v7DYb0NR9zvjs+b1+NltK8io33dH55eD/vV+ngM3/llex7vZbnZXYcZOoWBXjarw/64/3T6W/gyyRPFQ4VfHw7i/3rZ3t+9rL77/vNuf1g+btfv7sOB7v8Rau5pv/LWn5Zv29Mx+ufh50Pyz+Rf8f8F+93pePf1u+Vxtdl8DKWGA7xswrHez3bHzX14Z708nmbHzTJ900+uRfefow8yv7k6nlKX55unzf1DJPT4V3jz9+X23b1lXa4sjvlr2+Xu8+Xaevftrx/SD5O69BiO++5+efj2wyz64kPybg/5N37N/ysW/LpcbWI5y0+ndegXoVmiQbeb0AvvrbF7+ccvb5Fql2+nfSLkNRGSHvahoPTQXULn+XD24fDu+tMP+9WX9dOHU3jj3X0sK7z46/c/Hzb7Q+in7+6n0+Tih/XL5v3m6Wm9e3c/vHxw97x5Wv/v83r363H9dLv+nyD2tWTE1f5tdzo/fvwQxyf/j9X6NfLc8O5uGdnkp+gL2+jTx5Sc+Otvm9vTnC/kpMYX/+8icpjYiyXleb2MYvxuWCloiiPIYo4rNYStPoSjPsRIfQhXfYix+hAT9SGm8CFO+9XZ+dJft6cV3yh4UeU3Ck5T+Y2Cj1R+o+ASld8oeEDlNwoGr/xGwb6V3yiYs/Qbq2X878J3RsI+8HFz2q4rE9BQMdUlaf/u5+Vh+fmwfH2+i+bWgpSSET68PZ7EHnWo9qgfTof97nOlGMtSE+O/vD4vj5tjtSBF1X+MgM/dvw6bp0pRI848wx/85+1ytX7eb5/Wh7uP6z9Ost//aX/34Ywyqu2qpoYfNp+fT3cfnuOkWSnM5Si9avwfNsdT9eCcV6kaXMiGLscv+YP/uH7avL1cVCOARlxbUYRVLcIBiogMIPIKI5XxBZ7fBY4f2Vjk+ccq4ws8/0RlfLt6fOlM44W8VSy8xtKxu9hv94dPb1vh9DCWjuCrCLFXkA7i6/hCSWIsHcGZ9Hk3W61C5ibipwp5VEKKQkKVkKKcWSVkKadYCVlquVZCkHTS/WX9++Z4wbdS5j2msGblg9kcDYhii/+87U/VwNRSZPHf707r3XF9JybNVoSNmflOwsZqE5+EILUZUEKQ2lQoIQg+J4oLUZ8cJWSpzZISgtSmSwlBOPOmAP5CmDcFpCDMmwJS0OZNAVlo82btHEVCkBpZkRCEk7wFBOEk79p5jIQg9eRdLQQveQvIwkneAoJwkreAIJzkLUBuEZK3gBSE5C0gBS15C8hCS94CsnCSt4AgnOQtIAgneQsIwkneAoJwknet1ShxIXjJW0AWTvIWEISTvAUE4SRvp5HkLSAFIXkLSEFL3gKy0JK3gCyc5C0gCCd5CwjCSd4CgnCSt4AgnOQtIEg9eVcLwUveArJwkreAIJzkLSAIJ3mPGkneAlIQkreAFLTkLSALLXkLyMJJ3gKCcJK3gCCc5C0gCCd5CwjCSd4CgtSTd7UQvOQtIAsneQsIwkneAoJwkrfbSPIWkIKQvAWkoCVvAVloyVtAFk7yFhCEk7wFBOEkbwFBOMlbQBBO8hYQpJ68q4XgJW8BWTjJW0AQTvIWECSdG6J1ttv1nfDy1CHSqgbx9bCq63vPL/jL+tP6sN6tBFZSKAq8vKGERMW1xfP9/sud2MJum+MgwqI2j9vNPl5m82dh7HHZsuR/L+7er6/L7XIr3gviH75mtgtFw8ab38IPnv58Dcd7Ta/2eTovN08WDccf/P7puq0n+nL0EHfJBqrkcvysidT4vw/HMNSSzwwGwcKd2sH5U7wNUmcII7g/irPPLFqS/7I+3v20/nr3y/5lGS9+iveRMe/cNn3lb8ZPmtpO5ibCLzvAYrVUKPKqushU60NBdc/ny7Gox2XoO//esbQaKuHL5fp5pMXzMvnazfKXT0yTHQ9Zr2SYxHeHk3nWJKfl4zH5/8vnolQZPmP4z9f98d29406S/Jf6zCHCeNePTG13kCjrMl7B1GlLO4NyS/OVvQrVsFwlj7d6O572L7GD5z03pbS8Cc637m4Kzdkh2XpxXQ0Xb7zgWKXKIjz1y3pTsN+fGN706XxZxpvOI5E3SXlTSml5E5xvqXpTkDJk/d6UTCNDZnY6b2mocqnd+o+TSOKKxJQ6G2AW+bJev/4Uyn+4/OOH0PTHh6yfPK4/7Q+hBpxJ7B1Xt4k/tn87Re7yw+/bqyCBieayLXn535INzdFN7obmzDdvG5qjy7cNzY/n/12c32gV4djLU9ruKJjGrhl/Nca4ob/H4PZ2OYLxEdIICjPa5HIltUF6ojrLhfq2uJ5kYXqSJeBJjKxVn3Ml+7urnGtohHM5wWQ493jOxQRHOVdSBkyhdm2uK9mYrmQb6kpWN1xJ0UkcrpM4mE7iCDjJjSxq6zO2rj6zOf9vGx404nrQCNODRt3wIEcfD8p4ieXYwbmEIICHxgGC37hcv3Ex/cbtht+M9PGbklzTvBeNuV40xvSicTe8yDXCi5xB9DfvRadQFzcf+riJOinNMVxownWhCaYLTbrhQmN9XEiBcw0YnGuA4EtTri9NMX1p2g1fmujjS4jpCMvRMiVVzs9KzJpo3gU5HZA47jMUcx/+c5+irj8lzxx3BSr9Pewu/khVDbfawU+P26SY/rj9fhf599ek3n1+0qc/lveXDy7W2+2Py/On96/8j27Xn07nu8PBhHH/cX867V/4348L9PwBHrIP83B9Cb6+d28vj+tD8mMm9+fHuPlHUd3npiCKmpZNlj/tL52XGA90uVXunmo/ljb/C9q1ep9/4/eXHwowfkaLf4oonxb4ytKnmqFLpV7SwFapgS0kA1tdM3Bj1XJJc9ql5rSRzGn3zpxQiH1eVZS3x/kqBraORyoD1sMBYO55nT8dMrgg/mjUbDpZIvVXhIPvzpNU9CtrrPaz0kRUeRm/MMfZA5FZLpK1i7Ds23KbzLzaYPKMWw3H4URQ0EX05BZ3Eriq5FZCi7jL4eoit8nh+iFG5+uRhZtfbo7GdGbVxJKKCL4P65lWTLM4O1Fd+8XmzXu9gZGuLoOVZiwIWg75xPk/NtviD+/JTT0ShMqvXgVnGY4KWMNhYA0HNxdkrMjzF9WMkPU7vpvomRQ0tjI7/iNKfesAmDdqrkFgVSooWst2AEG9icsfUfEi2gIwqJ76ZV96vn/6M27DnH/f6Ma5QXPVq6Zd9jIcyvLK2WzoTbzyksDQyixcU4/szBtwlaIa2le1V+iIpxComYvr1G6vVL1SjfUG5UvSsE19RcbJqsY66z/ZNyzRG5Yz8EsENXlDcanZ7a2qF5uxXqF8VVmNgX+d624zxJBRcxgi1xyy712iTSwf4dcdKnwEWUH8KZQ5cwLmSxVvSU+b9nllw/Ny9zk6Hus+WVuPO41G71jMrUnr9xrf3bbcYDoohQyNvHsxk8TvXp1E6nv34WDS0MvP37bbNdvv75J7zarhSgXD//j++tEcF6xLD5wwON9sPBrYqrCaUQUnKhJVNB0cbFXYdavip/h3TrYmkns66GHUjB440XG+WW90WFPXnnoCqnCbUQUnOhJV1BodwqoY162KRTjeZvdWLDrGurjebVYXPLBdBFa1zKeXt+bEyuV249EippZayjRptXDi5qqWpiNHTC0xHEPXy4/L1WHPrF+9RHeKPOr6BRSiytAGYwNwpIDoqeO9vaNxwrp4HxgOLz9tcD8xvvwcwvuEZQ+cik9MGLuQM5+wnVHFkzrh7Jrkx/NbV/YpWOzfDpszqU76E1yuJET0CtCwFuCVcPesK+T9J76LUuu7+agUdU/7VpvqZAfe+UiZvNLOV6vSj8jPZPFIZTFqSW2cThRY8pvEIP7DXi6K6na3N2NqT9XbUibgK80IRWX2IOZ1dVnP4yCt53G4wZlETnYtpZ4/uT2e/7eRzYWSVhyVWnGEZMVRF6xY/9YsSdu5pbZzkWzndsF2TW+yk7TkuNSSYyRLjjtuSfyNbpJmnJSacYJkxkkXzNjOZjNJe05L7TlFsue0C/bUcMMXmyAtlnH3woJVV8l1KEliLCwaMe2nunPwVtYR3HFzdYwsDIVH4JCxB2QI2QNyW7Z3OuwZ25eSy3IRxmBXFoCSppUFfa1rJ9T8i11vKL+a1Bp6BomEhlHSCpVdbsieb4tRdkiLK6s+2HXtKXBQ9xSwN/ZaE0Z9dmrHzUfjfY7nf1WHth4Ms2CzUjdRnUwzDlnhHVLB36g6MwuZt2tuAsn3dlbNI0Pkqt1kMEmWeVTN+SBGlfcxrp4KPamVE67UFgDN3OnWt5rjT7cPqOrJhujpGOb+bQjQGJpZDEYDh6OZy/rMXOZWdyu+voqdwJUVpgpSVNXH3uyDqNSolzl702Gqy7myGm1kNbLUAt5y+e/FpVF6XgXpJuosHWS3o0uQkHralxSbj0zTuESgm8VNKdGV6CyEok6iO/ExCUyVpBtfcN5+VPm7CkZLA7nOGPP94Wl9OP8WHXfGqECbgxTavG0zTfpmgL4rinPZ37503AB9ebMLLbF+r/b132Bffyio3+Q2JcVAik83Sk5KYSxFSZ3kBA0ntxI/44TT4bKmS/DnzcvFzPbVh+s46eiMmcov+6/z5e7pw+avq36G1/iMPxEOz/8ERoRPOM5a8Suu+MZ3iUFNDIybqX4+XL/0aXM4nkLj3jNd8UK6s720AH7JKg0lD3Z2gVVyZVWrJ6SngN1mW5t75FL+VVQul+eu/5a7/pDRx8NFSw9pQ3LMul2SVbtn1ThYw6e6r7CBqIcgDfUYpv3hb+vDeeVihfmZxsLXa2jf5+uEu9qul4c8vAn/+WmzjYle9Pdq9SC+mJ0lo2vn2osdXGVJqef9/vBX79UDhWbfzpJyTilEuxwMxz7wRHOsBugxZiZaE/jZDJK6RcqAhNi0m9sFvAFtdheQRaiNLEvIzRho4tle4Ps5aJKfM/uM3VAVpIjeWFvgGOiNvRNOc/Q2dWzXdni/FXUIvQn8KAZJ4JXDEnrTcY4X8Aa0OV5AFqE3siyhN2PAiR+E8OQ2O6bBSfZqX9EbqoIU0Rtrpz4DvbE37GuO3sbu1LIX7ARkdwm9Tefz+WjKe1FwAq8cltCbjnO8gDegzfECsgi9kWUJvZkDTlzf90ZMcGJnrvYWvWEqSBG9Fc/YZqI39oHbmqO3UeBMxzN2ArqV5DqA3iYD15lZvBcFJ/DKYQm96TjHC3gD2hwvIIvQG1mW0Jsx4MQLvIk/YYITJ3O1r+gNVUGK6G0kht5GJqI3ezhxpnN2ArqB5w6gN2c+Wyxc3ouCE3jlsITedJzjBbwBb3VUtSxCb2RZQm/mgBPLnwXZBVzFObPX6A1TQYrozRVDb66J6M233cWAU3u75aUOoLdgPHUdTqZ14Qm8clhCbzrO8QLegDbHC8gi9EaWJfRmDDgJPN/x8hsq83Nmn9EbqoKk0Rvn4MdIH9zjH0VgWuUJ1/h9dXRHVVI7+/VtBlLa4IcajDQO/HIkJYj/5DX9uFx9+XzYv4WZkkFLMulSOHHlbJreKi+bws0AVU/7t8ebq7sU5pAw7zE4oxlDC1eSwotks6ZtBoKwFT1T4nMWlRumEKZV7Xugd9MUkM9TK5YuYtucVbOtBPqMbinghQKeUC7NIXq4VL1ol2yHZDsV1MvrNZNGvfBGM0zUu5gPXNfpK+qV7Behd7MZkNdTC5suot6cVbMtGPqMeinghQKeUC/NIXq4VL2ol2yHZDsV1Mvr0ZNGvfAGPYR6Vfts6N2kB+T11Pqni6g3Z9Vs64o+o14KeKGAJ9RLc4geLlUv6iXbIdlOBfXyehulUS+8sRGhXtX+JHo3NwJ5PbVM6iLqzVk12/Kjz6iXAl4o4An10hyih0vVi3rJdki2U0G9vJ5QadQLbwhFqFe1r4veTaFg63qo1VQHUW/OqtlWKX1GvRTwQgFPqJfmED1cquZ1vWQ7HNupoF5eL6006oU30iLUq9oPR+9mWiCvpxZdXUS9OatmW8z0GfVSwAsFPKFemkP0cKl6US/ZDsl20qj3X4fNEwftxregIPeywplALjUoERkz1/MPddTfUEclIC4HKA/Bfnc6RoMcV5vNx0il7+5flv/dH97PQvNEo6xDjDE7bpbpm35yLbr/HH2Q+c3V8ZS6PN88bRJFKqJYMyN6qHNI89p4tt2VqhlaZWQUUN+9vgQBizFq47JAmqrN83d/4tEo5FQ5LvWUbNtmEvXVxSD6ex033Qk3fa2ZDufkESZQN239zCI/66afodbqKvqtRh9R77dKxTvqtwYZFVTEEx5XMkapPyyVMEyObm4xT5fwVqtl1Nl6k0p61GyYwiE7P+haHKPiHgVfk8FALbW1sp1EEcazvcD3ryNnjwZIX9W03Ee+0SrV09jn6iv9kc9p4nN1FAF57efTRUB4+3kqAhZsTu1nBUYFFQGFx5WMUmqXT0UPk6ObWwTUJbzVqh51diKnIiCdvUDhkJ0fdC2iURGQgq/JYKATRrSynURBxg8822N3z8xe1bQISL7RKtXT2OfqKwKSz2nic3UUAXmn8aSLgPDTeKgIWLA5deMXGBVUBBQeVzJK6fQgKnqYHN3cIqAu4a1W9ajzYBYqAioWAXWMBwoHKgJq+Pz9mIw0Cz5ti4BkO0nbyRRkXN/3RteRswdHpq9qWgQk32iV6mnsc/UVAcnnNPG5OoqAvMMJ00VA+OGEVAQs2JwOJxIYFVQEFB5XMkrpMEUqepgc3dwioC7hrVb1qPOcOioCKhYBdYwHCgcqAmr4/P2YjDQLPm2LgGQ7SdtJFGS8wJv4k+vI2XO001c1LQKSb7RK9TT2ufqKgORzmvhcHUVA3lnN6SIg/KxmKgIWt4DTWY3Vo8J6AoqOK7tpn86WpqKHwdHN7wmoSXgrNkGr8dheKgKq9gTUMB4oHKgIqOHz92My0iz4tC0Cku0kbSdTkLH8WZDtxHYbOH1V0yIg+UarVE9jn6uxJyD5nB4+V0cR0BUoAl4OP6YiIEIRkI6uFhgVVAQUHlcySoWO2qYiYMeLHuZGN7cIqEt4q1U9hMKTioDtFAF1jAcKByoCavj8/ZiMNAs+bYuAZDtJ20kUZALPd7zBdeR0QcbNXNW0CEi+0SrV09jn6isCks9p4nMYRcAf10+bt5cPz8un8AmLRwOfb98l9xXOBb7svaby363kO4j+5q2dPRr8nALmAbi2Li0DVGqXlgKpvEsLga0flBRDFT+5Ckea7yRKvxgoiP/kVf+4XH35fNi/hTDqvt6FEhSPjcYjr7iRXAfjq0H8J4evzs8lC6SaKfo1tAiP3Ftf91auvSGWwaBDVVVBhAN4MYj+MgM4fa0ZSt5Q0mrinYUpYR2eDCclyfKEanJyWaRALAWRpYzns8GCe1gl1sQBkQKZOiByAJMHRAyIrcgLIr7SFb5CkdlOZNYFAXLHAmcPjO4zcyFHN8DRicE0fva7bhxGsxPvtWQxxYPXeSwGfvw6sZhCNlwE4/mY02jXQptCIFJAJ50B5ECOPgOIgR3hLi2IWExXWAxFZjuRWV8hM3OuYfbEyz6zGHJ0AxydWIy+ByY3lMA0O7JXSxZTPDmWx2Lg58cSiylkw7m9WEw4nQJttCkEIgUyhUDkAKYQiBgQi5EXRCymKyyGIrOdyKwLBOQOZsoe2dVnFkOOboCjE4vR98THpliMXmcOasliikff8VgM/AA8YjGFbDgNJrM5p6bjoE0hECmgAycBciAnUALEgFiMvCBiMV1hMRSZ7URmXSAgd7JE9syRPrMYcnQDHJ1YjL5HVjW1okyvQ5O0ZDHFs3t4LAZ+gg+xmOL62sli4DnsbDhCm0IgUkCLkgFyIIuSAWJg+2KkBRGL6QqLochsJzJr2xeTbY2dbZreZxZDjm6AoxOL0ffMjaZYjF6nPmjJYoqHD/BYDPwIAmIxxY5z0/lgzMmGLtoUApEC6vYHkANp/wcQAzvGQFoQsZiusBiKzHYisy4QkOvtme362mcWQ45ugKMTi9G3aXhTCUyvttVasZjKXf3wzfxOf0kL97Siy+MDDztKvT2BZaPAsoBHpKHBNSkouUlugs5lGmpnm3eTjGOkPlUTfuyw6XNRdTZ9MajwkFlTUX1VWOdMhhytbdmKaZeuKFbquCb9NOFNor8lWSF9JwKg6+g76BxEt+fdrSO4pHTiTWfghZzivl4Vx5rBCdq1TS5FG2Bb6g2wiW0S2yS22bWUJLPYyrwmxMQ3sYxPfNM4k6HHKzHOWlRLnJM4Z7dBBnFO/XSvzDmrf9hUb1dOnJM4J3HOrqUkicnawJbRxDmxjE+c0ziToccrcc5aVEuckzhnt0EGcU79dK/MOSuby1vqzeWJcxLnJM7ZtZQkMVkb2OCbOCeW8YlzGmcy9HglzlmLaolzEufsNsggzqmf7pU5Z+VRAJb6UQDEOYlzEufsWkqSmKwNbMdOnBPL+MQ5jTMZerwS56xFtcQ5iXN2G2QQ59RP98qcs/LgBkv94AbinMQ5iXN2LSXJbGIyr3k+cU4s4xPnNM5k6PFKnLMW1RLnJM7ZbZBBnFM/3StzzspjNiz1YzaIcxLnJM7ZtZQkQzvMO+qAOCea8YlzGmcy7HglzlmLaolzEufsNsggzqmf7uU55w+bI79ZbXRToUHtqBlyyXKoXAfyxKHSLcjTrqQZM+V5VMVLwQ7BqtZUB1lsYvxDsN+djpHfHVebzcfo/d/dvyz/uz+8n4VRGElchxBpdtws0zf95Fp0/zn6IPObq+MpdXm+edooo9ma7AvM6Wm2V40eh4EzHXus57BwkrtuUWPOgWy91znaaXOLQfQ3B0PPT5i+VttZc208KBBzVDXKP2MP9S75BEJwQUiu027yUqlWu7DgrhyWgIjhQETIwt2GIm3GTp/hiIF6R4Mknu0Fvs+sauoGSlAfVQ2WcHspZ2EJvJEywRJcWJJrxpiJRQse4pXDEiwxHJYIWbjbsKTN2OkzLDFQ72iwxA/C2Z69qTR7tX1YgvqoarCE224zC0vgvTYJluDCkly/rkws2vAQrxyWYInhsETIwt2GJW3GTp9hiYF6x4Mlru97I+Zcb+sGSzAfVQ2WcDuyZWEJvB0bwRJcWJJr6ZKJRQce4pXDEiwxHJYIWbjbsKTN2OkzLDFQ73g/4gTexM8vb748o16wBPVR1WAJt2lPFpbAO/YQLEFeW5Ld9Z+JxRE8xCuHJVhiOCwRsnC3YUmbsdNnWGKg3vFgieXPguzSjNszagZLMB9VDZZw+zpkYQm8qQPBElxYktsYmolFFx7ilcMSLDEclghZuNuwpM3Y6TMsMVDvaLAk8HzHy29uuTyjXrAE9VFhsKR8qSt8havbKAppYTrpA/Sp3MiX3i+v797A3B582hldhc6Of110ZSXRevxrccxeU4JT0n0WLAfF9Ma3WErjPmzQIBXtHKvp0b+m3s5W9fg7W3NIljNV72kAraj2Wqanjrq74e2r2t6HL1lN6Jp6Ut2eVLgRtlMfyx6rwmRivBbIwIR6IVjqvRCIknWAkglsZpaf9draIQ0CO/3uFWEQNZM1v/GwqU5yJhn3RM80omcCtjNV840TNOmpqqMubzhFa78vieYkrX4FEU0D0bSKH8zUe8MQTesATRNo7iA/97XVMQIEevrdO8cgmiZrfuOhU500TTLuiaZpRNMEbGeq5hunadJTVUdd3nCa1n6fJs1pWv0KIpoGomnlvbIs9V5ZRNM6QNMEmt3Iz31tddABgZ5+9xIziKbJmt946FQnTZOMe6JpGtE0AduZqvnGaZr0VNVRlzedprXet053mla7goimgWhaee9AS713ING0DtA0geZf8nNfWx3FQKCn370VDaJpsuY3HjrVSdMk455omkY0TcB2pmq+cZomPVV11OUNp2nt9/HUnKbVryCiaSCaVt5L1VLvpUo0rQM0TaAZImDBf0sdFmE7PXrda9YgmiZrfuOhU6170+TinmiaRjRNwHamar75vWmyU1VHXd50mtZ6X2PdaVrtCiKaBqJp5b2lLfXe0kTTOkDTBJrDys99bXWcBYGefvfeNoimyZrfeOhUJ02TjHuiaRrRNAHbmar5xmma9FTVUZc3nKa13+ddc5pWv4KIpgnTtH8dNk/cDo/RTYXGjuNmWJlJHMcZRH/ZxO1y8ez28wBc7pOWAfqhSloKpAosLSSXw+oV81u9Ygxle7J5VqXvrzC5fDy/NeioHIGh4KxoiOkt5pwthAEEhT1sMoj+CnrYuMWDdxAfFAgFqpo+nyGBetNnwgaFgB/PZ4MFt4UkFjqASIHgA4gcAEKAiAFhBLggSZQgL6gnOEGt9WSHkQLMYwgrML1sNp4HnriXtYkWUB9VDS9wu49m8QK8+yjhhWIvs2A8H3M2yVvMsAd1TANIAXX7BMiBNNMDiAHhBbggSbwgL6gneEGtB1qH8QLMYwgvcPYGzcYzV9jL2sQLqI+qhhe4bfCyeAHeBo/wQiHs5/ZiMeHs1rSZYQ/BCxApELwAkQPACxAxILwAFySJF+QF9QUvKDXj6TBegHkM4QX2r12e580Wwl7WJl5AfVQ1vMDtx5TFC/B+TIQXik34gslszqEJDjPsQa3+AFJAbWoBciBdIAFiQHgBLkgSL8gL6gleUOsK0WG8APMYwgtML5sH8yFntSTLy9rEC6iPqoYXuI1BsngB3hiE8ELxZ8jJYuA57LAfMcMetH4BIAW0fgEgB7J+ASAGtn4BLEh2/YK0oL7gBaXtyR3GCzCPIbzAXhQw8kY++1cvlpe1un4B81HV8AJ3h3oWL8B3qBNeKO53m84HY07Yu8ywB+2qA0gB7QgHyIFsuASIAeEFuCBJvCAvqCd4QW2fXIfxAsxjCC+wvWy+mM3YkzDLy9rEC6iPCsML5esc4csbJ83AA2pgUyegqXgpCHqpHBICVSoHBeCSyjFBIERwVEnEUe18fYAXjW+7VEoBsBnDd6O/gu84nEpPbRUYCO+NBRGThZGZetxgpxUbqvfqMd4ILGB81fj9xRq5K2SXQkqP/4imdFvaTJ3ZkJ1RbykycWtBJsBRwY5Rt77bb7gDpHNC290t9e3uxO86wO+cYDKcc/fZAhmewKCg9jzVw0L68VSPCmvAIzqubMedqnF7wvVa2DrfBtvzAitgL8gjvkd8j/ieNkYgvodiF2/ujzgrinRjfO231VDnfKooBTwu2EHq17rpzK/iBz31xiXE/DrA/BaD0cDhRKgFZX4Cg4IaqVQPC+mbUj0qrE2K6LiyXVGqxu0J82uhCUoLzC+Y+J7vCb8lMT8DwC0xvy4agZgfjl0sb+7NxdN6i8yv/QZJ6sxPFaWAx4WXBmrXuunMr7wFlaXegoqYXweY33Q+n484e9ltKPMTGBTU4qJ6WEhHi+pRYQ0sRMeV7VdRNW5fmF/z7azaYH6jkPuxK5ystyTmZwK4JebXQSMQ80OxS9RDwGOXuphpvUXm136rO3Xmp4pSwOPCFwHXrnXTmV95M0FLvZkgMb8OML/JwHVSu00zEepAmZ/AoBDmJzAsgPkJjApifsLjSjK/ynF7wvxaaEzYBvOz/CBgVzhZb0nMzwBwS8yvi0Yg5ofD/EZe4LOBPTOtt8j82m9aqs78VFEKeFywg9SvddOZX3lbWEu9LSwxvw4wP2c+WyxcdoSOoMxPYFDQPr/qYSH7/KpHhe3zEx1Xdp9f1bh9YX7Nt5htZ5+fG0yF35KYnwHglphfF41AzA/FLt7M9wNbPK23uc+v9fbTCPv8FFEKeFz4Pr/atW468ytv8G2pN/gm5tcB5heMp67DiVAXyvwEBgU1HK8eFtJfvHpUWDtx0XFlu4dXjdsT5tdCs/A2fvPzA4dTAme9JTE/A8AtMb8uGoGYH45dPH/qsUtdzLTeIvNr/yABdeanilLA48IdpHatm8r8yvf3wbf1TZshekbRpqxxE/fOWRdEncQGBtEnsaEhFEpsZFiCkhlbNkmJjN0TOtXC4QibHBjalMMjUWspEhATQ95yDIl5HmpElAkGFjn4nY4AdE6tp+uruhFNd+T61bWIVn2/Nhct8SPVsGqIeSPnP319oKo+gms9HYssiKauqqZ0F3SZPvGoOpFWR9qQZ7XO4FHG1goWIXo4sKIndFqPrX5aD5X4KEFQia/jJb5WzsTRBembH/RU5EOY0nMnT2RjgMp8+nq/KVNeb5yfCn2mFvrQc6C+XkClPlRjU7HP1OlH1Y00O82MfKt1Nt+9ch+qj6sV/MoPabPVD2mjgh+lCCr4dbzg18pRaLrgffODngp+CJN67sChbAxQwU9f7zdlyuuN81PBz9SCH3oO1NcLqOCHamwq+Jk6/Sh3YNLrEEvyrdbZfPcKfqg+rlbwq9i7q342JxX8KEVQwa/rBb82TsDUBe+bH/RU8EOY1HPnzGVjgAp++nq/KVNeb5yfCn6mFvzQc6C+XkAFP1RjU8HP1OlHuW6s19nF5Futs/nuFfxQfVyt4Fd+JLOtfiQzFfwoRVDBr+MFv1YOPtYF75sf9FTwQ+nSkTleNBsDVPDT1/tNmfJ64/xU8DO14IeeA/X1Air4oRqbCn6mTj+qbqTZkfXkW62z+e4V/FB9XK3gNxIr+F1ORqeCHxX8NEwRVPBj3O/6efe64H3zg54KfhhtzLKnSmdjgAp++nq/KVNeb5yfCn6mFvzQc6C+XkAFP1RjU8HP1OlHuYffyBv57LoxiztQwa+DvtX1gh+qj6sV/Fyxgp9LBT8q+OmbIqjgx7jfYMEv8HyH8wsG67hzKvjpFfRU8EOY1IPx1HXY/Melgp/G3m/KlNcb56eCn6kFP/QcqK8XUMEP1dhU8DN1+lF2o/lixlkoyuIOVPDroG91veCH6uMyBT9vefjyw+Z4KlT5oht38R1gYW88aKawl8zGyjN5g7XBDhZ4BvGfnAOfD5lWruSgQa7rxbKUOMTMiU1DLkEzyFYYoFOiqi4FjKcH1C3Re/rah+fl0xoEUTKUt54wYGsS16BammMub4409UTlgaoKNj84ANaAckP16OimKgFUqN+qhCDu5Pf1IR95X35bv4Q2QXCC4Bhn5BIIJxDeRRBuOXbgshcZEAxvA4bb7iiYsrd5ERBvIUAasEd/oHhTyuwFGMdVpgIcLx5ZXYDj4OOqCY73CY4Ln2BHcJzgeBfhuGtZjmVzAoDgeAvnKTi2azviBiE4brw9+gPHm1JmL+A4rjIV4HjxQMkCHAcfJklwvE9wXPh8GYLjBMe7CMcd3x1a7Cb7NiunExyv2SBjd2rZIse4EBzvij36A8ebUmYv4DiuMhXgePG4pwIcBx/1RHC8T3BcuPs7wXGC412E43ZgD0fsXzwdVk4nOF6zQUaBMx3PxA1CcNx4e/QHjjelzF7AcVxlKsDx4mEMBTgOPoiB4Hif4Lhwb1aC4wTHuwjHrcFo4o45AUBwvIW148OJM52LG4TguPH26A8cb0qZvYDjuMpUgOPFVskFOA5uk0xwvE9wXLhzGsFxguNdhOPTsTMe8AKA4HjzcNy33cWAXfNiGoTguPH26A8cb0qZvYDjuMqUgeNx/H56iwcOE0ABjV/u310+AMXiF2TSAhbPAZIkZaURSUsoXKn7e26vZPJWqc2SZemdN2iFqspRK3jQkqkePGZpM1SUxt+cZqhKYz8U/KKTXM13o79MipC+dm7cOpyaRt9UYrbd7uNZHz3bhdWvF0LgmO3mlYsmAEaofPhQA73TplNpXbNOeGhGvfUBLvXJ4HIxo9eWG+MBjMs4t8F027ZQf5KG0iCSJ16xif8IToMu8PyHEgIlsfI4+iv4oIC60m4d4QqucwsCeCFJX2uQpEC4uB0t88RLvbElMTATGFiuI2VmUAUOJjAsgIUJjEo8TGce5gVWwN7fSkyMmFhHmZi1cBZjdqcO4mKqXCyn3NyUcLlcLxtrwMDEx3SyBhojm08WC1/kWdvnZLPxPPB84UclVibPyoqNTXmsDN7flFiZCaxMYFAIK5NFoWijEivTmJUFE9/zeV1wi5mdWBmxsg6wsvHYWljsNTDM/onEyiTSa065ucC6XK6XlTVgYGJlOlkDjZX5o/lkzt5oyJoQ22RlXjAbz9iLsFmPSqxMnpUV+9vyWBm8zS2xMmRWlutdlZmAHCgry/WnzQxqs1Iv2rAAViYwKrEynVnZKORl7HpbtqFg51iZQOwSK+soKxv545HNPh+Q2UaTWJlEes0pNzclXC7Xy8oaMDCxMp2sgcbKPNe35yIddttnZQvP82bij1rOytQZTLElMI/BwDsDE4NBZjAC+F2ewQhAKwiDkUVsaKMSg9GZwVh+ELBrU9klD51jMLKMnhhMdxiMs7DnLq9rOg6k6i+DySk3NyVcLtfLYBowMDEYnayBxmAWi8XAY59vxpoQ22Qw82A+9NjEkPWo9LuSPCsrdobmsTJ4g2hiZcisLNf1LTMBuVBWluvsnBl0xEq9aMNC9mBVj0qsTGNW5nuBG7AnoWwrzs6xMoHYJVbWUVZmjd3ZmF2RZTagJVYmkV5zys1NCZfLNe/Bqt/AxMp0sgbeHizX83z2pmTWhNjqHqyRN/LZZJf1qMTK5FlZsUE4j5XB+4QTK0NmZQKcRJ6VCcBFCCuTRaFooxIr05iVBX7g+OwJM/sLWudYmWyVglhZd1jZ3B25Azb0YvYhJlYmkV5zys1NCZfL9bKyBgxMrEwna6CxsmDuOXN2ZwzWhNgmKwvmixnnnHTWoxIrE2Fl0YlMfCoW34XSr8vObqJfnT6gqfGm37VOPKXHN1mtoLepb89s9nTC3NK7WNSMlXMPlEE8hV3n16dRRM5c5VfHuiaEhAWRWUQRiMagQ/XnbJvFIPormKls/INtZBYwhX9EH9Que1AoJqhuYJw+yxHevZhAQj9AQvMdaQkmEEwgmEAwQdqinu0FnI4AugEFb+6PgqH4o9YJFUq6aqahArylJkGFXkCFFtokElQgqEBQgaCC/AGvQQgW2D9JsHJVm1AhsLy5Nxd/1DqhQkmrtzRUgPd5I6jQD6jQfO+uvkGFMGL8icS+z9qhQu6BMlChsDWZoAJBBV2gguv73kg4V7UJFfxZMPTYDIz5qHVChZKeSmmoAG+oRFChH1Ch+SY5fYMKY3+6cCSa3NUOFXIPlIEKhT6MBBUIKmgCFbzAm3B2yrFyVatQYeQFnP0UzEetEyqUNPpIQwV4lw+CCr2ACi10bugbVAissT1gn1LCXCFfO1TIPVD5Jg6CCgQVdIEKVkTWhXNVq2sVZr4f2OKPWidUKNl9noYK8K3nBBV6ARVa2E7cN6hgOxNvxq6bMluc1A4Vcg+UgQqFLjwEFQgqaAIVAs93OK1GWbmq1bUKnj/lNHBlPio6VPjXYfPEhwjxXSgysAkZlDWlqa97ykNeVDchicreIRAgKZvcxFckxn8EnxqwCV1uipcLFD3fuP6GHMKvmlMn71UTyDSXn3hq702hz6uiNX6YDKK/gv4H6KWABgYQHxQKBao3Q0afUt8MSdiAsEGd2EBtu1B76GA+WSx8dpOazuKD+t9ZI4Rgu6NgKuKYXcAIDbwsGkqYjechGRf2wjZxAuqjKiKFkr2QaaQA3wtJSIGQQp1IQW23UHtIwR/NJ/Ox8HN3AinU/84aIYWpY7s2GxYxt64ajRQaeFm8Y6OD2XjGXmDN8sI2kQLqoyoihZKtkGmkAN8KSUiBkEKdSEFts1B7SKH+Y+71Qwr1v7NGSGHsTi1b5GW7gBQaeFm841k9z5uJe2GbSAH1URWRQslOyDRSgO+EJKRASKFWpKC0V6g9pFD/cdL6IYX631kjpDAKnOmYvRuF2ePCaKTQwMviHRlY++noeh7krogUSjZCppECfCMkIQVCCnUiBbWtQu0hhfqPONUPKdT/zhohBXs4cabsn8WYm1GMRgoNvCzeOoXaT+zV83BhRaRQsg8yjRTg+yAJKRBSqBMpqO0Uag8p1H/snn5Iof531ggp+La7kOlwYTRSaOBlEQ+8rPsUST0PvLwhhct/Hf/x/1BLAwQUAAAACAAxIXldYHmC0zk1AABzrwYAGgAAAHdvcmQvc3R5bGVzV2l0aEVmZmVjdHMueG1s7X1dl6NGsu37+RW16sVPnpYAIcnLfc4SAsZey+Pxmfb4Pqur1F2arpLqSiq37V9/QJ+AEsiPSMiE7X6YKUAZkLkzc8cOiPj+f/54eb77fbndrTbr998M/zb45m65ftg8rtaf33/z71/jbyff3O32i/Xj4nmzXr7/5s/l7pv/+e//+v7rd7v9n8/L3V3y+/Xuu6+vD+/vn/b71+/evds9PC1fFru/vawetpvd5tP+bw+bl3ebT59WD8t3Xzfbx3fOYDg4/L/X7eZhudslxuaL9e+L3f2puZcNX2svi4fz/3UGg0ny92p9aeP2jjavy3Vy8tNm+7LYJ39uPye/2H55e/02afN1sV99XD2v9n+mbfmXZn5/f/+2XX93auPby32kv/kuuYHvfn95Pl+8qbr2eKOn/zn/Ystzk8efhJuHt5flen+4vXfb5XNyw5v17mn1eu032daSk0/nRiofOPOwX1+Hntqgh9vF1+R/rg3y3P7j8Ucvz8c7r25xOOAYkbSJyy94biFv83wnWfB9leuabOd+Vuvbv283b6/X1lZqrf24/nJpK1kGRNo6jVH20XZqN/PhafGaTKCXh+9+/LzebBcfn5M7Snr8LkXk/X//191dsjw9bh7C5afF2/N+lx45HNv+sj0dOx46Hzz/dfw73qz3u7uv3y12D6vVr8n9Ja2/rBJDP8zWu9V9cma52O1nu9UiezI6HUvPP6UXMn/5sNtnDgerx9X9u5z13V/JVb8vnt/fO87Nqfmu9OTzYv35fHK5/vbfH7L3mTn0MTH5/n6x/fbD7NrC9+8y3XD6I9dRiYFXVt+9Fvpu97p4WB1uZPFpv0zWtmT4U6vPqxQ0ztg///Gvt3TMFm/7Tf4uXrN3kTeZHikM6uG598ki9uG4FyUXLD/9tHn4snz8sE9OvL8/WE8O/vvHX7arzTZZ3N/fT6engx+WL6sfVo+Py/X7++H5wvXT6nH5/56W63/vlo/X4/8bH+b/qcWHzdt6f3ygSwc97x6jPx6Wr+minFyyXqTD/HP6q+f0J7uMsUMbb6vrLR0PFEwfDv7/s93huaPKTD0tF+mufTestTYltOYwGxdvxyVqxyNqZ0TUjk/UzpionQlRO1PFdvabhyNSs224U56f3UCO72c3COP72Q2g+H52gx++n93Ahe9nN+jg+9kNGPh+djP29T97WBz+vvnhSAw1v672z8va9W1IsZye9pm7Xxbbxeft4vXpLuUFN6bqmvnw9nHPd9NDgpv+sN9uUvZbY8txCGxFL69Pi91qV2+NYjh+TVne3d+3q8dae6OS/a3Gwi/Pi4fl0+b5cbm9+3X5x16qkZ83dx+OHKh+wAl65afV56f9XcKHH3ks+iUDwWXkp9VuX2+h5KG4LHANrl8C3RoL/1g+rt5ezj3FwZF8l8KOU2/HU7GTDgrPw4yUjXA8ia9iJB18nicZKxvheJKJshG33ojcKhUutl/45uJYbrbPN8+b7ae3Z+5VZSw35y92+B5GbtpfjHCtLWO5OZ9bhO9mDw+JQ8oDZdXVWMCU6rIsYIpmfRYwSLNQCxgkWLEFrMkt3f9a/r7anQm3+LjvMry39hbdkg4RYjL/+7bZ15Nkh0K6+HG9X653yzs+ky4Fe83tpAKDT7ClClgj2FsFrBFssgLWFHdbfktE266AQYL9V8AawUYsYI1wR+bgfVQ7Mocpqh2ZwxTtjsxhkHZHbsaHErBG4EwJWCPcAjisEW4BzfhZAtaItoB6S8RbAIdBwi2AwxrhFsBhjXAL4PDKqbYADlNUWwCHKdotgMMg7RbAYZBwC+CwRrgFcFgj3AI4rBFuARzWCLcA/ZobvyXiLYDDIOEWwGGNcAvgsEa4BXjNbQEcpqi2AA5TtFsAh0HaLYDDIOEWwGGNcAvgsEa4BXBYI9wCOKwRbgEc1oi2gHpLxFsAh0HCLYDDGuEWwGGNcAsYNbcFcJii2gI4TNFuARwGabcADoOEWwCHNcItgMMa4RbAYY1wC+CwRrgFcFgj2gLqLRFvARwGCbcADmuEWwCHNcItwG9uC+AwRbUFcJii3QI4DNJuARwGCbcADmuEWwCHNcItgMMa4RbAYY1wC+CwRrQF1Fsi3gI4DBJuARzWCLcADmtyq0n6Dvbz8o77heUh5Vsm/K9Jk7wAfnzUfy0/LbfL9QPH6y0UVs/PKmCW4g30YLP5csf3SYBbghwxe6uPz6vN4aWoP28MjGvfYP/n/O6H5eWdysL3E4wbST94y37edjh2+u46uXz/52vS6mv2Na3H4zcLp3fLDxf++Hj5CO1ye+n93J2+FTydu9776S6uB7a7ZIqerh4M4rk/dePrDR6M1N/Z5V5OPTBk3831G7ar/Y+LZKz+uS694fXyj33pyefV+sv55Nn0/GmxzVxyHYjzhVO57jicznwRmfz1Zbl8/Tm5v3eFYz+t1std9uD1w8mPy0+bbdJ93uSAztN3lJc17nD15m2ffkT50+/Plzu53ELuI8rc163fl33buvhPxbet6cnSb1tzv7x+25oezn/bmo5j7o957vEf0v3g/CyuP4qnBwQf2jvsFe/vF4dN4no43RjTORnnjGQ+n50UTmQ+np1ke+vUQwpgdqrB7GgEsyME5vz6ZwDIT58Hc4J82CGQe/FkGIRlIC+BtF8OaZ8W0m41pF2NkHb7BGmnb5CmgadXDU9PIzw9IXheSWlnIOvaDdlV7g8z4DyqhvNII5xHfYezZz6cc7B0PDc+itMc7Hgc0wLVrwaqrxGoft+BOjIfqNxra6sgHleDeKwRxOO+g9jvEIi9QfqvCOJ90o1XCP+6SvNEBcQInlQjeKIRwZO+I3hsPoLVhYZB4URGaBjQQnlaDeWpRihP+w7liflQ1roYa0X9QwKuxUMyDhWBmVOOqcun9ocMU8z5UJKNqgq8Q3HwVj/RPk3BVPE0hxRN9bGmu8N11fNOduLtPz7noJv8/eM6nXlfT8G+45M8/rHIDXVy2Xz5/PyPRT6b5X7zWv3T48qy/LQ/XjYcTKou/LjZ7zcvHC1uD2/21DSZjlXxvk/HeOC5fnv5uNyeYpGlccNDbpaSsTwmbqEeRpmt5OfNOedW2a2ez/POF7UF/CYL6mG0TzlQvcsftzlQM+uwwOLy8LZLcHWIERdHMBfyZHbOD+eI611hNyzstsylqnJ7HXJvrTWda85uZHUIUxAzTj1mHHLMOD3GTPsRQUGEuPUIcckR4gIh1QhRdMuOr1MxB/V4SoM/dmi41hkbZt/zU9ugX4PHPNO7ULPD79Mc86d3yv5KvaS745aevpRzGM5jv/PO13d5eyx+4A54GcIJFOvUsXlbPJ94jfFuXA7Gw3GyPd50XPpETt3WeOm4vCJ+cpG3Fyze7JyXnzilC+bI0bZgXgFePrHoVsriPK2ZStaskx0FEXsdvuSNZiLmclbDanxuu35BpvOYEm+0UEli9cx47+vYlZmLzV3xaF8zYAF3OCqBp+OVwtPxtK1xOdhUgpZupWNMgxqYWrPYdQY/7OUt1Y6uGUaZcClkIeVf6W4h4HpkK9XqICemml/68cugsEHV8jKZvgo2j38eEtIzuyk9e8xXz99D2Tl0br0+GMLz2mW+L2ezYTgJ+XWyocN6j51mfco9Z3VP0i1Ql6Hj7tjyDlSBTskb6tcnFnlHnfWAHO+hNwOfixt1+n6iIaE13w91nU0PsBrhTD/CSl4Yvz60yCvjrCfkeC28rQWKQR2uu+mwXKIb6pPo8r1WNzT0eKyR6fjw2GC/lrOUcnKiREnowZplJu7x5bqnxfpzWsj18HcDTCXtlZKt5lREpOEucx0/ng64umzstNZlJWvnoctEls2mu2w4mLTWZ8Hb8/OyYnLenS4wq/dudY7kyI+X35cLHc10Z9XcPV5h3BSu6VGn5R6tmtqnHjVthtf0qNtaj/58eGWlokNPF1jVnaOWu7Nqyh+vaH7KO1PfnZYTnZoe9Vvu0aopf+rRxqe8Wo+OW+vRedL0av1WEgU5dOnlErO6tMp1ZNL1hnjTubuq5v35GuNmvlCnNqTOZju1aupfOtW0yS/UqQfK30Cv/mPxsN2Ui94v6ekSCeLyUx2CUU1f7hcfd7l1NDlw/nHagekzvm52ybY/zmxTlVcOh9lwc/Wl42zIuvJSxx14vJdOskNeeanrjXgfy0t4U35bufadSFQ3zSX2tl0dBbFDtO16JK8PXVwCfa/5VwhyeVQyQX24hDgAcZ1HknrcDeBNHgz2WnKs88fs8uMp/vWY+yWKQ8O1C5CjkmkqPxDc8eLB4T/2hzK6wH/tjfJRoMN8cVBr+r073ZzLUMLs6fN7uR75e7le9QKTOcv6EMSa1zI+5v4wIrOIIDpG9egYkaNj1A90NJrjQHDc/fpx98nH3e/HuBuT90IQE+N6TIzJMTEGJppLIyEIiEk9ICbkgJj0AxCGZWUQRMa0HhlTcmRM+4EMe5McsB3u+eKQ+ZqNlofTSSKnm/Gy76gGF3qydlxlVLEPvRlYrHIylFeRYflHxUPFj4qv3wLst5uyr/FP52RXCYYzn41SqIkoJR2v2BuXCgDM/ricJewRlS8lufQOxQXiVC+gQpg7VxTQJtBlb6FWp3Nb+vTU0/jpKTtlkDMpj/1M3UOFjkN2kuNfyquZ4ZLJDUjqsUrHgXKThBudFOudMUOT+7jseVm9kBarvNCtp8MWZPrJYHJ6u7KO6qnKBEW0V/fyTVkbwm1L5XtSq4F9rZtThezrVXR97tL1+S7ZbJ8T6l/eofPBaOCVdGj+k+q3wn5ICvCa3r4tZkTY3dq5KvlQVH4ur2ec0rpOFXlIMmWfCEfGbW9kyrpYNZXLP+fnelPMfswWpCrtSEYyL1F/vJ0smrfpLqfZfuV6N+mS8fDap+mRtGhdSZempw9F7cp7NJsmsarfRgJBavr8c4eG5NMpBpvt43JbeBfqkE6xxs0ZZNycfOKbI0E+JltUa4TX5app5pymUa2V1ToZ2uUPRO38ptLOKX1kYey+72V+zNupf6i3eyrHWfaeZ6bUsPoC4Av4dZoWgPzGxv2Cy/ngTQKezI5WtsAcHPF/bb4Gi/Xjh9Vfl84dFpeYw4WJ2doLdSxZk5IJxfHaD8cipNR6v2ZxDg2/bC+tfFptd/sERveZDshMksI0OYth+ezZfHOmMGuK86ZACW9J4bviNDs8Ww6cD4Xm9g83YNUK15utd716vjmvDdAFvJTeQGEnLb/kt5JLDsAqdu3x4C957J3QVgXA5wXwB/y1h7/DApg80D0BLMRQ37jRjwkDGP623O7vSVBcB7SWgHBcMp4uLPDhebnYFrl88uen1fNB4En/XZAdHw7m2Vl67Cghu3Fhx5XA22EQfths/8Ig6B8EFd/l29lJwa73Ye6Ol1aV4+6GMyOZr73z7gxnoFl6/xUIZMOlgUtDClltpFLsDiyjlXBrgMG2MQjXptesOnTDOIoKrLrI1eDcWDwMBO5NaX4ThntTkeakG+7N1HN91yt726O/7g3nWzDSuzDvWzZwb+DeUENWG7UUuwPLqCXcG2CwbQzCvek1r47ihFlfWVmWV+ePwr2xdBgI3JvSTIMM96Yi4WA33JuxP3XcOXs3cHvs3kyDIBhNy/pF3b3hbB/uDdwbcshqo5Zid2AZtYR7Awy2jUG4N/3m1X4UhSMmr3ZzR+HeWDoMBO6NJ+DeZDOPdtK9GcXedDxj7wbXoE7/3JvJwPdmTlm/qLs3nO3DvYF7Qw5ZbdRS7A4so5Zwb4DBtjEI96bXvDqMw0k0YfJqL3cU7o2lw0Dg3owE3JtsNtNOujfucOJNA/ZucHVQ++feeMFsPvfL+kXdveFsH+4N3BtyyGqjlmJ3YBm1hHsDDLaNQbg3/ebVTjSL85933HI1uDcWDwOBe+MLuDfZClGddG8i158PSqI3102if+5NPJ76XskuWSwiK7MLc7YP9wbuDTlktVFLsTuwjFrCvQEG28Yg3Jte8+o4jLywmLCryNXg3lg8DFLuzU+r3b7KpzmcV/djsmnWjEn4breXwZ+PuTyzvMG5nm+nNBJJ99U1upUe4sN/xVH+uHj48nm7eUu2nXs2h+DcgriX8wLasmkwlbfPnjsNj5u3j9fp7qutJXrXQd0roda1EG6GIW5GYynGgX1N2Cd2eAAIWwAh7XrxZKxOr6NMVw1fLHtZ48mkxSeeIamqZSceMmHDJ2vSJyvgLZ+9E15ZE16ZfJZoHTmgG84yTb3owjuz0jvDHDB0DrTtpQEYLQND1VurTMCd9dYosm+Xe2vzYOD72RQR8Nboc2OLTz9DMm/LTj0k9oa31qS3VsBbPhkpvLUmvDX5pNc6Ulo3nDSbetGFt2alt4Y5YOgcaNtbAzBaBoaqt1aZTzzrrVEkE4e3lr2s8VTf4tPPkETislMPecrhrTXprRXwls+tCm+tCW9NPoe3jgzdDecAp1504a1Z6a1hDhg6B9r21gCMloGh6q1VpkfPemsUudHhrWUvazxzufj0MyQvuuzUQ9p1eGtNemsFvOVTxcJba8Jbk09JriPheMMpzakXXXhrVnprmAOGzoG2vTUAo2VgqHprldnes94aRap3eGvZyxpPxC7xIrIZad5lpx6yyMNba/S7tTze8plv4a014a3JZ1jXkT+94Qzt1IsuvDUrvTXMAUPnQNveGoDRMjBUvbXK5PVZb40icz28texljeeVF59+hmStl516SIoPb61Jb62At3wiX3hrTXhr8gnjdaSDbzjhPPWiC2/NSm8Nc8DQOdC2twZgtAwMKW/t79vVY5WXdjiv7pxlE5PAOUM6/pbT8R8aL1Tn0NP8bxqah0tpnku5jTfr/S5te/ewWv2aDt77+5fFfzbbH2YJENLGlwldnO1Wi+zJ6HQsPf+UXsj85cNunzkcrB5XxSFp3GHqUn7oodkJolmLFUcpofaTVFuhNfRt4qLKBeatRpXFjulEqvHY8cjY+u1bQej1IRSP6R4g7oTCSPNB+u9iKVtALHvM2KKcwF27VKZBnmIBsB0AG8Am38KllXye6k7pdZTVnSDtZy9DdSdDqjuxvG9dBgSXDtSnyi18kPlt9/XtKTBSKvWbU2FEq2zYTgEcCP4tTmEUUMMMhvQP6R90wMa1pFMhAABDMzDEFNPQDeMoutjK163NHu1OMAAI1EJzGuUwVoC8zcAAQG4/yHWHCCpLimZDBBQlRREiyF6GkqKGlBRl+em6DAguHiiKmlv4ECKwXROwp6pdaYjAnLJ2WgXGdqouIkTQ4hRG1V7MYIQIECIAHbBxLelUiADA0AwMMfU0ikM3ZBd0yR/tTogACNRCcxrlMFaAvM0QAUBuP8h1hwgq69hnQwQUdewRIshehjr2htSxZ/npugwILh6cBhAiQIjADk3AnlLKpSECc2opaxUY2yn1jRBBi1OYL0RgzxTGDG5hBiNEYPEjgw7Yu5Z0KkQAYGgGhqB66kdROLrYyqqnbu5od0IEQKAWmtMoh7EC5G2GCABy+0GuO0Tg8YYIsvo9QgTGhAj4i73LzHCR1mXmt0j7ErNbpHmpEIG4AcHFg9MAQgQIEdihCXDPGN0rVu2aVRoiEDOhc9nSKjDyr20IEXRkCvOFCOyZwpjBLcxghAgsfmTQAXvXkk6FCAAMzcAQU0/DOJxEk4utrHrq5Y52J0QABGqhOY1yGCtA3maIACC3H+S6QwQj3hDBCCECE0MEXjCbz0tqVo8KfoJEKjGB1qUSiQm0L5NGTKB5uVoEwgZEs5TxGUCIACECOzQB7hmje8WqXbPKaxEImdC5bGkVGPnXNoQIOjKFOWsRWDOFMYNbmMEIEVj8yKAD9q4lnQoRABiagSGonjrRLM4nZL+ayh7tTogACNRCcxrlMFaAvNVaBAC59SDXHSLweUMEPkIEJoYI4vHU90rQ5Rf8BPEZLtK6zPwWaV9idos0LxUiEDcguHhwGkCIACECOzQB7hmje8WqXbNKQwRiJnQuW1oFRv61DSGCjkxhvhCBPVMYM7iFGYwQgcWPDDpg71rSqRABgKEZGGLqaRxGXji42Mqqp37uaHdCBECgFprTKIexAuRthggAcvtBTh0i+MfycfX28uFp8Zjc/JAdHzhec3e66O4igSsEB7KVDBAcoPl+YJD+K+Jqv/wjU379uJYFccFhkIgGyhuTCg3Km5OJE8pbk/v2QMoewgDmhQEqPO/DgcOAn8ERH/4rDvvHxcOXz9vNW8KH85bbe7NPcjo0vLQ0vrg0vbxIyoeFSwio8+DwX4E6H+9fmSMbFRIwVZTHjOz8jNQpyLciidMblVQtuZe5+SD9x1zmsseMFcFM2Cpa6UNCjaWdya3mxJ9e9uN05s+v/MGrN9KrHwezwbykcqUGv17JnMxWr2RQYqtXsifl3ctahH8P/74R/15+SjS+yLSwzDS/0BhD3rx4Mgyuj5ANkcHTb8bTx9zszdyEx9+6xx+6YRxFJQte9ih8fvN6EV5/2sOOmNef/UgPXr8xXv88HgfjkmJUTuUGJbXpK5mT2fKVDEps+Er2pLx+WYvw+uH1N+L1y0+JxheZFpaZ5hcaY+jbfDAaeGyv31FnavD6Obx+zM3ezE14/a17/VGceKxOyYKXPQqv37xehNef9rAr5vVnPXZ4/cZ4/YE7n09K6ku4lRuU1KavZE5my1cyKLHhK9mT8vplLcLrh9ffiNcvPyUaX2RaWGaaX2iMoW/TIAhGV+coS99cdaYGr5/D68fc7M3chNffvtfvR1E4Klnwskfh9ZvXi/D60x72xLz+rEsOr98Yr38aT2ZBiSztVW5QUpu+kjmZLV/JoMSGr2RPyuuXtQivH15/I16//JRofJFpYZlpfqExhr4VKhrnS2nD62/C68fc7M3chNffutcfxuEkmpQseNmj8PrN60V4/ccyQkJe/6XqELx+k7z+8WQ+CD32BjWq3KCkNn0lc1If9akYlPmkT8We3Hf9khbh9cPrb8Trl58SjS8yLSwzzS80xtC3QpHCfHVMeP1NeP2Ym72Zm/D62/f6ra95bcK2YX9RZYu9/pLSvWVeP0UBX3j92ctoCvhOg8G4ZIPyKzcoqU1fyZxUfQ4VgzLlOlTsyRUBlrQIrx9efyNev/yUaHyRaWGZaX6hMYa+FeoO5QtewetvwuvH3OzN3ITX37rXb38ZSyO2DevrJFro9fNl8aNI3pf14uHkCzn5w7INKU9XandSznbgQcKDJPUgufF7Qz5ZSygBwgsAqlmtUQOtEYjnIHz749Z8KYCUg7vlV5wjSEsXnBbcFRMXSdZIAVeNLn4dAFQdYno/zpLef6f7O5yk/yrW6+yZ1Atcpr9pTbYw/rnWy9TBoAEYaLRe4XP9tThWlUy0fZ4AFCigQE0dE6pw6VBWuIRclr0MchnkMshl/VzhxRhgj0oJQjCzF6YQzCCY2bn8dQBSnZBw9I40RDNzxCWIZvUAA5mGaAYUGCWacb5aRlkgFqJZ9jKIZhDNIJr1c4UXY4A9qsQJ0cxemEI0g2hm5/LXAUh1QsLRO9IQzcwRlyCa1QMMZBqiGVBglGjGV1/ZoayvDNEsexlEM4hmEM36ucKLMcAeFbKFaGYvTCGaQTSzc/nrAKQ6IeHoHWmIZuaISxDN6gEGMg3RDCgwSjTjK0/uUJYnh2iWvQyiGUQziGb9XOHFGGCP6kBDNLMXphDNIJrZufx1AFKdkHD0jjREM3PEJYhm9QADmYZoBhQYJZqNxESzS71eiGYQzSCaMaAJ0QwrvB5m26My6hDN7IUpRDOIZnYufx2AVCckHL0jDdHMHHEJolk9wECmIZoBBUaJZr6YaHYpdw3RDKIZRDMGNCGaYYXXpEaMp77H9iX8AswhmoniFKIZGUwhmkE0s3L56wCkOiHh6B1piGbmiEsQzeoBBjIN0QwoaFc0+2m1qymZmV5BUiYz+1paO+pYHrI58BeqWp/AnytrnQO9zVpbGdo5+oBjMim1Dl2uTJcrLt3beLPe79I5sXtYrX5Nu/T9/cviP5vtD7NkcUlvaZkw/9lutciejE7H0vNP6YXMXz7s9pnDwepx1YqfqA1mxBstQ2FScrGGsTcdh6xncBregxV72apRVBRf8ttDQ+45QEAMAkkfWiCrefqv4LcdHyl77NfVev/+3o3Nd0S1PZACn+UqBX/ktZR14EFwCxeaRnALdThPfXBTiFN6weJsHyQXJLcRoIHmKjIc7n62bCRBdQGERuhu6IZxFDEDXrYSXo2PpE55qwu55ikvRRVXUN7ChaZR3kIVrdyy4hBQXs72QXlBeRsBGiivItPh7mfLRhKUF0BohPJGccIQ2dnE8kftobwaH0md8laXYctTXooabKC8hQtNo7yFGhi5ZcUloLyc7YPygvI2AjRQXkWmw93Plo0kKC+A0Azl9aMoHDH5oWsr5dX3SOqUt7qISp7yUlRQAeUtXGga5S1ksM4tKx4B5eVsH5QXlLcRoIHyKjId7n62bCRBeQGEZl5siMNJVPz+8vxQdlJejY+kTnmrU6DnKS9F/nNQ3sKFplHeQv7J3LIyIqC8nO2D8oLyNgI0UF5FpsPdz5aNJCgvgNAM5XWiWZx/xfX6UJZSXn2PpE55qxOY5ikvRfZSUN7ChaZR3kL2qNyy4hNQXs72QXlBeRsBGiivItPh7mfLRhKUF0BohPLGYeSFxeQG54eyk/JqfCR5ysvx2RrF12q+YQy3PX4Adq2Q/SybatCazGo5Soy0bW25BLu/zt3vFF/M2f0137FONkjmVZJoOp4aPG8BampOYf154BmuSoNsUWTAxBBjbRrpdlL/GzLPa0eNHlb9GHOGR9nIkOtO74dpXjrkyNF/2+u25EQkUUgxCKXZ6SlVDu0TeSdx++IAklLLFHQY/syZDmXmTAgzEGZIsnaKsxxDcoLKkmqkHIVAw4nQUoFGLLmhFZSy6xKN2JBBpIFIowVY/Rh1s2UaldS0mOqlgw6hhvG6rDXZfDst1bQwDBBrOCDUkljD8/IMZc5niDUQa0jyTYtzHUOyWcuSayTLhljDidBSsUYsLa8VtLLrYo3YkEGsgVijBVj9GHWzxRqVpOqY6qWDDrGGkcHSmjz0nRZrWhgGiDUcEGpJrOGoVuBQViuAWAOxhqRSgjjXMaQOgyy5RpkHiDWcCC0Va8QSyltBK7su1ogNGcQaiDVagNWPUTdbrFEpB4KpXjroEGsYKoE1FVS6LdY0PwwQazgg1JJYw1Fnx6GsswOxBmINSY0fca5jSAUhWXKNAkUQazgRWirWiJVCsYJWdl2sERsyiDUQa7QAqx+jbrZYo1LIClO9dNAh1jC+v7Gm9lenxZoWhgFiDQeEWhJrOCrEOZQV4iDWQKwhqU4n8cm3GbXvZMk1SutBrOFEaHnOGqEiXlbQyq6LNWJDBrEGYo0WYPVj1M0Wa1RKMGKqlw46xBqGSmBN1cpuizXNDwPEGg4ItSTWcNQ2dShrm0KsgVhDUldVnOsYUrVVllyjKCzEGk6Eloo1YuUnraCVXRdrxIYMYg3EGi3A6seomy3WqBQPxlQvHXSINYxet6becqfFmhaGAWINB4QaFGv+vl09VleBSq8gKf40bl2b6Zyi4Q3Sf2xV53zwOHeDOAcwqWCOvDGpl1PkzcnEFuWtFVbyhuz91oS9Pqo9D/m1R3NdxcKqLq02fSz03HzHVpWUdAlZo7pEjSH57JLZeEV8/GaGrXGjkj4O9+SaDNJ/nJNr3J630P4DKbBArpqgRzZIWRMUtDB7GQktHAezwby0VBQ5MVQyJ0MNlQxKkEMle1L0kMCiIEGUtQiKqL+eE0hiBj9kJFFhjoEmGkkTZ+MgDvknmA1EUeMjqVPF6opkeapIUZEMVDF7GU0dr3gcjEtyHzrVi6BUXQwVc1KVvlQMypRqUbEnRRUJLApSRVmLoIr6q0mAKmbwQ0YVFeYYqKKRVDGMZ+OZzz3BbKCKGh9JnSpW10PJU0WKeiigitnLSKhi4M7nk5LMS271IihDFZXMyVBFJYMSVFHJnhRVJLAoSBVlLYIq6s9lDaqYwQ8ZVVSYY6CKRlLFeRiGszn3BLOBKmp8JHWqWJ2NPU8VKbKxgypmL6MpOBdPZkGJv+xVL4JSBVxUzEmVpFMxKFNTSMWeFFUksChIFWUtgirqz6QJqpjBDxlVVJhjoIpGUsUgDoYlH9SwJpgNVFHjI6lTxepcsHmqSJELFlQxexnNu4qT+SD02IvgqHoRlHpXUcWc1LuKKgZl3lVUsSf3rqK6RdF3FSUtgirqz+MFqpjBD927ivJzDFTRSKo4G4WjiP2GB2uC2UAVNT6SOlWszkSXp4oUmehAFbOX0eRvmwaDccki6FcvglL5UFTMSWV4UzEok6JHxZ4UVSSwKEgVZS2CKurPIgKqmMEPGVVUmGOgikZSxTiYz2ZsXsWaYDZQRY2PJE8VOT5nofiKZdI6M0SOYmM5LkcfnJoWJ7T8bcuwV/7WJagqf+NSvFS0eUESytU8GGcHcu1ILWpyjFHkBdHkH2dvDafq5EGNPTfYheKk21FbQG4WbiRRVsCZoothFtAaSNzcX6TwuIUXEBQ3xmuu/uIpgKd98MwP//FyAVcdS8h1Vg3LSgLuE+yflRRc0QABIBsfP0tSKivoMvyZ6RzKzHQQaiDUlCfUjSfDoDR7lKpUI9K6VHJlgfZlsikLNC+XPlnYgGi+ZD4DEG06kf3OSNkmjJ2Y/bEGhBsIN/o8Kgg3QkDrse8N4Qbgka8UHUSjkjfMbZVu7Mk/SirecJNxefmGn++rA7OFUeyNhMPzig1lxlhIOJBwyvOYDkYDr2RRcQqMQSLVrUDrUpltBdqXSWQr0Lxc3lphA6JpavkMQMLpRFZaEyWceBKFUcjdX5BwIOFcht5wxxwSDpACCafv4HHCIAz4+YAFEo49ecFJJRxuMi4v4fDzfQJtsflR7I2Ew5HJ3aHM5A4JBxJOedLIIAhGJSn03AJjkMgrKtC6VBpRgfZlsoYKNC+XJFTYgGhOUD4DkHA6kS3eSAlnFE9K3lpi9RckHEg4l6E33DGHhAOkQMLpOXjSLI8hO0TB5AMWSDj21OsglXC4ybi8hMPP9wm+62t+FHsj4XBUWHEoK6xAwoGEU+rjTwa+l0kFlVtUvAJjEJdwRFqXkXBE2peQcESal5JwxA0ISjicBiDhdKKKi5ESjhPFMTsYxOovSDiQcC5Db7hjDgkHSIGE03PwRKMwjtieMpMPWCDh2FNHi1TC4Sbj8hIOP99XB2YLo9gbCYej8plDWfkMEg4knPJkKcFsPvfZi8qowBgkcuEItC6VC0egfZlcOALNy+XCETYgmguHzwAknE5UVzNRwonC2I+n3P0FCQcSzmXoDXfMIeEAKZBweg6ecBZFscvPByyQcOypb0mbC4eXjMtLOPx8nyAXTvOj2BsJh6MiqUNZkRQSDiSc8jqZ46nvlSwqfoExSJRSFWhdqnKqQPsyhVIFmperiypsQLQMKp8BSDidqHpqooQTR7FXEqVk9RckHEg4l6E33DGHhAOkQMLpO3jCaBqyQxRMPmCBhGNP3WlSCYebjMtLOPx8nwCYzY9i5yUcjhw4FKlvppnT7Sg23dM58ug5zTwmfGS1DkELUnqHoA0ZzUPQhNxSK2VEdLHlNwL9oys1uFdlXHnFSaMFUaPd5SeZp00sabWLmuORmdG9rkl6FzpWWHUiWHAMszPWBKmtczOWEOdtT1k6K5ixhsxYCtHS1inbxHSqADrhwmCC8qV7X+kpSAVkVW3w6og2qxOhkiJsj/l/58kEPYAng/Qfp7NtoA4PVBuOar1mDKfZ2maXQoDh9I7okCPQcH5H9PqyIiIOiDgg4oCIQ7ciDqEbxiWp2BFzADtDzMFAalWo252fs4g6IOrQXZcKcxZxhxYmVH/iDvr3lp7CFJEHSzCK2AMohXYIz8ZBHPK73Yg+ANeIPpgxv9TjD45A/OFSxBnxB8QfEH+gNIL4gwHxhygO3ZD9IR2rqDziD+BniD+0TK7mg9HAY/vfDj+PqtKIMGcRf8CctWfOIv6A+IMNOEX8AfEH0zGK+AMohf7c2PFsPGOX72S53Yg/ANeIP5gxv9TjDzyJls7xB2RcQvwB8Yc7xB+6Gn/woyjMV104L9T50iGIP4CfIf5gBLmaBkEwYmeFJUgAi/gD4g+Ys3bNWcQfEH+wAaeIPyD+YDpGEX8ApdAfQgvDcMYuXMRyuxF/AK4RfzBjfqnHHzyB+EM2OID4A+IPiD8g/tCl+EMYh5NowlyoPcZCjfgD+BniDy2Tq8nA90qKf3n8PKpKI8KcRfwBc9aeOYv4A+IPNuAU8QfEH0zHKOIPoBTaIRzEwTAccLvdiD8A14g/mDG/1OMPI4H4wwjxB8QfEH9A/KGr8QcnmsX5lHjnhTr/VQTiD+BniD8YQa68YDafsz8uHfHzqCqNCHMW8QfMWXvmLOIPiD/YgFPEHxB/MB2jiD+AUuiv/zAKRxE7hMZyuxF/AK4RfzBjfqnHH3yB+IOP+APiD4g/IP7Q0fhDHEZeSaA4z/ARfwA/Q/zBCHIVj6e+x/a/fX4eVaURYc4i/oA5a8+cRfwB8QcbcIr4A+IPpmMU8QdQCv0QDuazkk94WG434g/ANeIPZswv0fhDuNh++Wm127ODDunZu8Np5TjDeJA53U6cIU+W5GhXjnQZFruAeJybZYPDf4VZtl/+sc8NpmaVuCWSzjpftZkMNe0mppL0emyouZEFwGggMoQjJgYcax2zijHPHvvwtHhc0pBalvBlyPSvHUVtaLMPCgEBFBjaUgtqDeEw9nJRoECCPgWngVUBw6hfsMAwahhGWb/49FLesMY/Pr+Qd3Ut4CjDUbbEUfbiyTBgV6yGqwxXGa6yLHCs3Ycdz4199nuXcJYZ49hpZ9n1R/GUnQQE7nLP3OU2sACHuUsDCZfZnoFUdJodTqfZgdMMp9k2p3k+GA08ttPsZIcTTjOcZjjNfdiJfcfxHLdkRYDT3C+neeq5vuvxgwFOc3ed5jawAKe5SwMJp9megVR0ml1Op/lSyx1OM5xmW5zmaRAEoylz3rnZ4YTTDKcZTnMfdmIv8ocOu8Kxy9qJ4TR32Gke+1PHnfODAU5zd53mNrAAp7lLAwmn2Z6BVHSaPU6nOevRwmmG02yF08xTUBdOM5xmOM192Ynd2B2O2O98eaydGE5zh53mUexNxzN+MMBp7q7T3AYW4DR3aSDhNNszkIpOc0mh8xunmaDIOZxmOM0Nf9PMUQUOTjOcZjjNfdmJncFo4o9LVgQ4zf1ymt3hxJsG/GCA09xdp7kNLMBp7tJAwmm2ZyAVneaS6pw3TjNBZU44zXCam3WaeUqXwGmG0wynuS878XTsjQdlKwKc5n45zZHrzwfsWAYTDHCau+s0t4EFOM1dGkg4zfYMpKjTfFgHP70dTCULKdtnPl90d75K3WPOpt82zmMu8OfTXnFTkMhUX5kFTvGS1IW0WadOKOTNYkzcfPNlrXN0MXPSU7dewQnVG6+spEdSjvV2uSI3clpjCqCCKsNa2P30H9Pvzh471gocTiHU0C9G9rCAwhQ8gqV8BtJINaJVsuWEZG14y6PFJ1lBtcptDDY3naqPLEt4KQ6tYUNnBt9X3+HPBxmjmTNpTO0dCrwxtB3AzdSNxZpCafza9uE/Tl7l+0QPJC57CHwomv7jfCAKpX69TCkv9/zlcnHyLjD/rXxt/FYURZHqymJFcYSywBhUksKFPVNJCvW+cq1T6CQi7UsoJSLNQyvpmVYSxk7MTicGtYRvVkMtgVpin1rizL35mJ3RF3qJaQ4s3w5ZGNLCPn8+3KJi0gbmoJnIQa6dT85aAIhu1SSYzOcRzzPZo5vMxkEcRtyPBOXEDOWkpLxcmXJCUWUOyknhwp4pJyKtyygnIu1LKCcizUM56ZdyEk+iMCqrZ3i7CUI5gXIC5UQMb2YqJ+OxM3fY7w0zayFBObmcNlU5KQxpYb05H25ROWkDc1BO5CDXyvbSBkB0KyfRKJgE7ARELIZlg3ISxrPxjP15KOuRoJyYoZyU1BgsU04oSg1COSlcaJxyUigzkCMNXm55l1FOCpX/cq27hdZllBOR9iWUE5HmoZz0TDkZxZOIHT7I18WBciKsnHAvSvZQWygnXVFORtF45Bbft64oiAXl5HLaVOWkMKSFff58uEXlpA3MQTmRg1w7BQdaAIhu5ST0IzfgqTxoj3IyD8Nwxv9IIsoJjUZQUlKxTCOgqKwIjaBwoXEagYgbLK4RiCgQMhqBSPsSGoFI89AIeqYROFEcs4Xy/LuU0AiENQLuRckeEgeNoCsagTd3A7+seK8mOg6N4PzQWjSCwpAW9vnz4RY1gjYwB41ADnKtbC9tAES3RjCfzwdhMZtHOcOyQSMI4mAYsqUc1iPh7Qoz3q4oqatZppxQlNeEclK40DjlpFBaI0ca/NzyLpXRI1/tMtf6qNC6VEYPgfZlMnoINA/lpF/KSRTGfsze1/O1oKCcCCsn3IuSPdQWyklXlBNn7M/G7AgZswgclJPLaVOVk8KQFvb58+E2M3q0gDkoJ3KQayejRwsA0Z7Rww/DiJ0zjcWwbFBOZqNwFLEFLtYjQTkxQzkpKa5appxQ1FiFclK40DjlREQcEFdORHQZGeVEpH0J5USkeSgn/VJO4ij2IjZXyb+JAuVEWDnhXpTsobZQTrqinAT+yB+wCT2zEiCUk8tpU5WTwpAW9vnz4RaVkzYwB+VEDnKtbC9tAES3chIHoRewc6GyGJYNykkczGcztnLCeiQoJ20pJz+tdvsaueRwibpEkk2cComEViKBy2pJqVNj2ESVuzp0DPFAppE7c9mbPTN913xunndZeIYc5b5Jold8AO2+ZulQ89aRtkEw4HEqeUUmUreC3qgkVYXPUflO+CD9x7mduFQlK3V+NX74j/eBXP4HUmGhnIUM00spqxiClhYuBC3tY1U5EFMQUxBTEFNdRkFMNRDT0A3jkpSRtlLTMIhG8ZD/kZolp3W1orLklKJQFMhp4UKQ0z4W7gE5BTkFOQU51WUU5FQDOY3ihJ6yXwFgbSg2kNPYCYMw4H+kZslpXTmOLDmlqMUBclq4EOS0j7URQE5FRjJZF6KJQM4oE8lp4Rly5PQmcxvIKcipklGQUx3k1I+icMS9odhATqNZPAzZAg7zkZolp3V54LPklCIJPMhp4UKQ0z4m5QY5FRnJcTSdewJFT0wkp4VnyJHTm9JDIKcgp0pGQU51hPXjcFKSSYe1oVhBTkdhXJJEgPlIzZLTulS7WXJKkWcX5LRwIchpH/OegpyKuRljdzBjjiTzy2cTyWnhGarzD4CcgpwqGQU51UFOnVRo5N5QbCCn4SyKYpf/kZolp3XZDLPklCKVIchp4UKQ0z6mlgM5FRlJ15uEM3Y8jZnQ2ERyWniGHDm9SSsOcgpyqmQU5FRH8skw8kpKnbE2FBvIafJI05KCdMxHaoCc/n27eqwhpYdL1LmoCy6av5CQi7Immu7czicMIu1y/byXzNHRADOWoTv8Hy8d/uN8bIpMiNQsUjyZn/VdaFrSXu6eKoxVWU+dKH9AwBYMyzVrcE/pTro6GaT/OGcJRX5S3URR2wOp0ETOpE7ppZRJncAbCxeCN/aFN0on0LCdOQaT+TxiZ9EGdzS4E61lj64/iqc8Mw38sZW+0s0gZ+MgDvmzL9nAITU+EgGLrMu+lGWRFNmXwCILF4JF9oVFSme6sJ1FRqNgEoy5Hxws0pBOtJZFTj3Xd9mMm5mtq88sso2+0s0iw3g2nrG/HmXNFRtYpMZHImCRdWmSsiySIk0SWGThQrDIvrBI6ZQUtrPI0I/cgP1iK+vBwSIN6URrWeTYnzouT1+BRbbSV7pZ5DwMwxn/XLGBRWp8JAIWWZfPKMsiKfIZgUUWLgSL7A2LlM0dYTuLnM/ng5JXv1kPDhZpSCdayyJHsTcds1MMMJOz9plFttFXullkEAfDks9nWHPFBhap8ZEIWGRd4qEsi6RIPAQWWbgQLLIvLFI6yYPtLDLww7AkmxzrwcEiDelEa1mkO5x4U/a7I8xcAH1mkW30lfb3IkfhKGKXeGDNFRtYpMZHImCRdRmCsiySIkMQWGThQrDIvrBI6WwMtrPIOAi9gP3qFevBwSIN6URrWWTk+nORdKd9ZpFt9JVuFhkH89mMTblYc8UGFqnxkTIs8vJ/k538/wBQSwMEFAAAAAgAMSF5XaM/Rl+/AwAA5wkAABEAAAB3b3JkL3NldHRpbmdzLnhtbLVW3XLaOBS+36dguOFmCbZxTOMp6SSw3k0mbDN1+gCyfQBt9DeSDKFP3yPbismWZpjt7BXy+c6/vnPEx08vnA12oA2VYj4KL4LRAEQpKyo289HXp2z8YTQwloiKMClgPjqAGX26/u3jPjVgLWqZAXoQJuXlfLi1VqWTiSm3wIm5kAoEgmupObH4qTcTTvRzrcal5IpYWlBG7WESBUEy7NzI+bDWIu1cjDkttTRybZ1JKtdrWkL34y30OXFbk6Usaw7CNhEnGhjmIIXZUmW8N/5fvSG49U527xWx48zr7cPgjHL3UlevFuek5wyUliUYgxfEmU+Qij5w/IOj19gXGLsrsXGF5mHQnPrMDTsnkRZ6oIUm+nCcBS/Tu42QmhQM5kPMZniNjPomJR/s0x1B5wUYm1E7nDgAi5Hr3BILCBsFjDl6DksGBJ3t040mHJnlJY1NBWtSM/tEitxK5d3OoqCFyy3RpLSgc0VK9LaQwmrJvF4l/5Z2gSzV2MTWwpAdPGrYUdg/0tLWGlpHDZXdqTaQ/fFADrK2R0jejgk6FoRjsW+ov5IVuAJqTc+/j6FPEtv2TiCJU61pBU+uybk9MMiwxpx+gxtR3dfGUvTYDMAvZPBeAiBc5M9Ii6eDggyI65n5n4I1F5YxqlZUa6nvRIWT+avBJsfXiyuyMv7wRUrrVYPgNp7Nph2xHNojwTROwuQkkgTJdHEKCS+DWXx7ComukunV8hQyjZLs6mQGNzfh8sNJm59nvbgNkiQ+hWSL5Gqadb3pOsJTt/setT85mg14a7EgvNCUDFZuO06cRqGfb6nweAG4L+AYyevCg+NxCxhOGMtwXD0QtPKKGrWEdXNmK6I3vd9OQ5+U4mq4f/VVIk9A/6llrVp0r4lq6eNVwjjuLKmwD5R7uamL3FsJ3HBHUC2qzzvd9Klvzz61SL9mDB9Iw91GF8T4a+6IB8TYG0PJfPgPGd8/dnRnOneshRVRqmV8sQnnQ0Y3Wxs6M4tfFb6rzUexiTosarCoxZoPUrpiUbs79LLIy470pl427WWxl8W97NLLLntZ4mWJk21x/DWu7GecQ3908rVkTO6h+qvHfxB1y9xN901tpV/J3QY27WbeEgXLdt8jH2Ur6B4AM9il8GKxzRU+JwOjaMXJC15qEM2c806bNXv7ja7DnLJ666Eilvj98Ma4mYl/5eLeoZIif/MDL/rn5aIti1GDi0zhS2Sl9tjvDRbGWHR5h6OHp0YexUESBUn4CrdB7jjZwFLRXnEaBN2A+r9o198BUEsDBBQAAAAIADEheV3oWuVTAAEAALYBAAAUAAAAd29yZC93ZWJTZXR0aW5ncy54bWyN0MFqwzAMANB7vsLkklPjZIwxQpIyGB27lEG2D3AcJTG1LWO5zfr3M1k2GLv0JiHpIanefxrNLuBJoW2yMi8yBlbioOzUZB/vh91jxigIOwiNFprsCpTt26ReqgX6DkKIjcQiYqkysknnEFzFOckZjKAcHdhYHNEbEWLqJ26EP53dTqJxIqheaRWu/K4oHtKN8bcoOI5KwjPKswEb1nnuQUcRLc3K0Y+23KIt6AfnUQJRvMfob88IZX+Z8v4fZJT0SDiGPB6zbbRScbws1sjolBlZvU4Wveg1NGmE0jZhLH5QaI3L2/GFb/mARwyduMATdXENDQelIRZr/ufbbfIFUEsDBBQAAAAIADEheV37OaBzYwIAAPsKAAASAAAAd29yZC9mb250VGFibGUueG1s3ZbBbtowHMbvfYool5xKbJO1FBEqxoa0yw4bewATHLAW25HtQLnS+847bI8w7bBJu/RtkHrtK8wkAYIIGXRDSAMhOf/P+WL/9P0dWrd3LLImRCoquO/AGnAswgMxpHzkOx/6vcuGYymN+RBHghPfmRHl3LYvWtNmKLhWlrmdqyYLfHusddx0XRWMCcOqJmLCjRgKybA2l3LkMiw/JvFlIFiMNR3QiOqZiwC4snMbeYiLCEMakFciSBjhOr3flSQyjoKrMY3Vym16iNtUyGEsRUCUMltmUebHMOVrG+jtGDEaSKFEqGtmM/mKUitzOwTpiEW2xYLmmxEXEg8i4tvGyG5fWFbOzpo2OWam/n7GBiJKpVSMMReKQKNPcOTboORju+vZwRhLRfR6NipoIWY0mq0knGhREGOqg/FKm2BJl6ss6IqOjJqoAdiswc4q0LfhdgXtzKlvV4LUp7FdgYU56YNbbsamDFOfMqKst2RqvRMM8/28kPlegTp4ATzzQ2bkVfACp+D12uwIdXq9Da+uqVw3PLjD66aKV3oJM59jeXUxG5hFVnFa8sk4LXmh83ACqMjJW1a8deXAXGWcbp7F6enh29PDD+vx86fHL1//URc29tOSaXg3Khe6LxPSn8VkD8OQ3pFhdWPCDUDQANdljQn/BBA9tzG7OKImaVVB66WNiNLInSdosCxonW5J0A5oyL8K2mL+czH/tbi/X8y/nz5uTAyJ/M/yJhJJiazKGzB5O5DdafKWP7Ze4FRgcOTBlvM+llPHrLDibwUCL82x7+V9ic51/Je+Juunek2uRqp98RtQSwMEFAAAAAgAMSF5XZRBIrjGBgAAuyoAABUAAAB3b3JkL3RoZW1lL3RoZW1lMS54bWztWk1v2zYYvvdXELrk1PrbdYq6RezY7damDRK3Q4+0RFtsKFEg6SS+De1xwIBh3bDDCuy2w7CtQAvs0v2abh22DuhfGCnZiihRcubFTdolB8ci+Tx8v19S8NXrhx4B+4hxTP32WuVSeQ0g36YO9sfttXuD/sXWGuAC+g4k1EfttSnia9evXbgKrwgXeQhIuM+vwLblChFcKZW4LYchv0QD5Mu5EWUeFPKRjUsOgweS1iOlarncLHkQ+xbwoYfa1t3RCNsIDBSlde0CAHP+HpEfvuBqLBy1Cdu1w52TSCuaD1c4e5X5U/jMp7xLGNiHpG3J/R16MECHwgIEciEn2lY5/LNKMUdJI5EURCyiTND1wz+dLkEQSljV6dh4GPNV+vX1y5tpaaqaNAXwXq/X7VXSuyfh0LalRSv5FPV+q9JJSZACxTQFknTLjXLdSJOVppZPs97pdBrrJppahqaeT9MqN+sbVRNNPUPTKLBNZ6PbbZpoGhmaZj5N//J6s26kaSZoXIL9vXwSFbXpQNMgEjCi5GYxS0uytFLRr6PUSJx2cSKOqC8WZKIHH1LWl+u03QkU2AdiGqARtCWuCwkeMnwkQbgKwcSS1JzN8+eUWIDbDAeibX0cQFlijta+ffnj25fPwatHL149+uXV48evHv1cBL8J/XES/ub7L/5++in46/l3b558tQDIk8Dff/rst1+/XIAQScTrr5/98eLZ628+//OHJ0W4DQaHSdwAe4iDO+gA7FBPKl+0JRqyJaEDF+IkdMMfc+hDBS6C9YSrwe5MIYFFgA7SHXCfyWJbiLgxeagpteuyiUjHloa45XoaYotS0qGs2AC3lBhJ20388QK52CQJ2IFwv1CsbiqEepNA5hou3KTrIk2VbSKjCo6RjwRQc3QPoSL8A4w1/2xhm1FORwI8wKADcbEhB3gozOib2JOOnhbKLkNKs+jWfdChpHDDTbSvQ2S6QlK4CSKaF27AiYBesVbQI0nIbSjcQkV2p8zWHMeFDKYxIhT0HMR5Ifgum2oq3ZK1cUFkbZGpp0OYwHuFkNuQ0iRkk+51XegFxXph302CPuJ7MlMg2KaiWD6q57B6lo6F/uKIuo+RWLJC3cNj1xyMambCCnMVUb2GTMkIosR2qiFmepvqd9g/Vr/zZLtL22yV/U62kdffPv3AOt2GtGFhsqf720JAuqt1KXPwh9HUNuHE30Yygc972nlPO+9pZ6inLaxKq+9keteK7n/zu93Rdc9bdNsbYUJ2xZSg21xvgFyaxunL2aPRaDzkiy+igSu/atqUjFiJHDMYDgJGxSdYuLsuDKRMFSu1w5hrssSjIKBc3p8tfSpfqPS66P0UlpYOFzX090c6HxRb1InW1crmhaGi831T4paUvLkq1NTWJ6VG7fJpqVGJGE9Ij0rjmHrk+O1f6RGNpMJMnfrkmU+WSClNsxppJ7MSEuSoME0F+Tycz3KMV3KcHhG60EHHWZewfqV2tqOoMKmX0Pe0oq28KNrCgm+o3YrWNxZ04oODtrXeqDYsYMOgbY3kHUd+9QK5H1etEZKx37ZswdLRauwFx/eRbvt1c6KnA61sWpZr9pyuE9IGjItNyN2IOFyVti7xDaaqNurKJau1VWnVWtRalfdVi+jJEOFoNEK2MEZ5Yiq1dTRjKrt0IhDbdZ0DMCQTtgOldepROjqYywNZdf7AZIGpzzJVL/DmApZ+72+oc+FCSAIXzgpOK7/eRHTZjIjlT3vBoPLRcMpGq7Jd7R3aLqeynNvu9G03qx3IRzUnYwhbXk4YBKo4tC3KhEtluwtcbPeZvNOYVJRWALKYKQMAQv3wP0P7qcY5lyfiz2xL5FVM7OAxYFg2YeEyhLbFzN7/btdK1XigCAvYbJNMhczaQlkoMJhniPYRGahi3lRusoA7b07ZuqvhcwI2NazX1uG4/7+9Etbf5alQU6F+kofgetFVKnEQWz8tbU/izJ9QpHpMt1UbBUXuvx7mAyhcoD7keQozmyAro746rw/ojsw7EF9VgKwmF1uz0h4PDqWNWlmt1N5qi/fvImpQxuiis/mWIhFrOfffbKydhCIriLWGIdQM+X28SFNjpn4RXk69xMtINZD5ZZg6AQ0fSgk30QhOSOLnYjyQQ4mexINtVko8D6kz1UcIj3pZcoxnDmnE30EjgJ1DQyKkomH206ns5WTnSLLY0DFrbTnWGYfhQBkzV5djjll0meWpKmYO3yQvYCcGmSOOZCgkDB6dRWIvhrZfuU+XtNECn5ZX5tMlY/CEfCoOl/Bp7MXw/J/JXqXjoWCwO//hmSwJco84/a9d+AdQSwMEFAAAAAgAMSF5XZ6AOtenAAAABgEAABMAAABjdXN0b21YbWwvaXRlbTEueG1srYyxCsIwFAD3fkXJksmmOogU01IQJxGhCq5J+toGkrySpGL/3oi/4Hh3cMfmbU3+Ah80Ok63RUlzcAp77UZOH/fz5kDzEIXrhUEHnK4QaFNnR1l1uHgFIU8DFyrJyRTjXDEW1ARWhAJncKkN6K2ICf3IcBi0ghOqxYKLbFeWeya1NBpHL+ZpJb/Zf1YdGFAR+i6uBjhh7a0tnt0lha+4CptkcoTV2QdQSwMEFAAAAAgAMSF5XT7K5dW9AAAAJwEAAB4AAABjdXN0b21YbWwvX3JlbHMvaXRlbTEueG1sLnJlbHONz7FqwzAQBuC9TyG0aKplZyihWPYSAtlCcCGrkM+2iKUTuktI3r6iUwMZMt4d//dzbX8Pq7hBJo/RqKaqlYDocPRxNupn2H9ulSC2cbQrRjDqAaT67qM9wWq5ZGjxiURBIhm5MKdvrcktECxVmCCWy4Q5WC5jnnWy7mJn0Ju6/tL5vyG7J1McRiPzYWykGB4J3rFxmryDHbprgMgvKrS7EmM4h/WYsTSKweYZ2EjPEP5WTVVMqbtWP/3X/QJQSwMEFAAAAAgAMSF5XbW7TE3hAAAAYgEAABgAAABjdXN0b21YbWwvaXRlbVByb3BzMS54bWydkLFugzAURXe+wvLiyTGgBGgUiEgAKWvVSl0deIAlbCPbRI2q/ntNOjVjx3eudO7VOxw/5YRuYKzQKifRJiQIVKs7oYacvL81NCPIOq46PmkFObmDJcciOHR233HHrdMGLg4k8h7lmc3x6Ny8Z8y2I0huN3oG5cNeG8mdP83AdN+LFirdLhKUY3EYJqxdvEt+yAkj7xZeealy/FU3cZplUULrc9LQMtnu6EuYVjRt4l1Zn09RtS2/cREgtE767XyF3q7kia3exYj/DryK6yT0YPg83jF7NLKnygf485Yi+AFQSwMEFAAAAAgAMSF5XZDQh4lrAwAAiRUAABIAAAB3b3JkL251bWJlcmluZy54bWzNWN1u4jgYvd+nQJFGXLWJkzQENLSiQFZdjUYjtfMAJhiw6p/IMTDc7kvtY80rrJ0/qIozTBJ2y40Tf985/nxO/AX4/PCDkt4OiRRzNu6DW6ffQyzmS8zW4/73l+gm7PdSCdkSEs7QuH9Aaf/h/o/P+xHb0gUSKq+nKFg62ifx2NpImYxsO403iML0luJY8JSv5G3Mqc1XKxwje8/F0nYd4GRXieAxSlPFM4VsB1OroKP8MjYK4/LSdZxQ3WNWcbyviCeIqeCKCwqluhVrhRCv2+RGcSZQ4gUmWB40V1DR7MbWVrBRwXFT1aExI1XAaEdJmczrcvNCi6FEiEuKzCEzHm8pYjIrzxaIqII5Szc4OerWlE0FNyVJ7YZPNrtPgN/O9JmAezUcCS8pf5mDKMkrr2cEzgWOaIoKcUkJb9csKzl9+PbNpDkVd91O2z8F3yZHNtyO7Ym9VlyqE/wOV+HR6dbSdsU8b2CiDhCNR09rxgVcEFWRUrynn0jrXrUnuEilgLH8uqW9N3dPy7HlZCksxUsV20EytqLsM5hato7QLZH4C9oh8nJIUJmjFyYom87TJE1IGZx6wJlPfTePkJ0OYDWUi6kmKmSZDPIs1UIjWk0uUYwpJBXBC/pRxT6B22r+r7icJWgl8+nkm8gKUvssxjJHrWGp64QrxUHoODrfPmZipiXQREVY3W0gW+v+b3lBmZ7x29ny2Xii5y/FBiaxZ43FnvtOOHRc/0OL7fu1Yutw92K7JrHnjcWOHoEbDL1JR2Inz/JAqpW/4FSXrr5JeNf0wglrvdDh7r3wTF5Ejb3wQt8HwV1XXcbkhXtFLwZunRU62r0TvsGJEDR2AgzAZOpNWrSgxZYQJM8q/fPvf/7/DrQfiWKIOJOpVjWNsfoW8XygC04y6ERp+mYCM6mfsRVUihZkooVxdybj3ObtzJtPotl82o1x70/QYxY938068rVdN/sIvgYmX73mrXEG5lE06+hAmnw93xm78bVVZ/wIrg5MroaNXZ05k8B9zPvYFV94V3zfHX0656qOdv++C01GDBsb4Q4HAVBeXPd4XfF0tfLhPzpdLDOTnf5ueuNsua+woGNnYK4ZFtTAPDPsrgb27sf2EebXwO7MsEENLDDDvBrYwAxza2ChGQZqYEMzzDmF2Sf/od7/C1BLAwQUAAAACAAxIXldosjWZ70FAACEIAAAFwAAAGRvY1Byb3BzL3RodW1ibmFpbC5qcGVn7VZrcBNVFD67ezcpbc0QKC0UB8K7MsCkLUIrAjZp2qaUNqQtr3GGSZNNE5omYXfTlk6dkfoA9Yc8fP+xFFR0nHFQ0YI6UkVARwcQCxQYxiJq8TU8FF8D8dzdpAlQhJFfzuzd2f2+nPPdc885e+duoseiX8PQ8hJ7CTAMA2V4QfS0vstuta5wOKtK7BU2dADot7nC4QBrAmgMyqKz1GJaumy5Sd8LLIyCNMiGNJdbChc5HBWAg2rhunHpCDAUD08f3P+vI80jSG4AJgV5yCO5G5G3APABd1iUAXRn0F7QLIeR6+9EniFigsjNlNervJjyOpUvVTQ1TitymovB7XN5kLchn1aXZK9P4moOysgoFYKC6HebaC8cYsjrDwhJ6d7EfYujMRCJrzcG73SpoXoBYg6t3SeWOWO8w+2yVSOfiHx/WLZQ+2TkP0UaaouQTwVgh3nFklpVz97b6qtZgjwTuccv22ti9tZgXWWVOpftbAgtcMY0+92SFXsG45Gf8gn2CjUfDjxCsY32C/kYX6QsFp8rl5qqbfE4rT5rpRqHE1e6yh3Is5GvE0POKjVnrlMIlDrV+NzesOyI5cD1BwOVFWpMYhAkpUbFLvtqytS5ZJaML1GdS5Z7/SX2mL4tHFD2IuZGtooRZ21Mc9Al2krVOOSCEKyNxeRHelzFtLczkM+DxYwLBAhBHT7dEITLYAInlIIFMQwierzghwBaBPQKaPEzd0AD2gbXORSNyhOKemV2P52NqwyuUVc4G9OESBYxk3y855AKMpcUkEIwkfnkPjKPFKO1kMwZmOtIWp+udXYgziqIYFSqWwyW9dmRnMR67eIKv/vAk+eumh26Lmchnk9yB0DCDsSV05Pr39f2/shEjB7Sdf/h9H1tUHWz/vJn+H6+B5+9/MmEgj/Bn8SrF4owt4CSUSPefiUPKSmD5Bq68ZbBhc8+1IWSdFet6A2uz054aCeEtZWXKqF9WsJqPmr+2dxj3mzeav7xmi4P2iVuE7eD+4Dbye3iPgcTt5vr5j7k9nJvcO8lvasb74+Bd6/UG6+WegbrtQABg8Uw2jDBUGwYa5hkqEjEM2QZcg1lhinoGT3w3pLXS67FD8vwGe/q4Gupulr0+qFZqUBSOhyE1dfs/9hsMobkEvs1u7aA7uW4QmfTFeuKwKSbqivU5erKKY/np5uCvkJ82q7ade4bVCAkqZLrnK7sOrpX6ewmxSeBIAstMj1oraHwatFf75NNeWbzbFMRfqoEkz3onjHN5AoETIpLMomCJIhNgmcG0O+gekRfdCrfNybzQMImLwSY+wueWQcTtuURgNclgKyZCVsOnokjXgTomuWOiE2xM59hvgCQvPl56q90C55Np6LRi3he6TcCXN4Qjf7dGY1e3oLxTwLsDkT7QLa1+L0ACxfSUx9SgDDZwNPZeM9jRg/wEiYHD3DKWYC1fiAxe2Vs7bLYbxXZDjauYJ7o4OKcVaTRE2Cl/x5ua9AgtxuDie4GYwqLKXKMEVgjwxmZ6B4Yi7nyqiD+YWVYjvA6fcqQ1DQU7BgKLMNxLOF4nmBpzAPoB2Lkh43LLdINX+TSj1+Vkbdmw+aUCZbt3SOch85NzK8T24ekZmaNHJU9afKUnLumzrx71uyCwnusxbaS0jJ7eXVN7eIl+HrdHsFb7/OvlORIU3PL6taHHn7k0bXrHnt846annn7m2eeef6Fzy9aXXn5l26uvvfnW2zveebdr566PPt7zyd59+z/97MvDX/UcOXqs93jf6W/OfPvd9/1nfzh/4eKvv136/Y8//6J1McANlD5oXdgEhiWEI3paF8M2U4GR8ONydcOKFuldq4aPz1uTkmHZsHl795AJ+c5zI+rEQ6mZE2f2TTpPS1Mqu7XC2v9TZQOFJeo6DukcbjgjZ4T5cOVKDnSwD6aCBhpooIEGGmiggQYaaKCBBhpooIEGGmiggQb/M4j2wj9QSwECFAMUAAAACAAxIXldrVKlkZUBAADKBgAAEwAAAAAAAAAAAAAAgAEAAAAAW0NvbnRlbnRfVHlwZXNdLnhtbFBLAQIUAxQAAAAIADEheV15JktA+AAAAN4CAAALAAAAAAAAAAAAAACAAcYBAABfcmVscy8ucmVsc1BLAQIUAxQAAAAIADEheV2IhgtTaQEAANECAAARAAAAAAAAAAAAAACAAecCAABkb2NQcm9wcy9jb3JlLnhtbFBLAQIUAxQAAAAIADEheV3029sX6wEAAGwEAAAQAAAAAAAAAAAAAACAAX8EAABkb2NQcm9wcy9hcHAueG1sUEsBAhQDFAAAAAgAMSF5XXnnAWNdFAAApHAAABEAAAAAAAAAAAAAAIABmAYAAHdvcmQvZG9jdW1lbnQueG1sUEsBAhQDFAAAAAgAMSF5XW6AGxIyAQAAywQAABwAAAAAAAAAAAAAAIABJBsAAHdvcmQvX3JlbHMvZG9jdW1lbnQueG1sLnJlbHNQSwECFAMUAAAACAAxIXldCmfho5QvAADWVQUADwAAAAAAAAAAAAAAgAGQHAAAd29yZC9zdHlsZXMueG1sUEsBAhQDFAAAAAgAMSF5XWB5gtM5NQAAc68GABoAAAAAAAAAAAAAAIABUUwAAHdvcmQvc3R5bGVzV2l0aEVmZmVjdHMueG1sUEsBAhQDFAAAAAgAMSF5XaM/Rl+/AwAA5wkAABEAAAAAAAAAAAAAAIABwoEAAHdvcmQvc2V0dGluZ3MueG1sUEsBAhQDFAAAAAgAMSF5Xeha5VMAAQAAtgEAABQAAAAAAAAAAAAAAIABsIUAAHdvcmQvd2ViU2V0dGluZ3MueG1sUEsBAhQDFAAAAAgAMSF5Xfs5oHNjAgAA+woAABIAAAAAAAAAAAAAAIAB4oYAAHdvcmQvZm9udFRhYmxlLnhtbFBLAQIUAxQAAAAIADEheV2UQSK4xgYAALsqAAAVAAAAAAAAAAAAAACAAXWJAAB3b3JkL3RoZW1lL3RoZW1lMS54bWxQSwECFAMUAAAACAAxIXldnoA616cAAAAGAQAAEwAAAAAAAAAAAAAAgAFukAAAY3VzdG9tWG1sL2l0ZW0xLnhtbFBLAQIUAxQAAAAIADEheV0+yuXVvQAAACcBAAAeAAAAAAAAAAAAAACAAUaRAABjdXN0b21YbWwvX3JlbHMvaXRlbTEueG1sLnJlbHNQSwECFAMUAAAACAAxIXldtbtMTeEAAABiAQAAGAAAAAAAAAAAAAAAgAE/kgAAY3VzdG9tWG1sL2l0ZW1Qcm9wczEueG1sUEsBAhQDFAAAAAgAMSF5XZDQh4lrAwAAiRUAABIAAAAAAAAAAAAAAIABVpMAAHdvcmQvbnVtYmVyaW5nLnhtbFBLAQIUAxQAAAAIADEheV2iyNZnvQUAAIQgAAAXAAAAAAAAAAAAAACAAfGWAABkb2NQcm9wcy90aHVtYm5haWwuanBlZ1BLBQYAAAAAEQARAGEEAADjnAAAAAA=";
+
+// worker/src/contracts.js
+var VERSION_TYPES = { GOC: "H\u1EE3p \u0111\u1ED3ng g\u1ED1c", GIA_HAN: "Gia h\u1EA1n", DOI_GIA: "\u0110i\u1EC1u ch\u1EC9nh gi\xE1", GIA_HAN_DOI_GIA: "Gia h\u1EA1n + \u0111i\u1EC1u ch\u1EC9nh gi\xE1" };
+var MAX_TEMPLATE_BYTES = 8 * 1024 * 1024;
+var bool6 = /* @__PURE__ */ __name((v2) => v2 === true || String(v2).toUpperCase() === "TRUE" || v2 === 1 || v2 === "1", "bool");
+var blank2 = /* @__PURE__ */ __name((v2) => v2 === "" || v2 == null, "blank");
+var pad24 = /* @__PURE__ */ __name((v2) => {
+  const t = String(v2 == null ? "" : v2).trim();
+  return /^\d$/.test(t) ? "0" + t : t;
+}, "pad2");
+var vnd4 = /* @__PURE__ */ __name((n) => Math.round(toNum(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " \u0111", "vnd");
+var labelOfList2 = /* @__PURE__ */ __name((cfg, name, value) => {
+  const l = cfg.Lists.find((x2) => x2.ListName === name && String(x2.Value) === String(value));
+  return l ? l.Label : value;
+}, "labelOfList");
+function fmtPhone2(p) {
+  const s = String(p == null ? "" : p).trim();
+  let d2 = s.replace(/\D/g, "");
+  if (/^\d{9}$/.test(d2) && s === d2)
+    d2 = "0" + d2;
+  return d2.length === 10 ? d2.slice(0, 4) + "." + d2.slice(4, 7) + "." + d2.slice(7) : s;
+}
+__name(fmtPhone2, "fmtPhone");
+var safeName2 = /* @__PURE__ */ __name((s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").replace(/[^A-Za-z0-9-]+/g, "").slice(0, 40), "safeName");
+function b642(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 32768)
+    s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+  return btoa(s);
+}
+__name(b642, "b64");
+function fromB64(s) {
+  const bin = atob(String(s || "").replace(/^data:[^,]*,/, "").replace(/\s+/g, ""));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++)
+    out[i] = bin.charCodeAt(i);
+  return out;
+}
+__name(fromB64, "fromB64");
+function numToWordsVi(n) {
+  n = Math.round(Math.abs(toNum(n)));
+  if (!n)
+    return "Kh\xF4ng \u0111\u1ED3ng";
+  const digits2 = ["kh\xF4ng", "m\u1ED9t", "hai", "ba", "b\u1ED1n", "n\u0103m", "s\xE1u", "b\u1EA3y", "t\xE1m", "ch\xEDn"];
+  const units = ["", " ngh\xECn", " tri\u1EC7u", " t\u1EF7", " ngh\xECn t\u1EF7", " tri\u1EC7u t\u1EF7"];
+  const three = /* @__PURE__ */ __name((x2, full) => {
+    const h2 = Math.floor(x2 / 100), t = Math.floor(x2 / 10) % 10, u = x2 % 10, out = [];
+    if (full || h2)
+      out.push(digits2[h2] + " tr\u0103m");
+    if (t > 1)
+      out.push(digits2[t] + " m\u01B0\u01A1i");
+    else if (t === 1)
+      out.push("m\u01B0\u1EDDi");
+    else if (u && (full || h2))
+      out.push("l\u1EBB");
+    if (u)
+      out.push(u === 1 && t > 1 ? "m\u1ED1t" : u === 5 && t ? "l\u0103m" : u === 4 && t > 1 ? "t\u01B0" : digits2[u]);
+    return out.join(" ");
+  }, "three");
+  const groups = [];
+  while (n > 0) {
+    groups.push(n % 1e3);
+    n = Math.floor(n / 1e3);
+  }
+  const parts = [];
+  for (let i = groups.length - 1; i >= 0; i--)
+    if (groups[i])
+      parts.push(three(groups[i], i < groups.length - 1) + units[i]);
+  const s = parts.join(" ").replace(/\s+/g, " ").trim();
+  return s.charAt(0).toUpperCase() + s.slice(1) + " \u0111\u1ED3ng";
+}
+__name(numToWordsVi, "numToWordsVi");
+function monthsBetween(a2, b3) {
+  if (!a2 || !b3)
+    return "";
+  const [y1, m1, d1] = a2.split("-").map(Number), [y2, m2, d2] = b3.split("-").map(Number);
+  let m = (y2 - y1) * 12 + (m2 - m1);
+  if (d2 < d1)
+    m -= 1;
+  return m > 0 ? pad24(m) + " th\xE1ng" : "";
+}
+__name(monthsBetween, "monthsBetween");
+function templateFor(cfg, templates, room) {
+  const block = cfg.Blocks.find((b3) => b3.BlockID === room.BlockID) || {};
+  for (const k of [room.ContractTemplate, block.ContractTemplate, cfg.settings.CONTRACT_TEMPLATE]) {
+    const t = k && templates.find((x2) => x2.TemplateKey === k);
+    if (t)
+      return t;
+  }
+  return templates[0] || null;
+}
+__name(templateFor, "templateFor");
+async function versionFor(q3, c, n) {
+  const vs2 = await versionsOf(q3, c.ContractID);
+  if (!vs2.length) {
+    if (n && toNum(n) !== 1)
+      throw new AppError("Kh\xF4ng t\xECm th\u1EA5y l\u1EA7n k\xFD " + n + ".");
+    return { v: null, prev: null, latest: true, count: 1 };
+  }
+  const i = n ? vs2.findIndex((x2) => toNum(x2.VersionNo) === toNum(n)) : vs2.length - 1;
+  if (i < 0)
+    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y l\u1EA7n k\xFD " + n + ".");
+  return { v: vs2[i], prev: i > 0 ? vs2[i - 1] : null, latest: i === vs2.length - 1, count: vs2.length };
+}
+__name(versionFor, "versionFor");
+function versionChanges(a2, b3) {
+  const out = [], ds2 = /* @__PURE__ */ __name((d2) => d2 ? dmyVi(d2) : "kh\xF4ng th\u1EDDi h\u1EA1n", "ds");
+  if (String(a2.EndDate || "") !== String(b3.EndDate || ""))
+    out.push("Gia h\u1EA1n \u0111\u1EBFn " + ds2(b3.EndDate) + " (tr\u01B0\u1EDBc: " + ds2(a2.EndDate) + ")");
+  if (toNum(a2.RentPrice) !== toNum(b3.RentPrice))
+    out.push("Gi\xE1 thu\xEA " + vnd4(a2.RentPrice) + " \u2192 " + vnd4(b3.RentPrice) + "/th\xE1ng");
+  if (toNum(a2.DepositAmount) !== toNum(b3.DepositAmount))
+    out.push("Ti\u1EC1n c\u1ECDc " + vnd4(a2.DepositAmount) + " \u2192 " + vnd4(b3.DepositAmount));
+  const fa = jsonObj(a2.FeePrices), fb = jsonObj(b3.FeePrices), snapA = {};
+  try {
+    (JSON.parse(a2.FeesSnapshot || "[]") || []).forEach((f) => {
+      snapA[String(f.FeeName).trim().toLowerCase()] = f;
+    });
+  } catch (e) {
+  }
+  Object.keys(fb).forEach((k) => {
+    const s = snapA[k.trim().toLowerCase()];
+    const old = Object.prototype.hasOwnProperty.call(fa, k) ? fa[k] : s ? s.UnitPrice : "";
+    if (old === "" || toNum(old) !== toNum(fb[k]))
+      out.push(k + " " + (old === "" ? "" : vnd4(old) + " \u2192 ") + vnd4(fb[k]));
+  });
+  Object.keys(fa).forEach((k) => {
+    if (!Object.prototype.hasOwnProperty.call(fb, k))
+      out.push(k + ": v\u1EC1 theo b\u1EA3ng gi\xE1 chung");
+  });
+  const oa = jsonObj(a2.OptionalFees), ob = jsonObj(b3.OptionalFees);
+  if (JSON.stringify(oa) !== JSON.stringify(ob))
+    out.push("\u0110\u0103ng k\xFD th\xEAm: " + (Object.keys(ob).map((k) => k + " \xD7 " + pad24(ob[k])).join(", ") || "kh\xF4ng"));
+  if (String(a2.ExtraPersonFee ?? "") !== String(b3.ExtraPersonFee ?? "") && !blank2(b3.ExtraPersonFee))
+    out.push("Ph\xED \u1EDF th\xEAm 1 ng\u01B0\u1EDDi " + vnd4(b3.ExtraPersonFee));
+  if (String(a2.DepositRefundDays ?? "") !== String(b3.DepositRefundDays ?? "") && !blank2(b3.DepositRefundDays))
+    out.push("Ho\xE0n c\u1ECDc sau " + b3.DepositRefundDays + " ng\xE0y");
+  return out;
+}
+__name(versionChanges, "versionChanges");
+function ownerProfile(st, n) {
+  n = String(n || "1");
+  let pre = n === "2" || n === "3" ? "OWNER" + n + "_" : "OWNER_";
+  if (!st[pre + "NAME"])
+    pre = "OWNER_";
+  const o = {};
+  ["NAME", "DOB", "IDNO", "ID_DATE", "ID_PLACE", "ADDRESS", "PHONE"].forEach((k) => {
+    o[k] = st[pre + k];
+  });
+  return o;
+}
+__name(ownerProfile, "ownerProfile");
+var isPhoto = /* @__PURE__ */ __name((f) => f.EntityType === "CONTRACT" && f.DocType === "NHANPHONG" && /^image\//.test(f.MimeType || "") && f.R2Key, "isPhoto");
+async function contractMergeData(q3, c0, o) {
+  o = o || {};
+  const v2 = o.v, prev = o.prev;
+  const c = v2 ? Object.assign({}, c0, {
+    StartDate: v2.StartDate || c0.StartDate,
+    EndDate: v2.EndDate,
+    RentPrice: v2.RentPrice,
+    DepositAmount: v2.DepositAmount,
+    OptionalFees: v2.OptionalFees,
+    FeePrices: v2.FeePrices,
+    ExtraPersonFee: v2.ExtraPersonFee,
+    DepositRefundDays: v2.DepositRefundDays
+  }) : c0;
+  const [cfg, tenantRows, members, hands, photos] = await Promise.all([
+    getConfig(q3),
+    all(q3, "tenants"),
+    all(q3, "contract_members", '"contract_id" = $1 AND "leave_date" IS NULL', [c.ContractID]),
+    all(q3, "handover", `"contract_id" = $1 AND "type" = 'NHAN'`, [c.ContractID], '"handover_id"'),
+    all(q3, "files", `"entity_type" = 'CONTRACT' AND "entity_id" = $1 AND "doc_type" = 'NHANPHONG'`, [c.ContractID])
+  ]);
+  const st = cfg.settings;
+  const room = cfg.Rooms.find((r) => r.RoomID === c.RoomID) || {};
+  const block = cfg.Blocks.find((b3) => b3.BlockID === c.BlockID) || {};
+  const tenants = {};
+  tenantRows.forEach((t2) => {
+    tenants[t2.TenantID] = t2;
+  });
+  const t = tenants[c.MainTenantID] || {};
+  const now = v2 && toNum(v2.VersionNo) > 1 ? v2.SignDate || todayVN() : todayVN();
+  const cycle = room.PayCycle ? room : block;
+  const cycleText = labelOfList2(cfg, "PayCycle", cycle.PayCycle || "DAU_THANG") + (cycle.PayCycle === "TUY_CHINH" && cycle.PayDay ? " (ng\xE0y " + pad24(cycle.PayDay) + " h\u1EB1ng th\xE1ng)" : "");
+  const opt = jsonObj(c.OptionalFees);
+  let snap = null;
+  if (v2 && !o.latest && v2.FeesSnapshot) {
+    try {
+      snap = JSON.parse(v2.FeesSnapshot);
+    } catch (e) {
+      snap = null;
+    }
+  }
+  const allFees = snap || applyFeePrices(effectiveFees(cfg.Fees, room, todayVN()), c.FeePrices);
+  const fees = allFees.filter((f) => !bool6(f.Free));
+  const price = /* @__PURE__ */ __name((f) => {
+    if (f.CalcType === "ELEC_EVN")
+      return "Theo ho\xE1 \u0111\u01A1n \u0111i\u1EC7n th\u1EF1c t\u1EBF";
+    if (f.CalcType === "WATER_BILL")
+      return "Theo ho\xE1 \u0111\u01A1n n\u01B0\u1EDBc th\u1EF1c t\u1EBF";
+    return vnd4(f.UnitPrice) + (f.Unit ? "/" + f.Unit : "");
+  }, "price");
+  const bang = [["Kho\u1EA3n", "\u0110\u01A1n gi\xE1", "C\xE1ch t\xEDnh"], ["Ti\u1EC1n ph\xF2ng", vnd4(c.RentPrice) + "/th\xE1ng", cycleText]].concat(fees.map((f) => [f.FeeName, price(f), labelOfList2(cfg, "CalcType", f.CalcType)]));
+  const dots = /* @__PURE__ */ __name((x2) => x2 === "" || x2 == null ? "\u2026\u2026\u2026\u2026" : String(x2), "dots");
+  const ds2 = [["STT", "H\u1ECD t\xEAn", "Quan h\u1EC7", "Ng\xE0y sinh", "S\u1ED1 CCCD, ng\xE0y c\u1EA5p, n\u01A1i c\u1EA5p", "\u0110i\u1EC7n tho\u1EA1i"]].concat(members.map((m, i) => {
+    const p = tenants[m.TenantID] || {};
+    const id = p.IdNo ? p.IdNo + (p.IdIssueDate ? ", c\u1EA5p " + dmyVi(p.IdIssueDate) : "") + (p.IdIssuePlace ? ", " + p.IdIssuePlace : "") : "";
+    return [pad24(i + 1), p.FullName || "", m.TenantID === c.MainTenantID ? "Ng\u01B0\u1EDDi \u0111\u1EE9ng t\xEAn" : m.Relation || "", dots(dmyVi(p.DOB)), dots(id), dots(fmtPhone2(p.Phone))];
+  }), [[pad24(members.length + 1), "\u2026\u2026\u2026\u2026", "\u2026\u2026\u2026\u2026", "\u2026\u2026\u2026\u2026", "\u2026\u2026\u2026\u2026", "\u2026\u2026\u2026\u2026"]]);
+  const items = String(room.Amenities || "").split(/[,;\n]+/).map((x2) => x2.trim()).filter(Boolean);
+  const tb = [["STT", "Danh m\u1EE5c", "Khi nh\u1EADn ph\xF2ng (t\u1ED1t, ho\u1EA1t \u0111\u1ED9ng b\xECnh th\u01B0\u1EDDng)", "Ghi ch\xFA"]].concat(items.map((x2, i) => [pad24(i + 1), x2, "", ""]));
+  for (let k = items.length; k < Math.max(items.length + 4, 10); k++)
+    tb.push([pad24(k + 1), "", "", ""]);
+  const hand = hands[0] || {};
+  const own = ownerProfile(st, block.OwnerProfile);
+  const pick = /* @__PURE__ */ __name((k) => !blank2(c[k]) ? c[k] : !blank2(block[k]) ? block[k] : "", "pick");
+  const refundDays = pick("DepositRefundDays"), extraFee = pick("ExtraPersonFee");
+  const data = {
+    SO_HOP_DONG: c.ContractID,
+    NGAY_KY: dmyVi(now),
+    NGAY: now.slice(8, 10),
+    THANG: now.slice(5, 7),
+    NAM: now.slice(0, 4),
+    NGAY_COC: dmyVi(c.DepositDate),
+    TIEN_COC: vnd4(c.DepositAmount),
+    TIEN_COC_CHU: numToWordsVi(c.DepositAmount),
+    GIA_THUE: vnd4(c.RentPrice),
+    GIA_THUE_CHU: numToWordsVi(c.RentPrice),
+    NGAY_VAO_O: dmyVi(c.StartDate),
+    NGAY_HET_HAN: c.EndDate ? dmyVi(c.EndDate) : "Kh\xF4ng th\u1EDDi h\u1EA1n",
+    THOI_HAN: c.EndDate ? monthsBetween(c.StartDate, c.EndDate) : "Kh\xF4ng th\u1EDDi h\u1EA1n",
+    KY_THU_TIEN: cycleText,
+    SO_NGUOI_O: pad24(members.length || c.People || 1),
+    DANG_KY_THEM: Object.keys(opt).map((k) => k + " \xD7 " + pad24(opt[k])).join(", ") || "Kh\xF4ng",
+    CHU_TRO_TEN: own.NAME,
+    CHU_TRO_NGAY_SINH: dmyVi(own.DOB),
+    CHU_TRO_CCCD: own.IDNO,
+    CHU_TRO_NGAY_CAP: dmyVi(own.ID_DATE),
+    CHU_TRO_NOI_CAP: own.ID_PLACE,
+    CHU_TRO_DIA_CHI: own.ADDRESS,
+    CHU_TRO_SDT: fmtPhone2(own.PHONE || block.Contact1Phone),
+    SO_NGAY_HOAN_COC: refundDays === "" ? "" : ("0" + refundDays).slice(-Math.max(2, String(refundDays).length)),
+    TIEN_THEM_NGUOI: extraFee === "" ? "" : vnd4(extraFee),
+    NGAN_HANG: block.BankName,
+    SO_TAI_KHOAN: block.BankAccountNo,
+    CHU_TAI_KHOAN: block.BankAccountName,
+    KHACH_TEN: t.FullName,
+    KHACH_NGAY_SINH: dmyVi(t.DOB),
+    KHACH_GIOI_TINH: t.Gender ? labelOfList2(cfg, "Gender", t.Gender) : "",
+    KHACH_CCCD: t.IdNo,
+    KHACH_NGAY_CAP: dmyVi(t.IdIssueDate),
+    KHACH_NOI_CAP: t.IdIssuePlace,
+    KHACH_THUONG_TRU: t.PermanentAddress,
+    KHACH_SDT: fmtPhone2(t.Phone),
+    KHACH_NGHE_NGHIEP: t.Job,
+    KHACH_BIEN_SO: t.VehiclePlate,
+    DAY_TRO: block.BlockName,
+    DIA_CHI_NHA: block.Address,
+    PHONG: room.RoomNo,
+    TANG: pad24(room.Floor),
+    DIEN_TICH: room.AreaM2 ? room.AreaM2 + " m\xB2" : "",
+    SO_NGUOI_TOI_DA: pad24(room.MaxPeople),
+    TIEN_ICH: room.Amenities,
+    WIFI: room.WifiSSID ? room.WifiSSID + (room.WifiPassword ? " / " + room.WifiPassword : "") : "",
+    NGAY_NHAN_PHONG: dmyVi(hand.Date),
+    CHI_SO_DIEN_NHAN: hand.ElecIndex,
+    CHI_SO_NUOC_NHAN: hand.WaterIndex
+  };
+  allFees.forEach((f) => {
+    data[feeFieldKey(f.FeeName)] = bool6(f.Free) ? "Mi\u1EC5n ph\xED" : price(f);
+  });
+  data.LAN_KY = pad24(v2 ? toNum(v2.VersionNo) : 1);
+  data.LOAI_VAN_BAN = VERSION_TYPES[v2 ? v2.Type : "GOC"] || "";
+  data.NGAY_HIEU_LUC = dmyVi(v2 ? v2.EffectiveFrom : c.StartDate);
+  data.NGAY_VAO_O_DAU = dmyVi(c0.StartDate);
+  data.NGAY_HET_HAN_CU = prev ? prev.EndDate ? dmyVi(prev.EndDate) : "Kh\xF4ng th\u1EDDi h\u1EA1n" : "";
+  data.GIA_THUE_CU = prev ? vnd4(prev.RentPrice) : "";
+  data.TIEN_COC_CU = prev ? vnd4(prev.DepositAmount) : "";
+  data.NOI_DUNG_THAY_DOI = prev ? versionChanges(prev, v2).join("; ") : "";
+  Object.keys(data).forEach((k) => {
+    data[k] = blank2(data[k]) ? BLANK : String(data[k]);
+  });
+  const tables = { BANG_GIA: bang, DS_NGUOI_O: ds2, DS_TRANG_THIET_BI: tb };
+  const inline = {};
+  Object.keys(tables).forEach((k) => {
+    inline[k] = tables[k].slice(1).map((x2) => x2.filter((s) => s !== "" && s != null).join(" \u2013 ")).join("; ");
+  });
+  const nPhotos = photos.filter((f) => !String(f.DocType).startsWith("DEL:") && isPhoto(f)).length;
+  inline.ANH_NHAN_PHONG = nPhotos ? "(" + nPhotos + " \u1EA3nh nh\u1EADn ph\xF2ng: xem file PDF \u1EA3nh g\u1EEDi k\xE8m)" : "(Ch\u01B0a c\xF3 \u1EA3nh nh\u1EADn ph\xF2ng)";
+  return { data, tables, inline };
+}
+__name(contractMergeData, "contractMergeData");
+async function templateBytes(env, t) {
+  const key = r2KeyOf(t);
+  if (!key) {
+    throw new AppError('M\u1EABu "' + t.Name + '" c\xF2n l\xE0 Google Docs c\u1EE7a app c\u0169. V\xE0o C\u1EA5u h\xECnh \u2192 H\u1EE3p \u0111\u1ED3ng, b\u1EA5m "Thay file Word" \u1EDF m\u1EABu n\xE0y v\xE0 ch\u1ECDn file Word c\u1EE7a m\u1EABu (tr\xEAn Google Docs: T\u1EC7p \u2192 T\u1EA3i xu\u1ED1ng \u2192 Microsoft Word .docx).');
+  }
+  const o = await env.FILES.get(key);
+  if (!o)
+    throw new AppError('Kh\xF4ng m\u1EDF \u0111\u01B0\u1EE3c file m\u1EABu "' + t.Name + '". T\u1EA3i l\u1EA1i file Word c\u1EE7a m\u1EABu \u1EDF C\u1EA5u h\xECnh \u2192 H\u1EE3p \u0111\u1ED3ng.');
+  return new Uint8Array(await o.arrayBuffer());
+}
+__name(templateBytes, "templateBytes");
+async function exportContract(q3, env, user, p) {
+  const c = await findBy(q3, "contracts", "ContractID", p.ContractID);
+  if (!c)
+    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y h\u1EE3p \u0111\u1ED3ng " + p.ContractID + ".");
+  requirePerm(user, "TENANT_VIEW", c.BlockID);
+  requirePerm(user, "ID_DOC_VIEW");
+  const format = p.format === "docx" ? "docx" : "pdf";
+  const [cfg, templates] = await Promise.all([getConfig(q3), all(q3, "templates", "", [], '"template_key"')]);
+  const room = cfg.Rooms.find((r) => r.RoomID === c.RoomID) || {};
+  const tpl = p.TemplateKey ? templates.find((x2) => x2.TemplateKey === p.TemplateKey) : templateFor(cfg, templates, room);
+  if (!tpl)
+    throw new AppError(p.TemplateKey ? "Kh\xF4ng t\xECm th\u1EA5y m\u1EABu " + p.TemplateKey + "." : "Ch\u01B0a c\xF3 h\u1EE3p \u0111\u1ED3ng m\u1EABu. V\xE0o C\u1EA5u h\xECnh \u2192 H\u1EE3p \u0111\u1ED3ng \u0111\u1EC3 th\xEAm m\u1EABu.");
+  const ver = await versionFor(q3, c, p.VersionNo);
+  const merged = await contractMergeData(q3, c, ver.v ? ver : null);
+  const out = mergeDocx(await templateBytes(env, tpl), merged);
+  const tenant = await findBy(q3, "tenants", "TenantID", c.MainTenantID) || {};
+  const name = "HOPDONG_" + c.RoomID + "_" + c.ContractID + (ver.v ? "_L" + toNum(ver.v.VersionNo) : "") + "_" + safeName2(tenant.FullName);
+  await audit(q3, user, "EXPORT", "Contract", c.ContractID, { format, template: tpl.TemplateKey, version: ver.v ? ver.v.VersionNo : 1 });
+  return {
+    name: name + ".docx",
+    pdfName: name + ".pdf",
+    mimeType: DOCX_MIME,
+    base64: b642(out.bytes),
+    template: tpl.Name,
+    unknown: out.unknown,
+    toPdf: format === "pdf"
+  };
+}
+__name(exportContract, "exportContract");
+async function handoverPhotosPdf(q3, env, user, p) {
+  const c = await findBy(q3, "contracts", "ContractID", p.ContractID);
+  if (!c)
+    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y h\u1EE3p \u0111\u1ED3ng " + p.ContractID + ".");
+  requirePerm(user, "TENANT_VIEW", c.BlockID);
+  const files = (await all(q3, "files", `"entity_type" = 'CONTRACT' AND "entity_id" = $1 AND "doc_type" = 'NHANPHONG'`, [c.ContractID], '"file_id"')).filter(isPhoto);
+  if (!files.length)
+    throw new AppError("H\u1EE3p \u0111\u1ED3ng ch\u01B0a c\xF3 \u1EA3nh nh\u1EADn ph\xF2ng. Th\xEAm \u1EA3nh \u1EDF m\u1EE5c Gi\u1EA5y t\u1EDD (lo\u1EA1i \u1EA2nh nh\u1EADn ph\xF2ng).");
+  const [cfg, tenant, hands] = await Promise.all([
+    getConfig(q3),
+    findBy(q3, "tenants", "TenantID", c.MainTenantID),
+    all(q3, "handover", `"contract_id" = $1 AND "type" = 'NHAN'`, [c.ContractID], '"handover_id"')
+  ]);
+  const block = cfg.Blocks.find((b3) => b3.BlockID === c.BlockID) || {};
+  const room = cfg.Rooms.find((r) => r.RoomID === c.RoomID) || {};
+  const hand = hands[0] || {};
+  const imgs = [];
+  for (const f of files) {
+    const o = await env.FILES.get(f.R2Key);
+    if (!o)
+      continue;
+    const buf = new Uint8Array(await o.arrayBuffer());
+    imgs.push("data:" + (f.MimeType || "image/webp") + ";base64," + b642(buf));
+  }
+  if (!imgs.length)
+    throw new AppError("Kh\xF4ng \u0111\u1ECDc \u0111\u01B0\u1EE3c \u1EA3nh nh\u1EADn ph\xF2ng trong kho l\u01B0u tr\u1EEF.");
+  const info = [
+    ["D\xE3y", block.BlockName],
+    ["Ph\xF2ng", room.RoomNo],
+    ["Ng\u01B0\u1EDDi thu\xEA", (tenant || {}).FullName],
+    ["H\u1EE3p \u0111\u1ED3ng", c.ContractID],
+    ["Ng\xE0y nh\u1EADn ph\xF2ng", dmyVi(hand.Date || c.StartDate)],
+    ["Ch\u1EC9 s\u1ED1 \u0111i\u1EC7n", blank2(hand.ElecIndex) ? "" : hand.ElecIndex + " kWh"],
+    ["Ch\u1EC9 s\u1ED1 n\u01B0\u1EDBc", blank2(hand.WaterIndex) ? "" : hand.WaterIndex + " m\xB3"]
+  ].filter((x2) => !blank2(x2[1])).map((x2) => "<b>" + x2[0] + ":</b> " + esc(x2[1])).join(" &nbsp;\xB7&nbsp; ");
+  const pages = [];
+  for (let i = 0; i < imgs.length; i += 4) {
+    pages.push("<section data-page>" + (i === 0 ? '<h1>\u1EA2NH HI\u1EC6N TR\u1EA0NG PH\xD2NG KHI NH\u1EACN</h1><div class="info">' + info + "</div>" : "") + imgs.slice(i, i + 4).map((src, k) => '<div class="ph"><img src="' + src + '"><div>\u1EA2nh ' + (i + k + 1) + "</div></div>").join("") + "</section>");
+  }
+  const html = '<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;font-family:"Times New Roman",serif;font-size:15px;color:#000;background:#fff}section{padding:4px 0}h1{font-size:21px;text-align:center;margin:0 0 6px}.info{text-align:center;margin-bottom:12px}.ph{display:inline-block;width:48%;margin:0 1% 12px;text-align:center;vertical-align:top}.ph img{width:100%;height:430px;object-fit:contain;border:1px solid #ccc;background:#fafafa}</style></head><body>' + pages.join("") + "</body></html>";
+  await audit(q3, user, "EXPORT", "Contract", c.ContractID, { photos: imgs.length });
+  return { html, name: "ANH_NHAN_PHONG_" + c.RoomID + "_" + c.ContractID + "_" + safeName2((tenant || {}).FullName) + ".pdf", count: imgs.length };
+}
+__name(handoverPhotosPdf, "handoverPhotosPdf");
+async function saveTemplate(q3, env, user, p) {
+  const name = String(p.Name || "").trim();
+  if (!name)
+    throw new AppError('\u0110\u1EB7t t\xEAn cho m\u1EABu, v\xED d\u1EE5 "H\u1EE3p \u0111\u1ED3ng Phan \u0110\xECnh Ph\xF9ng".');
+  if (p.link)
+    throw new AppError("App m\u1EDBi kh\xF4ng d\xF9ng Google Docs. Tr\xEAn Google Docs b\u1EA5m T\u1EC7p \u2192 T\u1EA3i xu\u1ED1ng \u2192 Microsoft Word (.docx), r\u1ED3i t\u1EA3i file \u0111\xF3 l\xEAn.");
+  const existing = p.TemplateKey ? await findBy(q3, "templates", "TemplateKey", p.TemplateKey) : null;
+  if (p.TemplateKey && !existing)
+    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y m\u1EABu " + p.TemplateKey + ".");
+  let bytes = null;
+  if (p.std)
+    bytes = fromB64(STD_TEMPLATE_B64);
+  else if (p.base64) {
+    try {
+      bytes = fromB64(p.base64);
+    } catch (e) {
+      throw new AppError("File t\u1EA3i l\xEAn b\u1ECB l\u1ED7i, th\u1EED l\u1EA1i.");
+    }
+  }
+  if (!bytes && !existing)
+    throw new AppError("Ch\u1ECDn file m\u1EABu (.docx) ho\u1EB7c t\u1EA1o m\u1EABu chu\u1EA9n.");
+  let fields = null;
+  if (bytes) {
+    if (bytes.length > MAX_TEMPLATE_BYTES)
+      throw new AppError("File Word t\u1ED1i \u0111a 8MB.");
+    try {
+      openDocx(bytes);
+      fields = fieldsInDocx(bytes);
+    } catch (e) {
+      throw new AppError(e.message);
+    }
+  }
+  const key = existing ? existing.TemplateKey : await nextId(q3, "HDM");
+  let docId = existing ? existing.DocId : "";
+  if (bytes) {
+    const stamp2 = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 19).replace(/[-:]/g, "").replace("T", "-");
+    const r2Key = "system/templates/" + key + "-" + stamp2 + ".docx";
+    await env.FILES.put(r2Key, bytes, { httpMetadata: { contentType: DOCX_MIME } });
+    const old = existing && r2KeyOf(existing);
+    if (old) {
+      try {
+        await env.FILES.delete(old);
+      } catch (e) {
+      }
+    }
+    docId = "r2:" + r2Key;
+  }
+  const rec = { TemplateKey: key, DocId: docId, Name: name, Note: p.Note != null ? p.Note : existing ? existing.Note : "" };
+  await upsert(q3, "templates", rec, user);
+  await audit(q3, user, existing ? "UPDATE" : "CREATE", "Template", key, { Name: name, fields: fields ? fields.length : void 0 });
+  const res = await templatesData(q3, env);
+  if (fields)
+    res.saved = { TemplateKey: key, fields };
+  return res;
+}
+__name(saveTemplate, "saveTemplate");
+async function deleteTemplate(q3, env, user, p) {
+  const t = await findBy(q3, "templates", "TemplateKey", p.TemplateKey);
+  if (!t)
+    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y m\u1EABu " + p.TemplateKey + ".");
+  const cfg = await getConfig(q3);
+  const used = cfg.Blocks.filter((b3) => b3.ContractTemplate === p.TemplateKey).map((b3) => b3.BlockName).concat(cfg.Rooms.filter((r) => r.ContractTemplate === p.TemplateKey).map((r) => "ph\xF2ng " + r.RoomNo));
+  if (used.length)
+    throw new AppError("M\u1EABu \u0111ang \u0111\u01B0\u1EE3c g\xE1n cho: " + used.join(", ") + ". \u0110\u1ED5i m\u1EABu \u1EDF \u0111\xF3 tr\u01B0\u1EDBc.");
+  await q3('DELETE FROM "templates" WHERE "template_key" = $1', [p.TemplateKey]);
+  const key = r2KeyOf(t);
+  if (key) {
+    try {
+      await env.FILES.delete(key);
+    } catch (e) {
+    }
+  }
+  await audit(q3, user, "DELETE", "Template", p.TemplateKey, {});
+  return templatesData(q3, env);
+}
+__name(deleteTemplate, "deleteTemplate");
 
 // shared/sql.js
 var PG = { text: "text", int: "integer", num: "numeric", date: "date", ts: "timestamptz", bool: "boolean", json: "text" };
@@ -10322,14 +11964,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px
 // worker/src/importer.js
 var MAX_ROWS = 500;
 var q2 = /* @__PURE__ */ __name((s) => '"' + s + '"', "q");
-function sameSecret(a2, b2) {
+function sameSecret(a2, b3) {
   a2 = String(a2 || "");
-  b2 = String(b2 || "");
-  if (!a2 || !b2 || a2.length !== b2.length)
+  b3 = String(b3 || "");
+  if (!a2 || !b3 || a2.length !== b3.length)
     return false;
   let r = 0;
   for (let i = 0; i < a2.length; i++)
-    r |= a2.charCodeAt(i) ^ b2.charCodeAt(i);
+    r |= a2.charCodeAt(i) ^ b3.charCodeAt(i);
   return r === 0;
 }
 __name(sameSecret, "sameSecret");
@@ -10406,16 +12048,16 @@ __name(handleImport, "handleImport");
 
 // worker/src/index.js
 async function boot(q3, env, user, withAlerts) {
-  const b2 = await bootstrap(q3, env, user);
+  const b3 = await bootstrap(q3, env, user);
   if (withAlerts) {
     try {
-      b2.alerts = await alerts(q3, user, {});
+      b3.alerts = await alerts(q3, user, {});
     } catch (e) {
       console.warn("alerts", e);
-      b2.alerts = null;
+      b3.alerts = null;
     }
   }
-  return b2;
+  return b3;
 }
 __name(boot, "boot");
 var ROUTES = {
@@ -10449,7 +12091,7 @@ var ROUTES = {
   "files.delete": { fn: (c, p) => remove(c.q, c.user, p) },
   // B2.2 khách thuê, hợp đồng, người ở cùng, tạm trú, gia hạn, đăng ký qua link
   "p2.data": { fn: (c) => phase2Data(c.q, c.user) },
-  "templates.data": { fn: (c) => templatesData(c.q) },
+  "templates.data": { fn: (c) => templatesData(c.q, c.env) },
   "tenants.save": { perm: "TENANT_EDIT", fn: (c, p) => saveTenant(c.q, c.user, p) },
   "contracts.create": { perm: "TENANT_EDIT", fn: (c, p) => createContract(c.q, c.user, p) },
   "contracts.update": { perm: "TENANT_EDIT", fn: (c, p) => updateContract(c.q, c.user, p) },
@@ -10486,8 +12128,12 @@ var ROUTES = {
   "reports.year": { perm: "REPORT_VIEW", fn: (c, p) => reportYear(c.q, c.user, p) },
   "reports.pdf": { perm: "REPORT_VIEW", fn: (c, p) => reportPdf(c.q, c.user, p) },
   "invoices.pdf": { perm: "INVOICE_EDIT", fn: (c, p) => invoicePdf(c.q, c.env, c.user, p, c.origin) },
-  "invoice.demoPdf": { perm: "INVOICE_EDIT", fn: (c, p) => demoInvoicePdf(c.q, c.env, c.user, p) }
-  // Còn lại: in hợp đồng (contracts.export, contracts.photosPdf), mẫu hợp đồng (templates.save/delete).
+  "invoice.demoPdf": { perm: "INVOICE_EDIT", fn: (c, p) => demoInvoicePdf(c.q, c.env, c.user, p) },
+  // B2.6 in hợp đồng từ mẫu Word (.docx), mẫu hợp đồng
+  "templates.save": { perm: "CONFIG_EDIT", fn: (c, p) => saveTemplate(c.q, c.env, c.user, p) },
+  "templates.delete": { perm: "CONFIG_EDIT", fn: (c, p) => deleteTemplate(c.q, c.env, c.user, p) },
+  "contracts.export": { perm: "TENANT_VIEW", fn: (c, p) => exportContract(c.q, c.env, c.user, p) },
+  "contracts.photosPdf": { perm: "TENANT_VIEW", fn: (c, p) => handoverPhotosPdf(c.q, c.env, c.user, p) }
 };
 function corsHeaders(env, req) {
   const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);

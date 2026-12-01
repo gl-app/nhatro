@@ -141,6 +141,65 @@ js = patch(js, "  function b64ToBlob(b64, type) {", `  var PDF_LIBS = ['https://
     }).then(function (b64) { r.base64 = b64; r.mimeType = 'application/pdf'; delete r.html; return r; });
   }
   function b64ToBlob(b64, type) {`, 'tạo PDF trên trình duyệt');
+
+// In hợp đồng: Worker trả file Word; chọn PDF thì trình duyệt tự đổi file Word thành PDF.
+js = patch(js, "  function b64ToBlob(b64, type) {", `  /** Hợp đồng: Worker trả file Word đã điền; bản PDF dựng trên máy (docx-preview vẽ trang Word → html2canvas → jsPDF). */
+  var DOCX_LIBS = ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdn.jsdelivr.net/npm/docx-preview@0.3.5/dist/docx-preview.min.js'];
+  function docxToPdfBlob(b64) {
+    var box;
+    return Promise.all(PDF_LIBS.map(loadScript)).then(function () { return loadScript(DOCX_LIBS[0]); }).then(function () { return loadScript(DOCX_LIBS[1]); }).then(function () {
+      box = document.createElement('div');
+      box.setAttribute('aria-hidden', 'true');
+      box.style.cssText = 'position:absolute;left:0;top:0;z-index:-1;background:#fff;pointer-events:none';
+      document.body.appendChild(box);
+      return window.docx.renderAsync(b64ToBlob(b64, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'), box, null, {
+        inWrapper: false, ignoreHeight: true, breakPages: true, ignoreLastRenderedPageBreak: true, renderHeaders: false, renderFooters: false,
+        renderFootnotes: false, renderEndnotes: false, useBase64URL: true, experimental: true });
+    }).then(function () { return document.fonts && document.fonts.ready; }).then(function () {
+      var secs = Array.prototype.slice.call(box.querySelectorAll('section.docx'));
+      if (!secs.length) throw new Error('Không đọc được file Word để tạo PDF. Hãy tải bản Word.');
+      var MM = 25.4 / 96, pdf = null, chain = Promise.resolve();
+      secs.forEach(function (sec) {
+        chain = chain.then(function () {
+          var cs = getComputedStyle(sec), padT = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+          var W = sec.offsetWidth * MM, land = W > 250, H = land ? 210 : 297;
+          sec.style.paddingTop = '0px'; sec.style.paddingBottom = '0px'; sec.style.minHeight = '0'; sec.style.marginBottom = '0';
+          var top = sec.getBoundingClientRect().top, total = sec.offsetHeight, pageH = H / MM - padT - padB, cuts = [];
+          // chỉ cắt trang ở cuối 1 dòng chữ / 1 hàng bảng, không cắt ngang chữ
+          Array.prototype.forEach.call(sec.querySelectorAll('p, tr, li, img, table'), function (el) {
+            if (el.tagName === 'P' && el.closest('td')) return;
+            cuts.push(el.getBoundingClientRect().bottom - top);
+          });
+          var starts = [0], s = 0;
+          while (total - s > pageH + 1) {
+            var best = 0;
+            cuts.forEach(function (y) { if (y > s + 40 && y <= s + pageH && y > best) best = y; });
+            s = best || (s + pageH);
+            starts.push(s);
+          }
+          return window.html2canvas(sec, { scale: 2, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: -window.scrollY }).then(function (cv) {
+            var k = cv.height / total;
+            starts.forEach(function (y0, i) {
+              var y1 = i + 1 < starts.length ? starts[i + 1] : total, h = Math.max(1, Math.round((y1 - y0) * k)), c = document.createElement('canvas');
+              c.width = cv.width; c.height = h;
+              c.getContext('2d').drawImage(cv, 0, Math.round(y0 * k), cv.width, h, 0, 0, cv.width, h);
+              if (!pdf) pdf = new window.jspdf.jsPDF({ orientation: land ? 'l' : 'p', unit: 'mm', format: 'a4' });
+              else pdf.addPage('a4', land ? 'l' : 'p');
+              pdf.addImage(c.toDataURL('image/jpeg', 0.88), 'JPEG', 0, padT * MM, W, (y1 - y0) * MM);
+            });
+          });
+        });
+      });
+      return chain.then(function () { return pdf.output('blob'); });
+    }).then(function (b) { if (box) box.remove(); return b; }, function (e) { if (box) box.remove(); throw e; });
+  }
+  function cloudDocx(r) {
+    if (!r || !r.toPdf) return r;
+    return docxToPdfBlob(r.base64).then(function (blob) {
+      return new Promise(function (ok) { var fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1]); }; fr.readAsDataURL(blob); });
+    }).then(function (b64) { r.base64 = b64; r.mimeType = 'application/pdf'; r.name = r.pdfName; return r; });
+  }
+  function b64ToBlob(b64, type) {`, 'PDF hợp đồng từ file Word');
 js = patch(js, "call('invoices.pdf', { InvoiceID: v.InvoiceID }).then(function (r) {", "call('invoices.pdf', { InvoiceID: v.InvoiceID }).then(cloudPdf).then(function (r) {", 'PDF hoá đơn');
 js = patch(js, "call('reports.pdf', { year: RPT.year, blockId: RPT.block }).then(function (r) {", "call('reports.pdf', { year: RPT.year, blockId: RPT.block }).then(cloudPdf).then(function (r) {", 'PDF báo cáo');
 js = patch(js, "call('invoice.demoPdf', readForm(form)).then(function (r) {", "call('invoice.demoPdf', readForm(form)).then(cloudPdf).then(function (r) {", 'PDF hoá đơn làm thử');
@@ -148,6 +207,47 @@ js = patch(js, `<i class="bi bi-box-arrow-up-right"></i> Mở trên Drive</a>`, 
 js = patch(js, `'<a class="btn btn-outline-primary btn-sm" href="' + esc(r.url) + '" target="_blank" rel="noopener"><i class="bi bi-google"></i> Mở trên Drive</a></div>'`,
   `(r.url ? '<a class="btn btn-outline-primary btn-sm" href="' + esc(r.url) + '" target="_blank" rel="noopener"><i class="bi bi-google"></i> Mở trên Drive</a>' : '') + '</div>'`, 'ẩn nút Drive khi làm thử');
 js = patch(js, "Link PDF ai có link đều xem được.", "' + (CLOUD ? 'Link hoá đơn ai có link đều xem được, luôn cập nhật số đã thu.' : 'Link PDF ai có link đều xem được.') + '", 'ghi chú link hoá đơn');
+
+// In hợp đồng / mẫu hợp đồng: mẫu là file Word trong app (R2), không còn Google Docs.
+js = patch(js, "TemplateKey: $('#pc-tpl', root).value }).then(function (r) {", "TemplateKey: $('#pc-tpl', root).value }).then(cloudDocx).then(function (r) {", 'PDF hợp đồng');
+js = patch(js, `'<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="' + esc(r.docUrl) + '"><i class="bi bi-pencil-square"></i> Sửa bản này trên Google Docs</a></div>' +`,
+  `(r.docUrl ? '<a class="btn btn-outline-secondary btn-sm" target="_blank" rel="noopener" href="' + esc(r.docUrl) + '"><i class="bi bi-pencil-square"></i> Sửa bản này trên Google Docs</a>' : '') + '</div>' +`, 'ẩn link Google Docs');
+js = patch(js, `'<div class="small text-muted mt-2">File đã lưu vào Drive (03_HopDong). Sau khi khách ký, chụp hợp đồng đã ký ở tab Giấy tờ.</div>'`,
+  `'<div class="small text-muted mt-2">' + (CLOUD ? (fmt === 'pdf' ? 'PDF được tạo ngay trên máy từ file Word. Nếu thấy chữ hơi lệch so với Word, bấm Xuất Word rồi in từ Word. ' : 'Mở file bằng Word (hoặc Google Docs) để sửa thêm trước khi in. ') : 'File đã lưu vào Drive (03_HopDong). ') + 'Sau khi khách ký, chụp hợp đồng đã ký ở tab Giấy tờ.</div>'`, 'ghi chú in hợp đồng');
+js = patch(js, "call('contracts.photosPdf', { ContractID: c.ContractID }).then(function (r) {", "call('contracts.photosPdf', { ContractID: c.ContractID }).then(cloudPdf).then(function (r) {", 'PDF ảnh nhận phòng');
+
+js = patch(js, `'<a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener" href="' + esc(t.url) + '"><i class="bi bi-pencil-square"></i> Sửa trên Google Docs</a> ' +`,
+  `(CLOUD ? (t.legacy ? '<span class="badge text-bg-warning me-1" title="Mẫu Google Docs của app cũ: bấm Thay file Word">Cần tải lại file Word</span> ' :
+      '<a class="btn btn-outline-primary btn-sm" href="' + esc(t.url) + '" download><i class="bi bi-file-earmark-word"></i> Tải file Word</a> ') +
+      '<label class="btn btn-outline-primary btn-sm mb-0"><i class="bi bi-arrow-repeat"></i> Thay file Word<input type="file" class="d-none" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-trep="' + esc(t.TemplateKey) + '" data-tname="' + esc(t.Name) + '"></label> ' :
+    '<a class="btn btn-outline-primary btn-sm" target="_blank" rel="noopener" href="' + esc(t.url) + '"><i class="bi bi-pencil-square"></i> Sửa trên Google Docs</a> ') +`, 'nút mẫu Word');
+js = patch(js, `Bấm "Tạo mẫu chuẩn" để có ngay 1 mẫu đầy đủ trường, rồi sửa lời văn trên Google Docs.`,
+  `Bấm "Tạo mẫu chuẩn" để có ngay 1 mẫu đầy đủ trường, rồi ' + (CLOUD ? 'tải file Word về sửa lời văn.' : 'sửa lời văn trên Google Docs.') + '`, 'chưa có mẫu');
+js = patch(js, `'<button class="btn btn-outline-primary btn-sm" id="tpl-link"><i class="bi bi-link-45deg"></i> Dán link Google Docs</button></div>' +`,
+  `(CLOUD ? '' : '<button class="btn btn-outline-primary btn-sm" id="tpl-link"><i class="bi bi-link-45deg"></i> Dán link Google Docs</button>') + '</div>' +`, 'bỏ dán link Google Docs');
+js = patch(js, `'<div class="small text-muted mt-2">File Word được đổi sang Google Docs để app điền được. Mẫu lưu trong thư mục 00_HeThong/Templates.</div></div></div>' +`,
+  `'<div class="small text-muted mt-2">' + (CLOUD ? 'Mẫu là file Word (.docx) lưu trong app. Muốn sửa lời văn: bấm "Tải file Word", sửa trong Word, lưu lại, rồi bấm "Thay file Word" và chọn file vừa sửa (dãy, phòng đang dùng mẫu giữ nguyên).' :
+    'File Word được đổi sang Google Docs để app điền được. Mẫu lưu trong thư mục 00_HeThong/Templates.') + '</div></div></div>' +`, 'ghi chú mẫu');
+js = patch(js, `Mở mẫu trên Google Docs (hoặc Word trước khi tải lên), gõ đúng mã`, `' + (CLOUD ? 'Mở file Word của mẫu' : 'Mở mẫu trên Google Docs (hoặc Word trước khi tải lên)') + ', gõ đúng mã`, 'hướng dẫn trường trộn');
+js = patch(js, "toast('Đang tạo mẫu trên Google Docs…');", "toast(CLOUD ? 'Đang tạo mẫu…' : 'Đang tạo mẫu trên Google Docs…');", 'toast tạo mẫu');
+js = patch(js, `'Đã tạo mẫu. Bấm "Sửa trên Google Docs" để chỉnh lời văn.'`, `CLOUD ? 'Đã tạo mẫu. Bấm "Tải file Word" để chỉnh lời văn.' : 'Đã tạo mẫu. Bấm "Sửa trên Google Docs" để chỉnh lời văn.'`, 'đã tạo mẫu');
+js = patch(js, "$('#tpl-link', el).onclick = function () {", "if ($('#tpl-link', el)) $('#tpl-link', el).onclick = function () {", 'nút link có thể không có');
+js = patch(js, "toast('Đang tải lên và đổi sang Google Docs…');", "toast(CLOUD ? 'Đang tải file Word lên…' : 'Đang tải lên và đổi sang Google Docs…');", 'toast tải mẫu');
+js = patch(js, "if (!confirm('Bỏ mẫu này khỏi app? File Google Docs vẫn còn trong Drive.')) return;", "if (!confirm(CLOUD ? 'Xoá mẫu này khỏi app?' : 'Bỏ mẫu này khỏi app? File Google Docs vẫn còn trong Drive.')) return;", 'xác nhận xoá mẫu');
+js = patch(js, "    $$('[data-tdel]', el).forEach(function (b) {", `    $$('[data-trep]', el).forEach(function (inp) {
+      inp.onchange = function () {
+        var f = this.files[0]; this.value = ''; if (!f) return;
+        if (f.size > 8 * 1024 * 1024) return toast('File Word tối đa 8MB.', 'err');
+        if (!/[.]docx$/i.test(f.name)) return toast('Chọn file Word dạng .docx.', 'err');
+        var rd = new FileReader();
+        rd.onload = function () {
+          toast('Đang tải file Word lên…');
+          after(call('templates.save', { TemplateKey: inp.getAttribute('data-trep'), Name: inp.getAttribute('data-tname'), base64: rd.result }), 'Đã thay file Word của mẫu.');
+        };
+        rd.readAsDataURL(f);
+      };
+    });
+    $$('[data-tdel]', el).forEach(function (b) {`, 'thay file Word của mẫu');
 
 let index = read('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, n) => (n === 'JavaScript' ? js : read(n + '.html')));
 const APP_NAME = 'Quản lý phòng trọ';

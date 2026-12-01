@@ -17,6 +17,7 @@ import * as bill from './billing.js';
 import * as rep from './reports.js';
 import { alerts } from './alerts.js';
 import * as print from './print.js';
+import * as ct from './contracts.js';
 
 /** Mở app kèm cảnh báo Tổng quan (1 lượt gọi như app cũ); cảnh báo lỗi thì bỏ qua. */
 async function boot(q, env, user, withAlerts) {
@@ -58,7 +59,7 @@ const ROUTES = {
 
   // B2.2 khách thuê, hợp đồng, người ở cùng, tạm trú, gia hạn, đăng ký qua link
   'p2.data':            { fn: (c) => tn.phase2Data(c.q, c.user) },
-  'templates.data':     { fn: (c) => templatesData(c.q) },
+  'templates.data':     { fn: (c) => templatesData(c.q, c.env) },
   'tenants.save':       { perm: 'TENANT_EDIT', fn: (c, p) => tn.saveTenant(c.q, c.user, p) },
   'contracts.create':   { perm: 'TENANT_EDIT', fn: (c, p) => tn.createContract(c.q, c.user, p) },
   'contracts.update':   { perm: 'TENANT_EDIT', fn: (c, p) => tn.updateContract(c.q, c.user, p) },
@@ -94,8 +95,13 @@ const ROUTES = {
   'reports.year':         { perm: 'REPORT_VIEW',    fn: (c, p) => rep.reportYear(c.q, c.user, p) },
   'reports.pdf':          { perm: 'REPORT_VIEW',    fn: (c, p) => print.reportPdf(c.q, c.user, p) },
   'invoices.pdf':         { perm: 'INVOICE_EDIT',   fn: (c, p) => print.invoicePdf(c.q, c.env, c.user, p, c.origin) },
-  'invoice.demoPdf':      { perm: 'INVOICE_EDIT',   fn: (c, p) => print.demoInvoicePdf(c.q, c.env, c.user, p) }
-  // Còn lại: in hợp đồng (contracts.export, contracts.photosPdf), mẫu hợp đồng (templates.save/delete).
+  'invoice.demoPdf':      { perm: 'INVOICE_EDIT',   fn: (c, p) => print.demoInvoicePdf(c.q, c.env, c.user, p) },
+
+  // B2.6 in hợp đồng từ mẫu Word (.docx), mẫu hợp đồng
+  'templates.save':       { perm: 'CONFIG_EDIT', fn: (c, p) => ct.saveTemplate(c.q, c.env, c.user, p) },
+  'templates.delete':     { perm: 'CONFIG_EDIT', fn: (c, p) => ct.deleteTemplate(c.q, c.env, c.user, p) },
+  'contracts.export':     { perm: 'TENANT_VIEW', fn: (c, p) => ct.exportContract(c.q, c.env, c.user, p) },
+  'contracts.photosPdf':  { perm: 'TENANT_VIEW', fn: (c, p) => ct.handoverPhotosPdf(c.q, c.env, c.user, p) }
 };
 
 function corsHeaders(env, req) {

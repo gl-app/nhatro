@@ -1,8 +1,9 @@
 /**
  * templates.js — Danh sách trường trộn hợp đồng mẫu (CONTRACT_FIELDS của ContractService.gs) và templates.data.
- * Xuất hợp đồng (contracts.export) làm ở nhóm 4.
+ * Mẫu là file Word (.docx) trên R2: DocId = 'r2:<khoá>'. DocId khác (mã Google Docs của app cũ) = mẫu cần tải lại file Word.
  */
 import { all } from './db.js';
+import { presignGet } from './r2.js';
 
 /** [mã, mô tả, nhóm] — chép nguyên từ app cũ. */
 export const CONTRACT_FIELDS = [
@@ -85,12 +86,23 @@ function feeFields(fees) {
   return out;
 }
 
-/** Mẫu hợp đồng + danh sách trường trộn (giống templatesData_). Mẫu hiện vẫn là Google Docs. */
-export async function templatesData(q) {
+export const r2KeyOf = (t) => (String(t.DocId || '').startsWith('r2:') ? t.DocId.slice(3) : '');
+const safeName = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+  .replace(/[^A-Za-z0-9-]+/g, '_').slice(0, 60) || 'mau';
+
+/** Link tải file Word của mẫu (5 phút); mẫu Google Docs cũ → ''. */
+async function templateUrl(env, t) {
+  const key = r2KeyOf(t);
+  if (!key || !env || !env.R2_ACCOUNT_ID) return '';
+  try { return await presignGet(env, key, safeName(t.Name) + '.docx'); } catch (e) { return ''; }
+}
+
+/** Mẫu hợp đồng + danh sách trường trộn (giống templatesData_). legacy = mẫu Google Docs cũ, cần tải lại file Word. */
+export async function templatesData(q, env) {
   const [templates, fees] = await Promise.all([all(q, 'templates', '', [], '"template_key"'),
     all(q, 'fees', '', [], '"scope", "scope_id", "order" NULLS LAST, "fee_id"')]);
   return {
-    templates: templates.map((t) => Object.assign({}, t, { url: 'https://docs.google.com/document/d/' + t.DocId + '/edit' })),
+    templates: await Promise.all(templates.map(async (t) => Object.assign({}, t, { url: await templateUrl(env, t), legacy: !r2KeyOf(t) }))),
     fields: CONTRACT_FIELDS.map((f) => ({ key: f[0], label: f[1], group: f[2] })).concat(feeFields(fees))
   };
 }

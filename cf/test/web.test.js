@@ -31,6 +31,8 @@ before(async () => {
     R2_ACCOUNT_ID: 'acc', R2_ACCESS_KEY_ID: 'AK', R2_SECRET_ACCESS_KEY: 'SK', R2_BUCKET: 'nhatro-files', ALLOWED_ORIGINS: 'http://app.test',
     FILES: {
       async head(k) { return objects[k] ? { size: objects[k].body.length, httpMetadata: { contentType: objects[k].type } } : null; },
+      async get(k) { const o = objects[k]; return o ? { httpMetadata: { contentType: o.type }, arrayBuffer: async () => new Uint8Array(o.body).buffer } : null; },
+      async put(k, bytes, o) { objects[k] = { body: Buffer.from(bytes), type: ((o || {}).httpMetadata || {}).contentType }; },
       async delete(keys) { [].concat(keys).forEach((k) => delete objects[k]); }
     }
   };
@@ -54,7 +56,8 @@ async function mockRoutes(page) {
   await page.route('https://api.test/api', async (r) => {
     const req = r.request();
     const res = await worker.fetch(new Request('https://api.test/api', { method: req.method(), headers: { Origin: 'http://app.test' }, body: req.postData() }), env);
-    r.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
+    const body = await res.text();
+    r.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body });
   });
   // R2 giả: nhận PUT có chữ ký, trả GET
   await page.route(/acc\.r2\.cloudflarestorage\.com/, async (r) => {
@@ -82,10 +85,12 @@ async function mockRoutes(page) {
     else if (/fonts\/bootstrap-icons\.woff2/.test(u)) f = NM + 'bootstrap-icons/font/fonts/bootstrap-icons.woff2';
     else if (u.includes('html2canvas.min.js')) f = NM + 'html2canvas/dist/html2canvas.min.js';
     else if (u.includes('jspdf.umd.min.js')) f = NM + 'jspdf/dist/jspdf.umd.min.js';
+    else if (u.includes('jszip.min.js')) f = NM + 'jszip/dist/jszip.min.js';
     if (f) return route.fulfill({ path: f });
     return route.abort();
   });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  await page.route(/cdn\.jsdelivr\.net\/npm\/docx-preview@0\.3\.5\/dist\/docx-preview\.min\.js/, (r) => r.fulfill({ path: NM + 'docx-preview/dist/docx-preview.min.js' }));
 
 }
 
@@ -218,6 +223,59 @@ test('trang khách đăng ký qua link: điền thông tin, chụp CCCD 2 mặt 
   } catch (e) {
     const pages = browser.contexts().flatMap((c) => c.pages());
     if (pages[0]) await pages[0].screenshot({ path: SHOTS + 'web-intake-fail.png' });
+    throw new Error(e.message + ' | lỗi trang: ' + errors.join(' ; '));
+  } finally {
+    await browser.close();
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('in hợp đồng: tạo mẫu chuẩn trên giao diện, xuất Word và PDF (PDF dựng trên trình duyệt từ file Word)', { skip: SKIP, timeout: 180000 }, async () => {
+  await pg.exec(`INSERT INTO blocks (block_id, block_name, address, active) VALUES ('HD1', 'Dãy Hợp Đồng', '5 Trần Phú', true);
+    INSERT INTO rooms (room_id, block_id, room_no, base_rent, status, active, amenities) VALUES ('HD1-201', 'HD1', '201', 3200000, 'TRONG', true, 'Giường, Tủ, Máy lạnh');
+    INSERT INTO fees (fee_id, scope, scope_id, fee_name, calc_type, unit_price, unit, active, free, "order") VALUES ('FHD1', 'BLOCK', 'HD1', 'Tiền điện', 'METER_ELEC', 3500, 'kWh', true, false, 1);`);
+  const token = (await handleApi(env, { action: 'auth.login', payload: { username: 'admin', password: 'matkhau-cu' } })).token;
+  const t = (await handleApi(env, { action: 'tenants.save', token, payload: { FullName: 'Lê Văn Hợp', Phone: '0909123456', IdNo: '079200009999' } })).tenant;
+  const hd = (await handleApi(env, { action: 'contracts.create', token, payload: { RoomID: 'HD1-201', MainTenantID: t.TenantID, moveIn: true, StartDate: '2026-12-01',
+    EndDate: '2027-12-01', Date: '2026-12-01', RentPrice: 3200000, DepositAmount: 3200000, ElecIndex: 10, WaterIndex: 1 } })).contract.ContractID;
+  const browser = await chromium.launch();
+  const errors = [];
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+    page.on('dialog', (d) => d.accept(d.type() === 'prompt' ? 'Hợp đồng chuẩn' : undefined));
+    await mockRoutes(page);
+    await page.goto('http://app.test/', { waitUntil: 'domcontentloaded' });
+    await page.fill('#lg-user', 'admin'); await page.fill('#lg-pass', 'matkhau-cu'); await page.click('#lg-btn');
+    await page.waitForSelector('#app-view:not(.d-none)');
+    await page.evaluate(() => { location.hash = '#config'; });
+    await page.click('[data-cfg="contract"]');
+    await page.waitForSelector('#tpl-std');
+    assert.equal(await page.$('#tpl-link'), null, 'không còn nút dán link Google Docs');
+    await page.click('#tpl-std');
+    await page.waitForSelector('text=Tải file Word', { timeout: 20000 });
+    await page.screenshot({ path: SHOTS + 'web-templates.png' });
+
+    await page.evaluate(() => { location.hash = '#tenants'; });
+    await page.click('[data-c="' + hd + '"]');
+    await page.click('#modal-foot >> text=In hợp đồng');
+    await page.waitForSelector('[data-fmt="docx"]');
+    const [dw] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('[data-fmt="docx"]')]);
+    assert.equal(dw.suggestedFilename(), 'HOPDONG_HD1-201_' + hd + '_LeVanHop.docx');
+    assert.equal(readFileSync(await dw.path()).subarray(0, 2).toString(), 'PK');
+    assert.doesNotMatch(await page.textContent('#pc-out'), /Sửa bản này|Drive/);
+    const [dp] = await Promise.all([page.waitForEvent('download', { timeout: 90000 }), page.click('[data-fmt="pdf"]')]);
+    assert.equal(dp.suggestedFilename(), 'HOPDONG_HD1-201_' + hd + '_LeVanHop.pdf');
+    const pdf = readFileSync(await dp.path());
+    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+    const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+    assert.ok(pages >= 4 && pages <= 8, 'số trang hợp lý: ' + pages);
+    await dp.saveAs(SHOTS + 'hop-dong.pdf');
+    await page.screenshot({ path: SHOTS + 'web-print-contract.png' });
+  } catch (e) {
+    const pages = browser.contexts().flatMap((c) => c.pages());
+    if (pages[0]) await pages[0].screenshot({ path: SHOTS + 'web-contract-fail.png' });
     throw new Error(e.message + ' | lỗi trang: ' + errors.join(' ; '));
   } finally {
     await browser.close();
