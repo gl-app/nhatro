@@ -30,7 +30,7 @@ export const REMIND_SETTINGS = {
 
 const OWNER_KEYS = ['NAME', 'DOB', 'IDNO', 'ID_DATE', 'ID_PLACE', 'ADDRESS', 'PHONE'];
 export const EDITABLE_SETTINGS = ['APP_NAME', 'WATERMARK_TEXT', 'BILLING_DAY', 'INVOICE_DUE_DAYS', 'LOGO_FILE_ID', 'WATERMARK_PAID_ID',
-  'WATERMARK_UNPAID_ID', 'EVN_TIERS', 'EVN_VAT', 'CONTRACT_TEMPLATE', 'ID_DOC_RETENTION_MONTHS', 'ID_DOC_PURGE_DAY']
+  'WATERMARK_UNPAID_ID', 'EVN_TIERS', 'EVN_VAT', 'CONTRACT_TEMPLATE', 'ID_DOC_RETENTION_MONTHS', 'ID_DOC_PURGE_DAY', 'INTAKE_PENDING_DAYS']
   .concat(['OWNER', 'OWNER2', 'OWNER3'].flatMap((p) => OWNER_KEYS.map((k) => p + '_' + k)));
 
 const bool = (v) => v === true || v === 'true' || v === 1 || v === '1' || v === 'TRUE';

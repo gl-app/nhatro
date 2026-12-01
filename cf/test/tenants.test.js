@@ -280,4 +280,13 @@ test('đăng ký qua link: hồ sơ gửi mà quá 7 ngày không duyệt thì �
   assert.ok(!objects[f.r2_key] && !objects[f.thumb_key], 'ảnh CCCD đã xoá khỏi R2');
   for (const k of before) assert.ok(!objects[k], k + ' phải bị xoá');
   assert.equal((await row(`SELECT count(*)::int n FROM files WHERE entity_type = 'INTAKE' AND doc_type LIKE 'DEL:%' AND r2_key IS NOT NULL`)).n, 0);
+
+  // cấu hình: 0 = không tự từ chối; 1 ngày → hồ sơ 2 ngày bị từ chối
+  assert.match(err(await call('settings.save', { INTAKE_PENDING_DAYS: '-2' }, admin)), /0 \(không tự từ chối\)/);
+  ok(await call('settings.save', { INTAKE_PENDING_DAYS: '0' }, admin));
+  await worker.scheduled({}, env, { waitUntil: (p) => waits.push(p) }); await Promise.all(waits);
+  assert.equal((await st(c2.intake.IntakeID)).status, 'CHO_DUYET');
+  ok(await call('settings.save', { INTAKE_PENDING_DAYS: '1' }, admin));
+  await worker.scheduled({}, env, { waitUntil: (p) => waits.push(p) }); await Promise.all(waits);
+  assert.match((await st(c2.intake.IntakeID)).note, /quá 1 ngày/);
 });

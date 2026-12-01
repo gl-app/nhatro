@@ -260,12 +260,24 @@ test('in hợp đồng: tạo mẫu chuẩn trên giao diện, xuất Word và P
     // Cấu hình → Nhắc việc: tự xoá giấy tờ tuỳ thân
     await page.click('[data-cfg="remind"]');
     await page.waitForSelector('#pg-months');
-    assert.match(await page.textContent('#pg-preview'), /Đang tắt/);
+    assert.match(await page.textContent('#pg-preview'), /đang tắt/);
     await page.selectOption('#pg-months', '12');
     await page.selectOption('#pg-day', '3');
+    assert.equal(await page.inputValue('#pg-ik'), '7', 'mặc định 7 ngày');
+    await page.selectOption('#pg-ik', '14');
     await page.waitForSelector('#pg-preview >> text=Lần xoá tới');
     await page.click('#pg-save');
     await page.waitForSelector('text=Đã lưu: tự xoá sau 12 tháng');
+    assert.equal((await pg.query("SELECT value FROM settings WHERE key = 'INTAKE_PENDING_DAYS'")).rows[0].value, '14');
+    // phiên bản: dưới Đăng xuất trong menu tài khoản và trong trang Tài khoản
+    assert.match(await page.textContent('#menu-ver'), new RegExp('Phiên bản ' + APP_VERSION.replace(/\./g, '\\.')));
+    await page.evaluate(() => { location.hash = '#account'; });
+    await page.waitForSelector('.acc-ver');
+    assert.match(await page.textContent('.acc-ver'), /Phiên bản 2\.0\.0/);
+    await page.evaluate(() => { location.hash = '#config'; });
+    await page.click('[data-cfg="remind"]');
+    await page.waitForSelector('#pg-ik');
+    assert.equal(await page.inputValue('#pg-ik'), '14');
     const st = (await pg.query("SELECT key, value FROM settings WHERE key LIKE 'ID_DOC_%' ORDER BY key")).rows.map((r) => r.value);
     assert.deepEqual(st, ['3', '12']);
     await page.screenshot({ path: SHOTS + 'web-purge.png' });

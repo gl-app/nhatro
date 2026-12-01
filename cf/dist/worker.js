@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.12 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.13 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -7412,6 +7412,12 @@ function normPurgeSettings(p) {
       throw new AppError("Ng\xE0y ch\u1EA1y t\u1EF1 xo\xE1 ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 28.");
     p.ID_DOC_PURGE_DAY = String(n);
   }
+  if (p.INTAKE_PENDING_DAYS != null && String(p.INTAKE_PENDING_DAYS).trim() !== "") {
+    const n = Number(p.INTAKE_PENDING_DAYS);
+    if (!(Number.isInteger(n) && n >= 0 && n <= 365))
+      throw new AppError("S\u1ED1 ng\xE0y ch\u1EDD duy\u1EC7t h\u1ED3 s\u01A1 \u0111\u0103ng k\xFD: 0 (kh\xF4ng t\u1EF1 t\u1EEB ch\u1ED1i) \u0111\u1EBFn 365.");
+    p.INTAKE_PENDING_DAYS = String(n);
+  }
 }
 __name(normPurgeSettings, "normPurgeSettings");
 function addMonths(d2, n) {
@@ -7526,7 +7532,7 @@ async function purgeIdDocs(q3, env, settings, today) {
 __name(purgeIdDocs, "purgeIdDocs");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.12";
+var APP_VERSION = "2.0.0-b2.13";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -7576,7 +7582,8 @@ var EDITABLE_SETTINGS = [
   "EVN_VAT",
   "CONTRACT_TEMPLATE",
   "ID_DOC_RETENTION_MONTHS",
-  "ID_DOC_PURGE_DAY"
+  "ID_DOC_PURGE_DAY",
+  "INTAKE_PENDING_DAYS"
 ].concat(["OWNER", "OWNER2", "OWNER3"].flatMap((p) => OWNER_KEYS.map((k) => p + "_" + k)));
 var bool2 = /* @__PURE__ */ __name((v2) => v2 === true || v2 === "true" || v2 === 1 || v2 === "1" || v2 === "TRUE", "bool");
 async function getConfig(q3) {
@@ -9237,14 +9244,15 @@ async function sweepIntake(q3, user) {
     await update(q3, "intake", "IntakeID", r.intake_id, { Status: "HET_HAN" }, user);
     await audit(q3, user, "EXPIRE", "Intake", r.intake_id, { trashed: k });
   }
-  const stale = await q3(`SELECT "intake_id" FROM "intake" WHERE "status" = 'CHO_DUYET' AND "submitted_at" < now() - make_interval(days => $1)`, [PENDING_DAYS]);
+  const days = pendingDays((await getConfig(q3)).settings);
+  const stale = days ? await q3(`SELECT "intake_id" FROM "intake" WHERE "status" = 'CHO_DUYET' AND "submitted_at" < now() - make_interval(days => $1)`, [days]) : [];
   for (const r of stale) {
     const k = await trashIntakeFiles(q3, user, r.intake_id);
     await update(q3, "intake", "IntakeID", r.intake_id, {
       Status: "TU_CHOI",
       ReviewedBy: user.username,
       ReviewedAt: (/* @__PURE__ */ new Date()).toISOString(),
-      Note: "T\u1EF1 t\u1EEB ch\u1ED1i: qu\xE1 " + PENDING_DAYS + " ng\xE0y ch\u01B0a duy\u1EC7t"
+      Note: "T\u1EF1 t\u1EEB ch\u1ED1i: qu\xE1 " + days + " ng\xE0y ch\u01B0a duy\u1EC7t"
     }, user);
     await audit(q3, user, "REJECT", "Intake", r.intake_id, { auto: true, trashed: k });
   }
@@ -9252,6 +9260,14 @@ async function sweepIntake(q3, user) {
 }
 __name(sweepIntake, "sweepIntake");
 var PENDING_DAYS = 7;
+function pendingDays(settings) {
+  const v2 = settings && settings.INTAKE_PENDING_DAYS;
+  if (v2 == null || String(v2).trim() === "")
+    return PENDING_DAYS;
+  const n = Math.round(Number(v2));
+  return Number.isFinite(n) && n >= 0 ? n : PENDING_DAYS;
+}
+__name(pendingDays, "pendingDays");
 async function approveIntake(q3, user, p) {
   requirePerm(user, "ID_DOC_VIEW");
   const r = await intakeOf(q3, user, p.IntakeID);

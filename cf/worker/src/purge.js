@@ -34,6 +34,11 @@ export function normPurgeSettings(p) {
     if (!(Number.isInteger(n) && n >= 1 && n <= 28)) throw new AppError('Ngày chạy tự xoá phải từ 1 đến 28.');
     p.ID_DOC_PURGE_DAY = String(n);
   }
+  if (p.INTAKE_PENDING_DAYS != null && String(p.INTAKE_PENDING_DAYS).trim() !== '') {
+    const n = Number(p.INTAKE_PENDING_DAYS);
+    if (!(Number.isInteger(n) && n >= 0 && n <= 365)) throw new AppError('Số ngày chờ duyệt hồ sơ đăng ký: 0 (không tự từ chối) đến 365.');
+    p.INTAKE_PENDING_DAYS = String(n);
+  }
 }
 
 /** 'yyyy-MM-dd' + n tháng (ngày 31 → cuối tháng). */
