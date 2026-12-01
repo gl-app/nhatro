@@ -297,3 +297,52 @@ test('in hợp đồng: tạo mẫu chuẩn trên giao diện, xuất Word và P
 });
 
 after(() => {});
+
+test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cài CORS) thì báo rõ lý do, không âm thầm', { skip: SKIP, timeout: 120000 }, async () => {
+  const browser = await chromium.launch();
+  const errors = [];
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    page.on('pageerror', (e) => errors.push(e.message));
+    await mockRoutes(page);
+    await page.goto('http://app.test/', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#lg-user');
+    await page.fill('#lg-user', 'admin'); await page.fill('#lg-pass', 'matkhau-cu'); await page.click('#lg-btn');
+    await page.waitForSelector('#app-view:not(.d-none)');
+    const png = Buffer.from(await page.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 1200; c.height = 760; const x = c.getContext('2d');
+      x.fillStyle = '#2a6f97'; x.fillRect(0, 0, 1200, 760); return c.toDataURL('image/png').split(',')[1];
+    }), 'base64');
+
+    // khách mới: chọn ảnh CCCD trước khi Lưu → tải lên sau khi lưu, báo số ảnh
+    await page.evaluate(() => { location.hash = '#tenants'; });
+    await page.click('[data-tn="people"]');
+    await page.click('#tn-add');
+    await page.fill('#f-FullName', 'Nguyễn Thị Thu Huyền');
+    await page.setInputFiles('[data-nf="CCCD-TRUOC"]', { name: 'cccd.png', mimeType: 'image/png', buffer: png });
+    await page.click('#modal-foot .btn-primary');
+    await page.waitForSelector('.toast-msg.ok:has-text("đã tải lên 1 ảnh giấy tờ")', { timeout: 20000 });
+    const t = (await pg.query("SELECT tenant_id FROM tenants WHERE full_name='Nguyễn Thị Thu Huyền'")).rows[0];
+    let fr = (await pg.query("SELECT doc_type, status, r2_key FROM files WHERE entity_type='TENANT' AND entity_id=$1", [t.tenant_id])).rows;
+    assert.deepEqual(fr.map((f) => [f.doc_type, f.status]), [['CCCD-TRUOC', 'READY']]);
+    assert.ok(objects[fr[0].r2_key], 'ảnh đã nằm trên R2');
+
+    // mở lại hồ sơ khách: thấy ảnh, thêm mặt sau qua ô giấy tờ
+    await page.waitForSelector('#tf-files .photo img', { timeout: 20000 });
+    await page.setInputFiles('#tf-files [data-doc="CCCD-SAU"]', { name: 'sau.png', mimeType: 'image/png', buffer: png });
+    await page.waitForFunction(() => document.querySelectorAll('#tf-files .photo img').length === 2, null, { timeout: 20000 });
+
+    // kho R2 chặn trình duyệt (bucket chưa cài CORS) → hiện lý do, không chỉ "0/1"
+    await page.route(/acc\.r2\.cloudflarestorage\.com/, (r) => (r.request().method() === 'GET' ? r.fallback() : r.abort('failed')));
+    await page.setInputFiles('#tf-files [data-doc="GIAYTO-KHAC"]', { name: 'khac.png', mimeType: 'image/png', buffer: png });
+    const msg = await (await page.waitForSelector('.toast-msg.err', { timeout: 20000 })).textContent();
+    assert.match(msg, /Chỉ tải lên được 0\/1 file\. Lý do: .*CORS/);
+    assert.match(await page.textContent('#tf-files .fb-up'), /khac\.png: lỗi: .*CORS/);
+    await page.screenshot({ path: SHOTS + 'web-cccd-loi-cors.png' });
+    fr = (await pg.query("SELECT doc_type, status FROM files WHERE entity_type='TENANT' AND entity_id=$1 ORDER BY file_id", [t.tenant_id])).rows;
+    assert.deepEqual(fr.map((f) => f.doc_type + ':' + f.status), ['CCCD-TRUOC:READY', 'CCCD-SAU:READY', 'GIAYTO-KHAC:PENDING']);
+  } finally {
+    await browser.close();
+  }
+  assert.deepEqual(errors, []);
+});

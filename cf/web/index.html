@@ -350,18 +350,18 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   };
 
   /** Phiên bản giao diện, phải khớp APP_VERSION trong Schema.gs. */
-  var UI_VERSION = '2.0.0-b2.8'; var UI_VERSION_OLD = '1.9.6';
+  var UI_VERSION = '2.0.0-b2.9'; var UI_VERSION_OLD = '1.9.6';
 
   var S = { token: store.get('bh_token') || '', boot: null, thumbs: {}, view: '' };
   var busyCount = 0;
   function busy(on) { busyCount += on ? 1 : -1; $('#busy').style.display = busyCount > 0 ? 'block' : 'none'; }
 
-  function toast(msg, kind) {
+  function toast(msg, kind, ms) {
     var el = document.createElement('div');
     el.className = 'toast-msg ' + (kind || '');
-    el.textContent = msg;
+    el.textContent = msg; el.title = 'Bấm để đóng'; el.onclick = function () { el.remove(); };
     $('#toast-wrap').appendChild(el);
-    setTimeout(function () { el.remove(); }, kind === 'err' ? 6000 : 3000);
+    setTimeout(function () { el.remove(); }, ms || (kind === 'err' ? 6000 : 3000));
   }
 
   /* Hai cách chạy:
@@ -625,8 +625,22 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   function dataUrlBlob(d) { return fetch(d).then(function (r) { return r.blob(); }); }
   function putR2(url, blob, type) {
     return fetch(url, { method: 'PUT', headers: { 'Content-Type': type }, body: blob }).then(function (r) {
-      if (!r.ok) throw new Error('Tải ảnh lên kho lưu trữ lỗi ' + r.status + '.');
+      if (r.ok) return;
+      return r.text().catch(function () { return ''; }).then(function (t) {
+        var code = (/<Code>([^<]+)<\/Code>/.exec(t) || [])[1] || '';
+        throw new Error('Kho ảnh R2 từ chối (lỗi ' + r.status + (code ? ' ' + code : '') + ').' +
+          (r.status === 403 ? ' Kiểm tra khoá R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY của Worker.' : r.status === 404 ? ' Kiểm tra tên bucket nhatro-files.' : ''));
+      });
+    }, function () {
+      throw new Error(navigator.onLine === false ? 'Mất mạng, chưa gửi được ảnh.' :
+        'Trình duyệt bị chặn khi gửi ảnh lên kho R2. Thường do bucket nhatro-files chưa cài CORS cho ' + location.origin + ' (cho phép PUT, GET và header Content-Type).');
     });
+  }
+  /** Câu báo kết quả tải lên, kèm lý do lỗi đầu tiên nếu có file hỏng. */
+  function upMsg(res, total, noun) {
+    var n = res.filter(Boolean).length;
+    if (n === total) return 'Đã tải lên ' + n + '/' + total + ' ' + noun + '.';
+    return 'Chỉ tải lên được ' + n + '/' + total + ' ' + noun + '. Lý do: ' + ((res.errors || [])[0] || 'không rõ') ;
   }
   function uploadOne(payload) {
     if (!CLOUD) return call('files.upload', payload, { silent: true });
@@ -645,7 +659,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   /** Upload nhiều file, tối đa 3 file song song. onEach(i, status, result) để cập nhật tiến trình. */
   function uploadFiles(files, base, onEach) {
     var queue = files.map(function (f, i) { return { f: f, i: i }; });
-    var results = [];
+    var results = []; results.errors = [];
     function worker() {
       var job = queue.shift();
       if (!job) return Promise.resolve();
@@ -655,7 +669,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
         var payload = Object.assign({}, base, { base64: p.dataUrl, mimeType: p.mimeType, seq: job.i + 1, thumb: p.thumb, thumbMimeType: p.thumbMimeType, width: p.width, height: p.height }); delete payload.prep;
         return uploadOne(payload);
       }).then(function (res) { results[job.i] = res; onEach && onEach(job.i, 'xong', res); },
-              function (e) { results[job.i] = null; onEach && onEach(job.i, 'lỗi: ' + e.message); })
+              function (e) { results[job.i] = null; results.errors.push(e.message); onEach && onEach(job.i, 'lỗi: ' + e.message); })
         .then(worker);
     }
     busy(true);
@@ -810,7 +824,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
       var err = '';
       return uploadFiles([f], Object.assign({ replaceFileId: fileId }, base), function (i, st) { if (/^lỗi: /.test(st)) err = st.slice(5); }).then(function (res) {
         if (!res[0]) throw new Error(err || 'Không thay được ảnh. Thử lại.');
-        toast('Đã thay ảnh, ảnh cũ vào thùng rác Drive.', 'ok');
+        toast(CLOUD ? 'Đã thay ảnh. Ảnh cũ vào thùng rác của app.' : 'Đã thay ảnh, ảnh cũ vào thùng rác Drive.', 'ok');
         return res[0];
       });
     });
@@ -1201,7 +1215,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
           var el = $('#up-' + i); if (el) el.textContent = files2[i].name + ': ' + st;
         }).then(function (res) {
           var ok = res.filter(Boolean).length;
-          toast('Đã tải lên ' + ok + '/' + files2.length + ' ảnh.', ok === files2.length ? 'ok' : 'err');
+          toast(upMsg(res, files2.length, 'ảnh'), ok === files2.length ? 'ok' : 'err');
           if (!r.CoverFileId && res[0]) r.CoverFileId = res[0].driveFileId;
           roomPhotos(r);
         });
@@ -1389,7 +1403,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
     $('#logo-file').onchange = function () {
       var f = this.files[0]; if (!f) return;
       uploadFiles([f], { entityType: 'SYSTEM', entityId: 'LOGO', docType: 'LOGO', prep: { maxSide: 512, quality: 0.9, keepPng: true } }).then(function (res) {
-        if (!res[0]) return toast('Tải logo thất bại.', 'err');
+        if (!res[0]) return toast('Tải logo thất bại. ' + (res.errors[0] || ''), 'err', 15000);
         return call('settings.save', { LOGO_FILE_ID: res[0].driveFileId }).then(reboot).then(function () { toast('Đã cập nhật logo.', 'ok'); CFG.system(el); });
       }).catch(fail);
     };
@@ -2086,8 +2100,9 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
             var el = $('[data-i="' + i + '"]', up); if (el) el.textContent = list[i].name + ': ' + st;
           }).then(function (res) {
             var n = res.filter(Boolean).length;
-            toast('Đã tải lên ' + n + '/' + list.length + ' file.', n === list.length ? 'ok' : 'err');
-            filesBox(box, entityType, entityId, docTypes, canEdit);
+            toast(upMsg(res, list.length, 'file'), n === list.length ? 'ok' : 'err', n === list.length ? 0 : 15000);
+            // không file nào lên được: giữ nguyên dòng lỗi từng file để người dùng đọc
+            if (n) filesBox(box, entityType, entityId, docTypes, canEdit); else up.classList.add('text-danger');
           });
         };
       });
@@ -2228,12 +2243,15 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
         var d = readForm(form); if (t) d.TenantID = t.TenantID;
         return call('tenants.save', d).then(function (res) {
           setP2(res);
-          var docs = Object.keys(queued);
+          var docs = Object.keys(queued), bad = 0, total = 0, why = '';
           return docs.reduce(function (p, doc) {
-            return p.then(function () { return uploadFiles(queued[doc], { entityType: 'TENANT', entityId: res.tenant.TenantID, docType: doc }, function () {}); });
-          }, Promise.resolve()).then(function () { return res; });
+            return p.then(function () { return uploadFiles(queued[doc], { entityType: 'TENANT', entityId: res.tenant.TenantID, docType: doc }, function () {}).then(function (r) {
+              total += r.length; bad += r.length - r.filter(Boolean).length; why = why || r.errors[0] || '';
+            }); });
+          }, Promise.resolve()).then(function () { res.upBad = bad; res.upTotal = total; res.upWhy = why; return res; });
         }).then(function (res) {
-          toast('Đã lưu khách ' + res.tenant.FullName + '.', 'ok'); redrawView();
+          if (res.upBad) toast('Đã lưu khách ' + res.tenant.FullName + ' nhưng ' + res.upBad + '/' + res.upTotal + ' ảnh giấy tờ CHƯA tải lên được. Lý do: ' + res.upWhy, 'err', 20000);
+          else toast('Đã lưu khách ' + res.tenant.FullName + (res.upTotal ? ', đã tải lên ' + res.upTotal + ' ảnh giấy tờ.' : '.'), 'ok'); redrawView();
           if (isNew && has('ID_DOC_VIEW')) nextModal(function () { tenantForm(res.tenant); });
         }).catch(fail);
       } }
@@ -2529,7 +2547,9 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
       if (!ups.length) return out;
       toast('Đang tải giấy tờ lên…');
       return ups.reduce(function (p, u) {
-        return p.then(function () { return uploadFiles(u.files, { entityType: 'TENANT', entityId: u.tid, docType: u.doc }, function () {}); });
+        return p.then(function () { return uploadFiles(u.files, { entityType: 'TENANT', entityId: u.tid, docType: u.doc }, function () {}).then(function (r) {
+          var b = r.length - r.filter(Boolean).length; if (b) toast(b + ' ảnh giấy tờ chưa tải lên được. Lý do: ' + r.errors[0] + ' Mở lại hồ sơ khách để thêm ảnh.', 'err', 20000);
+        }); });
       }, Promise.resolve()).then(function () { return out; });
     });
   }
@@ -3155,7 +3175,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
       if (!jobs.length) return res;
       return Promise.all(jobs.map(function (j) {
         return uploadFiles([j.file], { entityType: 'METER', entityId: period + '_' + j.room, docType: j.doc }).then(function (r) {
-          if (r[0]) delete P3.files[j.room + '|' + j.doc]; else toast('Tải ảnh hoá đơn phòng ' + j.room + ' lỗi.', 'err');
+          if (r[0]) delete P3.files[j.room + '|' + j.doc]; else toast('Tải ảnh hoá đơn phòng ' + j.room + ' lỗi: ' + (r.errors[0] || ''), 'err', 15000);
         });
       })).then(function () { return call('meters.sheet', { blockId: blockId, period: period }, { silent: true }); })
         .then(function (sheet) { res.sheet = sheet; return res; });
@@ -3571,7 +3591,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
       return call('expenses.save', x).then(function (r) {
         if (!picked.length) return r;
         return uploadFiles(picked, { entityType: 'EXPENSE', entityId: r.id, docType: 'CHUNGTU' }).then(function (res) {
-          var n = res.filter(Boolean).length; if (n < picked.length) toast('Tải ảnh: ' + n + '/' + picked.length + ' thành công.', 'err');
+          var n = res.filter(Boolean).length; if (n < picked.length) toast(upMsg(res, picked.length, 'ảnh chứng từ'), 'err', 15000);
           return call('expenses.list', { blockId: P3.block, period: P3.period }, { silent: true });
         });
       }).then(function (r) { setExp(r); toast('Đã lưu chi phí.', 'ok'); }).catch(fail);
