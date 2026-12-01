@@ -139,8 +139,18 @@ export async function sweepIntake(q, user) {
     await update(q, 'intake', 'IntakeID', r.intake_id, { Status: 'HET_HAN' }, user);
     await audit(q, user, 'EXPIRE', 'Intake', r.intake_id, { trashed: k });
   }
-  return due.length;
+  // Hồ sơ khách đã gửi nhưng quá PENDING_DAYS ngày không ai duyệt / từ chối → tự từ chối, xoá ảnh giấy tờ.
+  const stale = await q(`SELECT "intake_id" FROM "intake" WHERE "status" = 'CHO_DUYET' AND "submitted_at" < now() - make_interval(days => $1)`, [PENDING_DAYS]);
+  for (const r of stale) {
+    const k = await trashIntakeFiles(q, user, r.intake_id);
+    await update(q, 'intake', 'IntakeID', r.intake_id, { Status: 'TU_CHOI', ReviewedBy: user.username, ReviewedAt: new Date().toISOString(),
+      Note: 'Tự từ chối: quá ' + PENDING_DAYS + ' ngày chưa duyệt' }, user);
+    await audit(q, user, 'REJECT', 'Intake', r.intake_id, { auto: true, trashed: k });
+  }
+  return due.length + stale.length;
 }
+/** Số ngày giữ hồ sơ khách tự đăng ký đang chờ duyệt. */
+export const PENDING_DAYS = 30;
 
 /**
  * Duyệt cả phòng: lưu từng người (chủ trọ có thể đã sửa) vào danh bạ khách, chuyển ảnh sang từng người.

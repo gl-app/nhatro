@@ -211,6 +211,7 @@ export default {
     // 2 giờ sáng: dọn file tải dở / đã xoá; đúng ngày cấu hình thì tự xoá giấy tờ tuỳ thân quá hạn giữ
     ctx.waitUntil((async () => {
       try {
+        await intake.sweepIntake(q, { username: 'tu-dong' });   // link hết hạn, hồ sơ quá hạn chờ duyệt → bỏ ảnh vào thùng rác
         const r = await files.cleanup(q, env);
         const pr = await purgeIdDocs(q, env, (await config.getConfig(q)).settings);
         if (pr.ran) console.log('purge', JSON.stringify(pr));

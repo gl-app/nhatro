@@ -375,6 +375,12 @@ js = patch(js, `  function toast(msg, kind) {
 js = patch(js, `'<div class="d-flex gap-2 align-items-center"><div class="input-group input-group-sm"><input class="form-control money-input text-end"`,
   `'<div class="d-flex flex-wrap gap-2 align-items-center"><div class="input-group input-group-sm" style="flex:1 1 9rem;width:auto"><input class="form-control money-input text-end"`, 'ô tiền hoá đơn co giãn');
 
+// Đăng ký qua link: nói rõ ảnh của hồ sơ không duyệt bị xoá khi nào.
+js = patch(js, "'Link tự khoá khi khách bấm Gửi hoặc hết hạn. Hồ sơ khách gửi chờ anh/chị duyệt rồi mới vào danh bạ khách.</div>' +",
+  "'Link tự khoá khi khách bấm Gửi hoặc hết hạn. Hồ sơ khách gửi chờ anh/chị duyệt rồi mới vào danh bạ khách.' +\n" +
+  "      (CLOUD ? ' Ảnh giấy tờ của link hết hạn, bị khoá hoặc bị từ chối được xoá hẳn lúc 2 giờ sáng hôm sau; hồ sơ chờ quá 30 ngày không duyệt sẽ tự từ chối.' : '') + '</div>' +", 'ghi chú xoá ảnh link đăng ký');
+js = patch(js, "Ảnh khách gửi sẽ vào thùng rác Drive.", "' + (CLOUD ? 'Ảnh khách gửi sẽ bị xoá hẳn lúc 2 giờ sáng.' : 'Ảnh khách gửi sẽ vào thùng rác Drive.') + '", 'từ chối: xoá ảnh');
+
 let index = read('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, n) => (n === 'JavaScript' ? js : read(n + '.html')));
 
 // Nút "Ảnh … | Chụp" trên điện thoại: không cho co lại hay xuống dòng (chữ Chụp từng rớt xuống dưới icon).

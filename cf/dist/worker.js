@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.10 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.11 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -7526,7 +7526,7 @@ async function purgeIdDocs(q3, env, settings, today) {
 __name(purgeIdDocs, "purgeIdDocs");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.10";
+var APP_VERSION = "2.0.0-b2.11";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -9062,7 +9062,7 @@ __name(remove, "remove");
 async function cleanup(q3, env) {
   const stale = await q3(`SELECT "file_id", "r2_key", "thumb_key" FROM "files" WHERE "status" = 'PENDING' AND "updated_at" < now() - interval '24 hours'`);
   const trashed = await q3(`SELECT "file_id", "r2_key", "thumb_key" FROM "files" WHERE "doc_type" LIKE 'DEL:%' AND "r2_key" IS NOT NULL
-                           AND "updated_at" < now() - interval '30 days'`);
+                           AND ("updated_at" < now() - interval '30 days' OR "entity_type" = 'INTAKE')`);
   const keys = stale.concat(trashed).flatMap((r) => [r.r2_key, r.thumb_key]).filter(Boolean);
   for (let i = 0; i < keys.length; i += 1e3)
     await env.FILES.delete(keys.slice(i, i + 1e3));
@@ -9237,9 +9237,21 @@ async function sweepIntake(q3, user) {
     await update(q3, "intake", "IntakeID", r.intake_id, { Status: "HET_HAN" }, user);
     await audit(q3, user, "EXPIRE", "Intake", r.intake_id, { trashed: k });
   }
-  return due.length;
+  const stale = await q3(`SELECT "intake_id" FROM "intake" WHERE "status" = 'CHO_DUYET' AND "submitted_at" < now() - make_interval(days => $1)`, [PENDING_DAYS]);
+  for (const r of stale) {
+    const k = await trashIntakeFiles(q3, user, r.intake_id);
+    await update(q3, "intake", "IntakeID", r.intake_id, {
+      Status: "TU_CHOI",
+      ReviewedBy: user.username,
+      ReviewedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      Note: "T\u1EF1 t\u1EEB ch\u1ED1i: qu\xE1 " + PENDING_DAYS + " ng\xE0y ch\u01B0a duy\u1EC7t"
+    }, user);
+    await audit(q3, user, "REJECT", "Intake", r.intake_id, { auto: true, trashed: k });
+  }
+  return due.length + stale.length;
 }
 __name(sweepIntake, "sweepIntake");
+var PENDING_DAYS = 30;
 async function approveIntake(q3, user, p) {
   requirePerm(user, "ID_DOC_VIEW");
   const r = await intakeOf(q3, user, p.IntakeID);
@@ -12422,6 +12434,7 @@ var src_default = {
     const q3 = db(env);
     ctx.waitUntil((async () => {
       try {
+        await sweepIntake(q3, { username: "tu-dong" });
         const r = await cleanup(q3, env);
         const pr = await purgeIdDocs(q3, env, (await getConfig(q3)).settings);
         if (pr.ran)

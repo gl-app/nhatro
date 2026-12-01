@@ -5,7 +5,7 @@ import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { schemaSql, splitDdl } from '../shared/sql.js';
-import { handleApi } from '../worker/src/index.js';
+import worker, { handleApi } from '../worker/src/index.js';
 import { legacyHash, clearPermCache } from '../worker/src/auth.js';
 
 let pg, env, admin, ql, xem;
@@ -251,4 +251,33 @@ test('đăng ký qua link: tạo link → khách tải ảnh lên R2 → gửi �
   ok(await call('intake.lock', { IntakeID: c3.intake.IntakeID }, ql));
   assert.match(err(await call('intake.lock', { IntakeID: c3.intake.IntakeID }, ql)), /đã đóng/);
   ok(await call('intake.reject', { IntakeID: c3.intake.IntakeID, Note: 'nhầm' }, ql));
+});
+
+test('đăng ký qua link: hồ sơ gửi mà quá 30 ngày không duyệt thì đêm tự từ chối; ảnh link từ chối / hết hạn bị xoá hẳn khỏi R2 ngay đêm đó', async () => {
+  const c = ok(await call('intake.create', { RoomID: 'A1-102', Hours: 24 }, ql));
+  const ps = ok(await call('public.intake.presign', { token: c.intake.Token, person: 'p1', docType: 'CCCD-TRUOC', mimeType: 'image/webp', size: 1000, thumbMimeType: 'image/webp' }));
+  const f = await row('SELECT r2_key, thumb_key FROM files WHERE file_id=$1', [ps.fileId]);
+  objects[f.r2_key] = { size: 1000 }; objects[f.thumb_key] = { size: 100 };
+  ok(await call('public.intake.complete', { token: c.intake.Token, fileId: ps.fileId }));
+  // khách đã bấm Gửi 31 ngày trước, chủ trọ chưa duyệt
+  await pg.query(`UPDATE intake SET status = 'CHO_DUYET', submitted_at = now() - interval '31 days' WHERE intake_id = $1`, [c.intake.IntakeID]);
+  // hồ sơ chờ mới 2 ngày: giữ nguyên
+  const c2 = ok(await call('intake.create', { RoomID: 'A1-102', Hours: 24 }, ql));
+  await pg.query(`UPDATE intake SET status = 'CHO_DUYET', submitted_at = now() - interval '2 days' WHERE intake_id = $1`, [c2.intake.IntakeID]);
+  // link đã từ chối từ trước (ảnh đang trong thùng rác) cũng phải xoá hẳn
+  const before = (await pg.query(`SELECT r2_key FROM files WHERE entity_type = 'INTAKE' AND doc_type LIKE 'DEL:%' AND r2_key IS NOT NULL`)).rows.map((x) => x.r2_key);
+
+  const waits = [];
+  await worker.scheduled({}, env, { waitUntil: (p) => waits.push(p) });
+  await Promise.all(waits);
+
+  const st = async (id) => (await row('SELECT status, note FROM intake WHERE intake_id=$1', [id]));
+  assert.equal((await st(c.intake.IntakeID)).status, 'TU_CHOI');
+  assert.match((await st(c.intake.IntakeID)).note, /quá 30 ngày/);
+  assert.equal((await st(c2.intake.IntakeID)).status, 'CHO_DUYET');
+  const g = await row('SELECT doc_type, r2_key FROM files WHERE file_id=$1', [ps.fileId]);
+  assert.deepEqual([g.doc_type, g.r2_key], ['DEL:CCCD-TRUOC', null]);
+  assert.ok(!objects[f.r2_key] && !objects[f.thumb_key], 'ảnh CCCD đã xoá khỏi R2');
+  for (const k of before) assert.ok(!objects[k], k + ' phải bị xoá');
+  assert.equal((await row(`SELECT count(*)::int n FROM files WHERE entity_type = 'INTAKE' AND doc_type LIKE 'DEL:%' AND r2_key IS NOT NULL`)).n, 0);
 });

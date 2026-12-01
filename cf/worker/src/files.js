@@ -319,8 +319,9 @@ export async function remove(q, user, p) {
 /** Cron hằng ngày: dọn file tải dở (PENDING > 24h) và xoá hẳn file đã xoá mềm > 30 ngày. */
 export async function cleanup(q, env) {
   const stale = await q(`SELECT "file_id", "r2_key", "thumb_key" FROM "files" WHERE "status" = 'PENDING' AND "updated_at" < now() - interval '24 hours'`);
+  // thùng rác giữ 30 ngày; riêng ảnh giấy tờ từ link đăng ký bị từ chối / khoá / hết hạn thì xoá hẳn ngay đêm đó
   const trashed = await q(`SELECT "file_id", "r2_key", "thumb_key" FROM "files" WHERE "doc_type" LIKE 'DEL:%' AND "r2_key" IS NOT NULL
-                           AND "updated_at" < now() - interval '30 days'`);
+                           AND ("updated_at" < now() - interval '30 days' OR "entity_type" = 'INTAKE')`);
   const keys = stale.concat(trashed).flatMap((r) => [r.r2_key, r.thumb_key]).filter(Boolean);
   for (let i = 0; i < keys.length; i += 1000) await env.FILES.delete(keys.slice(i, i + 1000));
   if (stale.length) await q(`DELETE FROM "files" WHERE "file_id" = ANY($1)`, [stale.map((r) => r.file_id)]);
