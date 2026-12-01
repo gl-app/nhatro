@@ -18,6 +18,7 @@ import * as rep from './reports.js';
 import { alerts } from './alerts.js';
 import * as print from './print.js';
 import * as ct from './contracts.js';
+import { purgePreview, purgeIdDocs } from './purge.js';
 
 /** Mở app kèm cảnh báo Tổng quan (1 lượt gọi như app cũ); cảnh báo lỗi thì bỏ qua. */
 async function boot(q, env, user, withAlerts) {
@@ -101,7 +102,8 @@ const ROUTES = {
   'templates.save':       { perm: 'CONFIG_EDIT', fn: (c, p) => ct.saveTemplate(c.q, c.env, c.user, p) },
   'templates.delete':     { perm: 'CONFIG_EDIT', fn: (c, p) => ct.deleteTemplate(c.q, c.env, c.user, p) },
   'contracts.export':     { perm: 'TENANT_VIEW', fn: (c, p) => ct.exportContract(c.q, c.env, c.user, p) },
-  'contracts.photosPdf':  { perm: 'TENANT_VIEW', fn: (c, p) => ct.handoverPhotosPdf(c.q, c.env, c.user, p) }
+  'contracts.photosPdf':  { perm: 'TENANT_VIEW', fn: (c, p) => ct.handoverPhotosPdf(c.q, c.env, c.user, p) },
+  'idDocs.preview':       { perm: 'CONFIG_EDIT', fn: async (c, p) => purgePreview(c.q, (await config.getConfig(c.q)).settings, p) }
 };
 
 function corsHeaders(env, req) {
@@ -206,6 +208,14 @@ export default {
 
   async scheduled(_event, env, ctx) {
     const q = db(env);
-    ctx.waitUntil(files.cleanup(q, env).finally(() => q.end()));
+    // 2 giờ sáng: dọn file tải dở / đã xoá; đúng ngày cấu hình thì tự xoá giấy tờ tuỳ thân quá hạn giữ
+    ctx.waitUntil((async () => {
+      try {
+        const r = await files.cleanup(q, env);
+        const pr = await purgeIdDocs(q, env, (await config.getConfig(q)).settings);
+        if (pr.ran) console.log('purge', JSON.stringify(pr));
+        return r;
+      } finally { await q.end(); }
+    })());
   }
 };

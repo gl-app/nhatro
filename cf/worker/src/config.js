@@ -2,6 +2,7 @@
  * config.js — Nhóm B2.1: mở app (bootstrap), cấu hình, dãy, phòng, bảng giá, người dùng, phân quyền.
  * Port 1-1 từ Code.gs / AuthService.gs / ReminderService.gs / ElecService.gs của app cũ, giữ nguyên luật và câu báo lỗi.
  */
+import { normPurgeSettings } from './purge.js';
 import { findBy, insert, update, upsert, all, nextId, audit, toNum } from './db.js';
 import { AppError, requirePerm, canSeeBlock, verifyPassword, pbkdf2Hash, clearPermCache } from './auth.js';
 import { presignGet } from './r2.js';
@@ -29,7 +30,7 @@ export const REMIND_SETTINGS = {
 
 const OWNER_KEYS = ['NAME', 'DOB', 'IDNO', 'ID_DATE', 'ID_PLACE', 'ADDRESS', 'PHONE'];
 export const EDITABLE_SETTINGS = ['APP_NAME', 'WATERMARK_TEXT', 'BILLING_DAY', 'INVOICE_DUE_DAYS', 'LOGO_FILE_ID', 'WATERMARK_PAID_ID',
-  'WATERMARK_UNPAID_ID', 'EVN_TIERS', 'EVN_VAT', 'CONTRACT_TEMPLATE']
+  'WATERMARK_UNPAID_ID', 'EVN_TIERS', 'EVN_VAT', 'CONTRACT_TEMPLATE', 'ID_DOC_RETENTION_MONTHS', 'ID_DOC_PURGE_DAY']
   .concat(['OWNER', 'OWNER2', 'OWNER3'].flatMap((p) => OWNER_KEYS.map((k) => p + '_' + k)));
 
 const bool = (v) => v === true || v === 'true' || v === 1 || v === '1' || v === 'TRUE';
@@ -115,6 +116,7 @@ export function normRemindSettings(p) {
 export async function saveSettings(q, user, p) {
   p = Object.assign({}, p);
   normRemindSettings(p);
+  normPurgeSettings(p);
   if (p.EVN_TIERS != null) p.EVN_TIERS = normEvnTiers(p.EVN_TIERS);
   if (p.EVN_VAT != null && !(toNum(p.EVN_VAT) >= 0 && toNum(p.EVN_VAT) <= 20)) throw new AppError('Thuế GTGT tiền điện 0–20%.');
   for (const k of Object.keys(p)) {

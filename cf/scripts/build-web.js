@@ -249,6 +249,53 @@ js = patch(js, "    $$('[data-tdel]', el).forEach(function (b) {", `    $$('[dat
     });
     $$('[data-tdel]', el).forEach(function (b) {`, 'thay file Word của mẫu');
 
+
+// Cấu hình → Nhắc việc: tự xoá giấy tờ tuỳ thân (chỉ app mới).
+js = patch(js, "toast('Đã lưu cấu hình nhắc việc.', 'ok'); }).catch(fail);\n    };\n  };",
+  `toast('Đã lưu cấu hình nhắc việc.', 'ok'); }).catch(fail);
+    };
+    if (CLOUD) idDocCard(el);
+  };
+  /** Tự xoá ảnh giấy tờ tuỳ thân của khách đã rời đi, chạy 1 ngày cố định mỗi tháng lúc 2 giờ sáng. */
+  function idDocCard(el) {
+    var s = S.boot.settings, m0 = String(s.ID_DOC_RETENTION_MONTHS || '0'), d0 = String(s.ID_DOC_PURGE_DAY || '1');
+    var months = [0, 3, 6, 12, 24, 36];
+    if (months.indexOf(+m0) < 0) months.push(+m0);
+    var box = document.createElement('div'); box.className = 'row g-3 mt-1';
+    box.innerHTML = '<div class="col-12 col-xl-8"><div class="card"><div class="card-header"><i class="bi bi-shield-lock"></i> Tự xoá giấy tờ tuỳ thân</div><div class="card-body">' +
+      '<div class="small text-muted mb-3">Áp dụng cho ảnh CCCD, giấy kết hôn, khai sinh, giấy tờ khác của khách <b>không còn hợp đồng đặt cọc / đang thuê</b>, tính từ ngày khách rời đi. ' +
+      'Ảnh phòng, ảnh bàn giao nhận / trả phòng, hợp đồng đã ký, tạm trú, hoá đơn điện nước, chứng từ chi phí <b>luôn được giữ</b>.</div>' +
+      '<div class="row g-2"><div class="col-12 col-md-6"><label class="form-label small mb-1" for="pg-months">Giữ giấy tờ sau ngày khách rời đi</label><select class="form-select" id="pg-months">' +
+      months.map(function (n) { return '<option value="' + n + '"' + (String(n) === m0 ? ' selected' : '') + '>' + (n ? n + ' tháng rồi xoá' : 'Không tự xoá') + '</option>'; }).join('') + '</select></div>' +
+      '<div class="col-12 col-md-6"><label class="form-label small mb-1" for="pg-day">Ngày chạy xoá mỗi tháng (lúc 2 giờ sáng)</label><select class="form-select" id="pg-day">' +
+      Array.apply(null, Array(28)).map(function (_, i) { return '<option value="' + (i + 1) + '"' + (String(i + 1) === d0 ? ' selected' : '') + '>Ngày ' + (i + 1) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div id="pg-preview" class="mt-3 small"></div></div><div class="card-footer bg-white text-end"><button class="btn btn-primary" id="pg-save">Lưu</button></div></div></div>';
+    el.appendChild(box);
+    var val = function () { return { months: $('#pg-months', box).value, day: $('#pg-day', box).value }; };
+    var preview = function () {
+      var out = $('#pg-preview', box), v = val();
+      if (v.months === '0') { out.innerHTML = '<div class="text-muted">Đang tắt: giấy tờ chỉ bị xoá khi bạn bấm xoá trong app.</div>'; return; }
+      out.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Đang tính…';
+      call('idDocs.preview', v, { silent: true }).then(function (r) {
+        out.innerHTML = '<div class="mb-2">Lần xoá tới: <b>' + dmy(r.nextRun) + '</b> lúc 2 giờ sáng. ' +
+          (r.tenants.length ? 'Theo số đang chọn sẽ xoá <b>' + r.files + ' ảnh</b> của <b>' + r.tenants.length + ' khách</b>:' : 'Theo số đang chọn chưa có khách nào đến hạn xoá.') + '</div>' +
+          (r.tenants.length ? '<div class="table-wrap"><table class="table table-sm mb-0"><thead><tr><th>Khách</th><th>Rời đi</th><th>Đến hạn xoá</th><th class="text-end">Số ảnh</th></tr></thead><tbody>' +
+            r.tenants.map(function (t) { return '<tr><td>' + esc(t.FullName) + '</td><td>' + esc(t.leftDate) + '</td><td>' + esc(t.dueDate) + '</td><td class="text-end">' + t.files + '</td></tr>'; }).join('') +
+            '</tbody></table></div>' : '') +
+          '<div class="text-muted mt-2">Ảnh đã xoá không khôi phục được. Muốn giữ của ai, hãy tải ảnh về trước ngày xoá. Mỗi lần xoá đều ghi vào nhật ký.</div>' +
+          (val().months !== m0 || val().day !== d0 ? '<div class="text-warning mt-1">Chưa lưu: bấm Lưu để áp dụng.</div>' : '');
+      }).catch(function (e) { out.innerHTML = '<div class="text-danger">' + esc(e.message) + '</div>'; });
+    };
+    $('#pg-months', box).onchange = preview; $('#pg-day', box).onchange = preview;
+    $('#pg-save', box).onclick = function () {
+      var v = val();
+      call('settings.save', { ID_DOC_RETENTION_MONTHS: v.months, ID_DOC_PURGE_DAY: v.day }).then(function (st) {
+        S.boot.settings = st; m0 = v.months; d0 = v.day; toast(v.months === '0' ? 'Đã tắt tự xoá giấy tờ tuỳ thân.' : 'Đã lưu: tự xoá sau ' + v.months + ' tháng, chạy ngày ' + v.day + ' hằng tháng.', 'ok'); preview();
+      }).catch(fail);
+    };
+    preview();
+  }`, 'tự xoá giấy tờ tuỳ thân');
+
 let index = read('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, n) => (n === 'JavaScript' ? js : read(n + '.html')));
 const APP_NAME = 'Quản lý phòng trọ';
 const CONFIG_LOADER = `<script>document.write('<script src="config.js?t=' + Date.now() + '"><\\/script>');</script>`;

@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.7 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.8 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -6773,469 +6773,6 @@ async function presignGet(env, key, downloadName) {
 }
 __name(presignGet, "presignGet");
 
-// worker/src/version.js
-var APP_VERSION = "2.0.0-b2.7";
-
-// worker/src/config.js
-var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
-var CALC_TYPES = ["METER_ELEC", "ELEC_EVN", "METER_WATER", "WATER_BILL", "PER_PERSON", "PER_ROOM", "OPTIONAL"];
-var DOC_TYPES = [
-  ["PHONG", "\u1EA2nh ph\xF2ng \u0111\u0103ng tin"],
-  ["CCCD-TRUOC", "CCCD m\u1EB7t tr\u01B0\u1EDBc"],
-  ["CCCD-SAU", "CCCD m\u1EB7t sau"],
-  ["KETHON", "Gi\u1EA5y \u0111\u0103ng k\xFD k\u1EBFt h\xF4n"],
-  ["KHAISINH", "Gi\u1EA5y khai sinh"],
-  ["GIAYTO-KHAC", "Gi\u1EA5y t\u1EDD kh\xE1c"],
-  ["HOPDONG-KY", "H\u1EE3p \u0111\u1ED3ng \u0111\xE3 k\xFD"],
-  ["HOPDONG-IN", "H\u1EE3p \u0111\u1ED3ng in t\u1EEB m\u1EABu"],
-  ["PHULUC-KY", "Gia h\u1EA1n / ph\u1EE5 l\u1EE5c \u0111\xE3 k\xFD"],
-  ["NHANPHONG", "\u1EA2nh nh\u1EADn ph\xF2ng"],
-  ["TRAPHONG", "\u1EA2nh tr\u1EA3 ph\xF2ng"],
-  ["TAMTRU", "H\u1ED3 s\u01A1 t\u1EA1m tr\xFA"],
-  ["DONGHO", "\u1EA2nh \u0111\u1ED3ng h\u1ED3"],
-  ["HOADON-DIEN", "\u1EA2nh ho\xE1 \u0111\u01A1n ti\u1EC1n \u0111i\u1EC7n"],
-  ["HOADON-NUOC", "\u1EA2nh ho\xE1 \u0111\u01A1n ti\u1EC1n n\u01B0\u1EDBc"],
-  ["HOADON", "Ho\xE1 \u0111\u01A1n PDF"],
-  ["CHUNGTU", "Ch\u1EE9ng t\u1EEB chi ph\xED"],
-  ["LOGO", "Logo"],
-  ["WATERMARK", "Watermark"]
-].map(([value, label]) => ({ value, label }));
-var REMIND_SETTINGS = {
-  REMIND_BASE: ["PAY_DAY", "M\u1ED1c nh\u1EAFc g\u1EEDi ho\xE1 \u0111\u01A1n"],
-  PAYDAY_DAU_THANG: ["5", 'K\u1EF3 thu "\u0110\u1EA7u th\xE1ng": thu ch\u1EADm nh\u1EA5t ng\xE0y'],
-  DUE_BASE: ["PAY_DAY", "H\u1EA1n thanh to\xE1n ho\xE1 \u0111\u01A1n"],
-  REMIND_METER_BEFORE: ["3", "Nh\u1EAFc ch\u1ED1t \u0111i\u1EC7n n\u01B0\u1EDBc tr\u01B0\u1EDBc m\u1ED1c (ng\xE0y)"],
-  REMIND_INVOICE_BEFORE: ["2", "Nh\u1EAFc g\u1EEDi ho\xE1 \u0111\u01A1n tr\u01B0\u1EDBc m\u1ED1c (ng\xE0y)"],
-  REMIND_PAY_BEFORE: ["2", "Nh\u1EAFc thu ti\u1EC1n tr\u01B0\u1EDBc h\u1EA1n thanh to\xE1n (ng\xE0y)"],
-  REMIND_PAY_AFTER: ["0", "B\xE1o qu\xE1 h\u1EA1n thu ti\u1EC1n sau h\u1EA1n thanh to\xE1n (ng\xE0y)"],
-  REMIND_CONTRACT_END: ["30", "Nh\u1EAFc h\u1EE3p \u0111\u1ED3ng s\u1EAFp h\u1EBFt h\u1EA1n tr\u01B0\u1EDBc (ng\xE0y)"],
-  REMIND_RESIDENCE: ["15", "Nh\u1EAFc t\u1EA1m tr\xFA s\u1EAFp h\u1EBFt h\u1EA1n tr\u01B0\u1EDBc (ng\xE0y)"]
-};
-var OWNER_KEYS = ["NAME", "DOB", "IDNO", "ID_DATE", "ID_PLACE", "ADDRESS", "PHONE"];
-var EDITABLE_SETTINGS = [
-  "APP_NAME",
-  "WATERMARK_TEXT",
-  "BILLING_DAY",
-  "INVOICE_DUE_DAYS",
-  "LOGO_FILE_ID",
-  "WATERMARK_PAID_ID",
-  "WATERMARK_UNPAID_ID",
-  "EVN_TIERS",
-  "EVN_VAT",
-  "CONTRACT_TEMPLATE"
-].concat(["OWNER", "OWNER2", "OWNER3"].flatMap((p) => OWNER_KEYS.map((k) => p + "_" + k)));
-var bool = /* @__PURE__ */ __name((v2) => v2 === true || v2 === "true" || v2 === 1 || v2 === "1" || v2 === "TRUE", "bool");
-async function getConfig(q3) {
-  const [settingsRows, blocks, rooms, fees, lists, permissions2] = await Promise.all([
-    all(q3, "settings"),
-    all(q3, "blocks", "", [], '"block_id"'),
-    all(q3, "rooms", "", [], '"block_id", "room_no"'),
-    all(q3, "fees", "", [], '"scope", "scope_id", "order" NULLS LAST, "fee_id"'),
-    all(q3, "lists", "", [], '"list_name", "order" NULLS LAST'),
-    all(q3, "permissions", "", [], '"permission"')
-  ]);
-  const settings = {};
-  for (const r of settingsRows)
-    settings[r.Key] = r.Value == null ? "" : r.Value;
-  return { settings, Blocks: blocks, Rooms: rooms, Fees: fees, Lists: lists, Permissions: permissions2 };
-}
-__name(getConfig, "getConfig");
-async function fileUrl(q3, env, id) {
-  if (!id)
-    return "";
-  const rows = await q3(`SELECT "r2_key", "thumb_key" FROM "files" WHERE ("file_id" = $1 OR "drive_file_id" = $1) AND "r2_key" IS NOT NULL LIMIT 1`, [id]);
-  if (!rows[0])
-    return "";
-  try {
-    return await presignGet(env, rows[0].r2_key);
-  } catch (e) {
-    return "";
-  }
-}
-__name(fileUrl, "fileUrl");
-async function bootstrap(q3, env, user) {
-  const cfg = await getConfig(q3);
-  const blocks = cfg.Blocks.filter((b3) => canSeeBlock(user, b3.BlockID));
-  const blockIds = new Set(blocks.map((b3) => b3.BlockID));
-  let rooms = cfg.Rooms.filter((r) => blockIds.has(r.BlockID));
-  if (!user.perms.ROOM_VIEW)
-    rooms = [];
-  const roomIds = new Set(rooms.map((r) => r.RoomID));
-  const canConfig = !!user.perms.CONFIG_EDIT;
-  return {
-    version: APP_VERSION,
-    user: { username: user.username, fullName: user.fullName, role: user.role, scope: user.scope, perms: user.perms },
-    settings: canConfig ? cfg.settings : { APP_NAME: cfg.settings.APP_NAME, WATERMARK_TEXT: cfg.settings.WATERMARK_TEXT },
-    blocks,
-    rooms: rooms.map((r) => {
-      const o = Object.assign({}, r);
-      if (!user.perms.ROOM_EDIT && !user.perms.TENANT_VIEW)
-        delete o.WifiPassword;
-      return o;
-    }),
-    fees: cfg.Fees.filter((f) => f.Scope === "BLOCK" ? blockIds.has(f.ScopeID) : roomIds.has(f.ScopeID)),
-    lists: cfg.Lists,
-    permissions: canConfig ? cfg.Permissions : [],
-    roles: ROLES,
-    docTypes: DOC_TYPES,
-    logo: await fileUrl(q3, env, cfg.settings.LOGO_FILE_ID),
-    alerts: null
-    // index.js điền khi mở app kèm cảnh báo
-  };
-}
-__name(bootstrap, "bootstrap");
-function normEvnTiers(s) {
-  const parts = String(s || "").split(/[,;\n]+/).map((x2) => x2.trim()).filter(Boolean);
-  if (!parts.length)
-    throw new AppError("Nh\u1EADp \xEDt nh\u1EA5t 1 b\u1EADc gi\xE1 \u0111i\u1EC7n.");
-  return parts.map((x2, i) => {
-    const m = /^(\d*)\s*:\s*([\d.]+)$/.exec(x2.replace(/\s/g, ""));
-    if (!m)
-      throw new AppError('B\u1EADc gi\xE1 \u0111i\u1EC7n "' + x2 + '" sai d\u1EA1ng. V\xED d\u1EE5: 50:1984');
-    const kwh = Number(m[1] || 0), price = Number(String(m[2]).replace(/\./g, ""));
-    if (!price)
-      throw new AppError("\u0110\u01A1n gi\xE1 b\u1EADc " + (i + 1) + " ph\u1EA3i l\u1EDBn h\u01A1n 0.");
-    if (!kwh && i < parts.length - 1)
-      throw new AppError("Ch\u1EC9 b\u1EADc cu\u1ED1i \u0111\u01B0\u1EE3c \u0111\u1EC3 0 (ph\u1EA7n c\xF2n l\u1EA1i).");
-    return (i === parts.length - 1 ? 0 : kwh) + ":" + price;
-  }).join(",");
-}
-__name(normEvnTiers, "normEvnTiers");
-function normRemindSettings(p) {
-  for (const k of Object.keys(REMIND_SETTINGS)) {
-    if (p[k] == null || String(p[k]).trim() === "")
-      continue;
-    if (k === "REMIND_BASE") {
-      if (!["PAY_DAY", "BILLING_DAY"].includes(p[k]))
-        throw new AppError("M\u1ED1c nh\u1EAFc kh\xF4ng h\u1EE3p l\u1EC7.");
-      continue;
-    }
-    if (k === "DUE_BASE") {
-      if (!["PAY_DAY", "ISSUE"].includes(p[k]))
-        throw new AppError("C\xE1ch t\xEDnh h\u1EA1n thanh to\xE1n kh\xF4ng h\u1EE3p l\u1EC7.");
-      continue;
-    }
-    if (!/^\s*\d+\s*$/.test(String(p[k])))
-      throw new AppError(REMIND_SETTINGS[k][1] + ": nh\u1EADp s\u1ED1 ng\xE0y t\u1EEB 0 \u0111\u1EBFn 90.");
-    const n = toNum(p[k]);
-    if (!(n >= 0 && n <= 90) || Math.round(n) !== n)
-      throw new AppError(REMIND_SETTINGS[k][1] + ": nh\u1EADp s\u1ED1 ng\xE0y t\u1EEB 0 \u0111\u1EBFn 90.");
-    if (k === "PAYDAY_DAU_THANG" && !(n >= 1 && n <= 28))
-      throw new AppError('Ng\xE0y thu "\u0110\u1EA7u th\xE1ng" ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 28.');
-    p[k] = String(n);
-  }
-}
-__name(normRemindSettings, "normRemindSettings");
-async function saveSettings(q3, user, p) {
-  p = Object.assign({}, p);
-  normRemindSettings(p);
-  if (p.EVN_TIERS != null)
-    p.EVN_TIERS = normEvnTiers(p.EVN_TIERS);
-  if (p.EVN_VAT != null && !(toNum(p.EVN_VAT) >= 0 && toNum(p.EVN_VAT) <= 20))
-    throw new AppError("Thu\u1EBF GTGT ti\u1EC1n \u0111i\u1EC7n 0\u201320%.");
-  for (const k of Object.keys(p)) {
-    if (!EDITABLE_SETTINGS.includes(k) && !Object.prototype.hasOwnProperty.call(REMIND_SETTINGS, k))
-      continue;
-    const v2 = String(p[k] == null ? "" : p[k]).trim();
-    await q3(`INSERT INTO "settings" ("key", "value", "note", "updated_at", "updated_by") VALUES ($1, $2, '', now(), $3)
-             ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updated_at" = now(), "updated_by" = EXCLUDED."updated_by"`, [k, v2, user.username]);
-  }
-  await audit(q3, user, "UPDATE", "Settings", "", p);
-  return (await getConfig(q3)).settings;
-}
-__name(saveSettings, "saveSettings");
-function setPayCycle(rec, p) {
-  const c = ["DAU_THANG", "CUOI_THANG", "TUY_CHINH"].includes(p.PayCycle) ? p.PayCycle : "DAU_THANG";
-  const day = Math.round(toNum(p.PayDay));
-  if (c === "TUY_CHINH" && !(day >= 1 && day <= 28))
-    throw new AppError("Ng\xE0y thu ti\u1EC1n tu\u1EF3 ch\u1EC9nh ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 28.");
-  rec.PayCycle = c;
-  rec.PayDay = c === "TUY_CHINH" ? day : "";
-}
-__name(setPayCycle, "setPayCycle");
-var optNum = /* @__PURE__ */ __name((v2) => v2 === "" || v2 == null ? "" : toNum(v2), "optNum");
-async function saveBlock(q3, user, p) {
-  const id = String(p.BlockID || "").trim().toUpperCase();
-  if (!/^[A-Z0-9]{2,10}$/.test(id))
-    throw new AppError("M\xE3 d\xE3y 2\u201310 k\xFD t\u1EF1 ch\u1EEF/s\u1ED1, v\xED d\u1EE5 HANI.");
-  if (!p.BlockName)
-    throw new AppError("Nh\u1EADp t\xEAn d\xE3y.");
-  const rec = {
-    BlockID: id,
-    BlockName: p.BlockName,
-    Address: p.Address || "",
-    Contact1Name: p.Contact1Name || "",
-    Contact1Phone: p.Contact1Phone || "",
-    Contact2Name: p.Contact2Name || "",
-    Contact2Phone: p.Contact2Phone || "",
-    BankName: p.BankName || "",
-    BankBin: String(p.BankBin || "").replace(/\D/g, ""),
-    BankAccountNo: String(p.BankAccountNo || "").replace(/\s/g, ""),
-    BankAccountName: String(p.BankAccountName || "").toUpperCase(),
-    Note: p.Note || "",
-    Active: p.Active !== false,
-    DepositDefault: optNum(p.DepositDefault)
-  };
-  setPayCycle(rec, p);
-  if (p.ContractTemplate !== void 0)
-    rec.ContractTemplate = p.ContractTemplate || "";
-  if (p.OwnerProfile !== void 0)
-    rec.OwnerProfile = ["1", "2", "3"].includes(String(p.OwnerProfile)) ? String(p.OwnerProfile) : "1";
-  if (p.DepositRefundDays !== void 0)
-    rec.DepositRefundDays = optNum(p.DepositRefundDays);
-  if (p.ExtraPersonFee !== void 0)
-    rec.ExtraPersonFee = optNum(p.ExtraPersonFee);
-  const isNew = !await findBy(q3, "blocks", "BlockID", id);
-  if (isNew && p._isNew === false)
-    throw new AppError("D\xE3y kh\xF4ng t\u1ED3n t\u1EA1i.");
-  if (!isNew && p._isNew)
-    throw new AppError("M\xE3 d\xE3y " + id + " \u0111\xE3 t\u1ED3n t\u1EA1i.");
-  const out = await upsert(q3, "blocks", rec, user);
-  await audit(q3, user, isNew ? "CREATE" : "UPDATE", "Block", id, rec);
-  return out;
-}
-__name(saveBlock, "saveBlock");
-async function blockFeeMap(q3, blockId) {
-  const today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-  const map = {};
-  for (const f of await all(q3, "fees", `"scope" = 'BLOCK' AND "scope_id" = $1 AND "active"`, [blockId])) {
-    if (f.EffectiveFrom && f.EffectiveFrom > today)
-      continue;
-    const k = String(f.FeeName).trim().toLowerCase();
-    if (!map[k] || String(f.EffectiveFrom || "") > String(map[k].EffectiveFrom || ""))
-      map[k] = f;
-  }
-  return map;
-}
-__name(blockFeeMap, "blockFeeMap");
-var roomFeeRows = /* @__PURE__ */ __name((q3, roomId) => all(q3, "fees", `"scope" = 'ROOM' AND "scope_id" = $1`, [roomId], '"order" NULLS LAST, "fee_id"'), "roomFeeRows");
-async function saveRoomFees(q3, user, roomId, blockId, list2) {
-  const base = await blockFeeMap(q3, blockId);
-  const mine = await roomFeeRows(q3, roomId);
-  const byName = Object.fromEntries(mine.map((f) => [String(f.FeeName).trim().toLowerCase(), f]));
-  const seen = {}, del = [];
-  for (const x2 of list2) {
-    const name = String(x2.FeeName || "").trim();
-    if (!name)
-      continue;
-    const k = name.toLowerCase();
-    seen[k] = true;
-    const want = { CalcType: CALC_TYPES.includes(x2.CalcType) ? x2.CalcType : "PER_ROOM", UnitPrice: toNum(x2.UnitPrice), Unit: x2.Unit || "", Free: bool(x2.Free) };
-    const b3 = base[k], cur = byName[k];
-    const same = b3 && b3.CalcType === want.CalcType && toNum(b3.UnitPrice) === want.UnitPrice && !!b3.Free === want.Free;
-    if (same) {
-      if (cur)
-        del.push(cur.FeeID);
-      continue;
-    }
-    if (cur)
-      await update(q3, "fees", "FeeID", cur.FeeID, Object.assign(want, { Active: true }), user);
-    else {
-      await insert(q3, "fees", Object.assign({
-        FeeID: await nextId(q3, "FEE"),
-        Scope: "ROOM",
-        ScopeID: roomId,
-        FeeName: name,
-        EffectiveFrom: null,
-        Active: true,
-        Order: b3 ? b3.Order : null
-      }, want), user);
-    }
-  }
-  for (const f of mine)
-    if (!seen[String(f.FeeName).trim().toLowerCase()])
-      del.push(f.FeeID);
-  if (del.length)
-    await q3('DELETE FROM "fees" WHERE "fee_id" = ANY($1)', [del]);
-}
-__name(saveRoomFees, "saveRoomFees");
-async function saveRoom(q3, user, p) {
-  p = Object.assign({}, p);
-  const blockId = String(p.BlockID || "").toUpperCase();
-  const block = await findBy(q3, "blocks", "BlockID", blockId);
-  if (!block)
-    throw new AppError("Ch\u1ECDn d\xE3y h\u1EE3p l\u1EC7.");
-  if (!p.PayCycle) {
-    p.PayCycle = block.PayCycle || "DAU_THANG";
-    p.PayDay = block.PayDay;
-  }
-  if ((p.DepositDefault === "" || p.DepositDefault == null) && !p.RoomID)
-    p.DepositDefault = block.DepositDefault != null ? block.DepositDefault : p.BaseRent;
-  requirePerm(user, "ROOM_EDIT", blockId);
-  const roomNo = String(p.RoomNo || "").trim().toUpperCase().replace(/\s+/g, "");
-  if (!roomNo)
-    throw new AppError("Nh\u1EADp s\u1ED1 ph\xF2ng.");
-  const id = p.RoomID || blockId + "-" + roomNo;
-  const rec = {
-    RoomID: id,
-    BlockID: blockId,
-    RoomNo: roomNo,
-    Floor: p.Floor || "",
-    AreaM2: toNum(p.AreaM2) || "",
-    MaxPeople: toNum(p.MaxPeople) || "",
-    BaseRent: toNum(p.BaseRent),
-    DepositDefault: toNum(p.DepositDefault),
-    WifiSSID: p.WifiSSID || "",
-    WifiPassword: p.WifiPassword || "",
-    Amenities: p.Amenities || "",
-    Description: p.Description || "",
-    Active: p.Active !== false
-  };
-  setPayCycle(rec, p);
-  if (p.Status === "TRONG" || p.Status === "BAO_TRI")
-    rec.Status = p.Status;
-  if (p.CoverFileId !== void 0)
-    rec.CoverFileId = p.CoverFileId;
-  if (p.ContractTemplate !== void 0)
-    rec.ContractTemplate = p.ContractTemplate || "";
-  const existing = await findBy(q3, "rooms", "RoomID", id);
-  if (!p.RoomID && existing)
-    throw new AppError("Ph\xF2ng " + id + " \u0111\xE3 t\u1ED3n t\u1EA1i.");
-  if (existing && existing.BlockID !== blockId)
-    throw new AppError("Kh\xF4ng \u0111\u1ED5i d\xE3y c\u1EE7a ph\xF2ng \u0111\xE3 c\xF3.");
-  if (existing && (existing.Status === "DA_COC" || existing.Status === "DANG_THUE"))
-    delete rec.Status;
-  if (!existing && !rec.Status)
-    rec.Status = "TRONG";
-  const out = await upsert(q3, "rooms", rec, user);
-  if (p.fees)
-    await saveRoomFees(q3, user, id, blockId, p.fees);
-  await audit(q3, user, existing ? "UPDATE" : "CREATE", "Room", id, rec);
-  return { room: out, fees: await roomFeeRows(q3, id) };
-}
-__name(saveRoom, "saveRoom");
-async function saveFee(q3, user, p) {
-  if (!CALC_TYPES.includes(p.CalcType))
-    throw new AppError("C\xE1ch t\xEDnh kh\xF4ng h\u1EE3p l\u1EC7.");
-  if (p.Scope !== "BLOCK" && p.Scope !== "ROOM")
-    throw new AppError("Ph\u1EA1m vi kh\xF4ng h\u1EE3p l\u1EC7.");
-  const scope = p.Scope === "BLOCK" ? await findBy(q3, "blocks", "BlockID", p.ScopeID) : await findBy(q3, "rooms", "RoomID", p.ScopeID);
-  if (!scope)
-    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y " + p.ScopeID);
-  if (!p.FeeName)
-    throw new AppError("Nh\u1EADp t\xEAn kho\u1EA3n ph\xED.");
-  const rec = {
-    FeeID: p.FeeID || await nextId(q3, "FEE"),
-    Scope: p.Scope,
-    ScopeID: p.ScopeID,
-    FeeName: String(p.FeeName).trim(),
-    CalcType: p.CalcType,
-    UnitPrice: toNum(p.UnitPrice),
-    Unit: p.Unit || "",
-    EffectiveFrom: p.EffectiveFrom ? String(p.EffectiveFrom).slice(0, 10) : "",
-    Active: p.Active !== false,
-    Free: p.Free === true,
-    Order: p.Order === "" || p.Order == null ? "" : toNum(p.Order)
-  };
-  const out = await upsert(q3, "fees", rec, user);
-  await audit(q3, user, p.FeeID ? "UPDATE" : "CREATE", "Fee", rec.FeeID, rec);
-  return out;
-}
-__name(saveFee, "saveFee");
-async function deleteFee(q3, user, p) {
-  const f = await findBy(q3, "fees", "FeeID", p.FeeID);
-  if (!f)
-    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y kho\u1EA3n ph\xED.");
-  await q3('DELETE FROM "fees" WHERE "fee_id" = $1', [p.FeeID]);
-  await audit(q3, user, "DELETE", "Fee", p.FeeID, f);
-  return true;
-}
-__name(deleteFee, "deleteFee");
-function validatePassword(pw) {
-  if (!pw || String(pw).length < 8)
-    throw new AppError("M\u1EADt kh\u1EA9u t\u1ED1i thi\u1EC3u 8 k\xFD t\u1EF1.");
-}
-__name(validatePassword, "validatePassword");
-async function changePassword(q3, user, p) {
-  const u = await findBy(q3, "users", "Username", user.username);
-  if (!u || !(await verifyPassword(u, String(p.oldPassword || ""))).ok)
-    throw new AppError("M\u1EADt kh\u1EA9u c\u0169 kh\xF4ng \u0111\xFAng.");
-  validatePassword(p.newPassword);
-  await update(q3, "users", "Username", user.username, { PasswordHash: await pbkdf2Hash(String(p.newPassword)), Salt: "" }, user);
-  return true;
-}
-__name(changePassword, "changePassword");
-var hideSecret = /* @__PURE__ */ __name((u) => {
-  const o = Object.assign({}, u);
-  delete o.PasswordHash;
-  delete o.Salt;
-  return o;
-}, "hideSecret");
-async function listUsers(q3) {
-  const users = await all(q3, "users", "", [], '"username"');
-  const locked = new Set((await q3(`SELECT "username" FROM "login_fails" WHERE "locked_until" > now()`)).map((r) => r.username));
-  return users.map((u) => Object.assign(hideSecret(u), { Locked: locked.has(String(u.Username).toLowerCase()) }));
-}
-__name(listUsers, "listUsers");
-async function unlockUser(q3, user, p) {
-  const username = String(p.Username || "").trim().toLowerCase();
-  if (!username)
-    throw new AppError("Thi\u1EBFu t\xEAn \u0111\u0103ng nh\u1EADp.");
-  await q3('DELETE FROM "login_fails" WHERE "username" = $1', [username]);
-  await audit(q3, user, "UNLOCK", "User", username, {});
-  return true;
-}
-__name(unlockUser, "unlockUser");
-async function saveUser(q3, user, p) {
-  requirePerm(user, "USER_EDIT");
-  const username = String(p.Username || "").trim().toLowerCase();
-  if (!/^[a-z0-9._-]{3,30}$/.test(username))
-    throw new AppError("T\xEAn \u0111\u0103ng nh\u1EADp 3\u201330 k\xFD t\u1EF1: ch\u1EEF th\u01B0\u1EDDng, s\u1ED1, . _ -");
-  if (!ROLES.includes(p.Role))
-    throw new AppError("Vai tr\xF2 kh\xF4ng h\u1EE3p l\u1EC7.");
-  const existing = await findBy(q3, "users", "Username", username);
-  const rec = {
-    Username: username,
-    FullName: p.FullName || "",
-    Phone: p.Phone || "",
-    Role: p.Role,
-    BlockScope: String(p.BlockScope || "*").toUpperCase().replace(/\s+/g, ""),
-    Active: bool(p.Active)
-  };
-  if (!existing || p.Password) {
-    validatePassword(p.Password);
-    rec.PasswordHash = await pbkdf2Hash(String(p.Password));
-    rec.Salt = "";
-  }
-  if (existing && existing.Username === user.username && (!rec.Active || rec.Role !== "ADMIN")) {
-    throw new AppError("Kh\xF4ng th\u1EC3 t\u1EF1 kho\xE1 ho\u1EB7c h\u1EA1 quy\u1EC1n t\xE0i kho\u1EA3n \u0111ang \u0111\u0103ng nh\u1EADp.");
-  }
-  const out = existing ? await update(q3, "users", "Username", username, rec, user) : await insert(q3, "users", rec, user);
-  if (!existing || p.Password)
-    await q3('DELETE FROM "login_fails" WHERE "username" = $1', [username]);
-  await audit(q3, user, existing ? "UPDATE" : "CREATE", "User", username, { role: rec.Role, scope: rec.BlockScope, active: rec.Active });
-  return hideSecret(out);
-}
-__name(saveUser, "saveUser");
-async function savePermissions(q3, user, p) {
-  const m = p && p.matrix;
-  if (!m || typeof m !== "object")
-    throw new AppError("Thi\u1EBFu d\u1EEF li\u1EC7u ph\xE2n quy\u1EC1n.");
-  const changed = [];
-  for (const r of await all(q3, "permissions")) {
-    const want = m[r.Permission];
-    if (!want)
-      continue;
-    const patch = {};
-    let diff = false;
-    for (const role of ROLES) {
-      const v2 = role === "ADMIN" ? true : want[role] === true;
-      if (v2 !== !!r[role])
-        diff = true;
-      patch[role] = v2;
-    }
-    if (!diff)
-      continue;
-    await update(q3, "permissions", "Permission", r.Permission, patch, user);
-    changed.push(r.Permission);
-  }
-  clearPermCache();
-  if (changed.length)
-    await audit(q3, user, "UPDATE", "Permissions", "", { changed, matrix: m });
-  return { changed: changed.length, permissions: (await getConfig(q3)).Permissions };
-}
-__name(savePermissions, "savePermissions");
-
 // worker/src/tenants.js
 var CONTRACT_ACTIVE = ["DA_COC", "DANG_THUE"];
 var ID_FIELDS = ["DOB", "IdNo", "IdIssueDate", "IdIssuePlace", "PermanentAddress"];
@@ -7267,7 +6804,7 @@ function needDate(v2, label) {
 }
 __name(needDate, "needDate");
 var digits = /* @__PURE__ */ __name((v2) => String(v2 == null ? "" : v2).replace(/\D/g, ""), "digits");
-var optNum2 = /* @__PURE__ */ __name((v2) => v2 === "" || v2 == null ? "" : toNum(v2), "optNum");
+var optNum = /* @__PURE__ */ __name((v2) => v2 === "" || v2 == null ? "" : toNum(v2), "optNum");
 function dmyVi(v2) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v2 || ""));
   return m ? m[3] + "/" + m[2] + "/" + m[1] : String(v2 || "");
@@ -7279,7 +6816,7 @@ function prevDay(s) {
   return d2.getUTCFullYear() + "-" + pad2(d2.getUTCMonth() + 1) + "-" + pad2(d2.getUTCDate());
 }
 __name(prevDay, "prevDay");
-var bool2 = /* @__PURE__ */ __name((v2) => v2 === true || String(v2).toUpperCase() === "TRUE" || v2 === 1 || v2 === "1", "bool");
+var bool = /* @__PURE__ */ __name((v2) => v2 === true || String(v2).toUpperCase() === "TRUE" || v2 === 1 || v2 === "1", "bool");
 function jsonObj(s) {
   try {
     const o = s ? JSON.parse(s) : {};
@@ -7474,8 +7011,8 @@ async function createContract(q3, user, p) {
     DepositRefund: "",
     DepositRefundDate: "",
     Note: p.Note || "",
-    DepositRefundDays: optNum2(p.DepositRefundDays),
-    ExtraPersonFee: optNum2(p.ExtraPersonFee)
+    DepositRefundDays: optNum(p.DepositRefundDays),
+    ExtraPersonFee: optNum(p.ExtraPersonFee)
   };
   if (p.FeePrices !== void 0)
     c.FeePrices = feePricesJson(p.FeePrices);
@@ -7509,9 +7046,9 @@ async function updateContract(q3, user, p) {
     Note: p.Note || ""
   };
   if (p.DepositRefundDays !== void 0)
-    patch.DepositRefundDays = optNum2(p.DepositRefundDays);
+    patch.DepositRefundDays = optNum(p.DepositRefundDays);
   if (p.ExtraPersonFee !== void 0)
-    patch.ExtraPersonFee = optNum2(p.ExtraPersonFee);
+    patch.ExtraPersonFee = optNum(p.ExtraPersonFee);
   if (p.FeePrices !== void 0)
     patch.FeePrices = feePricesJson(p.FeePrices);
   await update(q3, "contracts", "ContractID", c.ContractID, patch, user);
@@ -7700,7 +7237,7 @@ async function saveResidence(q3, user, p) {
     Note: p.Note || "",
     Done: done
   };
-  if (done && !(cur && bool2(cur.Done))) {
+  if (done && !(cur && bool(cur.Done))) {
     rec.DoneBy = user.username;
     rec.DoneAt = (/* @__PURE__ */ new Date()).toISOString();
   }
@@ -7716,7 +7253,7 @@ __name(saveResidence, "saveResidence");
 function effectiveFees(fees, room, d2) {
   const pick = {};
   for (const f of fees) {
-    if (!bool2(f.Active))
+    if (!bool(f.Active))
       continue;
     const forRoom = f.Scope === "ROOM" && f.ScopeID === room.RoomID;
     const forBlock = f.Scope === "BLOCK" && f.ScopeID === room.BlockID;
@@ -7751,7 +7288,7 @@ function feesSnapshot(fees, room, d2, feePrices) {
     CalcType: f.CalcType,
     UnitPrice: toNum(f.UnitPrice),
     Unit: f.Unit || "",
-    Free: bool2(f.Free),
+    Free: bool(f.Free),
     Order: f.Order,
     FeeID: f.FeeID
   })));
@@ -7808,8 +7345,8 @@ async function amendContract(q3, user, p) {
     DepositAmount: p.DepositAmount === "" || p.DepositAmount == null ? toNum(last.DepositAmount) : toNum(p.DepositAmount),
     OptionalFees: p.OptionalFees === void 0 ? last.OptionalFees || "" : optionalFeesJson(p.OptionalFees),
     FeePrices: p.FeePrices === void 0 ? last.FeePrices || "" : feePricesJson(p.FeePrices),
-    ExtraPersonFee: p.ExtraPersonFee === void 0 ? last.ExtraPersonFee : optNum2(p.ExtraPersonFee),
-    DepositRefundDays: p.DepositRefundDays === void 0 ? last.DepositRefundDays : optNum2(p.DepositRefundDays)
+    ExtraPersonFee: p.ExtraPersonFee === void 0 ? last.ExtraPersonFee : optNum(p.ExtraPersonFee),
+    DepositRefundDays: p.DepositRefundDays === void 0 ? last.DepositRefundDays : optNum(p.DepositRefundDays)
   };
   const norm = /* @__PURE__ */ __name((v3) => typeof v3 === "number" ? String(v3) : str(v3), "norm");
   const priceChanged = TERM_FIELDS.some((k) => norm(next[k]) !== norm(last[k]));
@@ -7853,6 +7390,606 @@ async function syncLatestVersion(q3, user, c, patch) {
   await update(q3, "contract_versions", "VersionID", last.VersionID, vp, user);
 }
 __name(syncLatestVersion, "syncLatestVersion");
+
+// worker/src/purge.js
+var ACTIVE = ["DA_COC", "DANG_THUE"];
+function purgeCfg(settings) {
+  const m = Math.round(toNum(settings.ID_DOC_RETENTION_MONTHS));
+  const d2 = Math.round(toNum(settings.ID_DOC_PURGE_DAY));
+  return { months: m > 0 ? m : 0, day: d2 >= 1 && d2 <= 28 ? d2 : 1 };
+}
+__name(purgeCfg, "purgeCfg");
+function normPurgeSettings(p) {
+  if (p.ID_DOC_RETENTION_MONTHS != null && String(p.ID_DOC_RETENTION_MONTHS).trim() !== "") {
+    const n = Number(p.ID_DOC_RETENTION_MONTHS);
+    if (!(Number.isInteger(n) && n >= 0 && n <= 120))
+      throw new AppError("S\u1ED1 th\xE1ng gi\u1EEF gi\u1EA5y t\u1EDD tu\u1EF3 th\xE2n: 0 (kh\xF4ng t\u1EF1 xo\xE1) \u0111\u1EBFn 120.");
+    p.ID_DOC_RETENTION_MONTHS = String(n);
+  }
+  if (p.ID_DOC_PURGE_DAY != null && String(p.ID_DOC_PURGE_DAY).trim() !== "") {
+    const n = Number(p.ID_DOC_PURGE_DAY);
+    if (!(Number.isInteger(n) && n >= 1 && n <= 28))
+      throw new AppError("Ng\xE0y ch\u1EA1y t\u1EF1 xo\xE1 ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 28.");
+    p.ID_DOC_PURGE_DAY = String(n);
+  }
+}
+__name(normPurgeSettings, "normPurgeSettings");
+function addMonths(d2, n) {
+  const [y2, m, day] = d2.split("-").map(Number);
+  const t = new Date(Date.UTC(y2, m - 1 + n, 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  t.setUTCDate(Math.min(day, last));
+  return t.toISOString().slice(0, 10);
+}
+__name(addMonths, "addMonths");
+function nextRunDate(today, day) {
+  const cur = today.slice(0, 8) + String(day).padStart(2, "0");
+  return cur >= today ? cur : addMonths(cur, 1);
+}
+__name(nextRunDate, "nextRunDate");
+var ymd = /* @__PURE__ */ __name((v2) => v2 ? String(v2 instanceof Date ? v2.toISOString() : v2).slice(0, 10) : "", "ymd");
+async function dueTenants(q3, months, asOf) {
+  if (!months)
+    return [];
+  const [tenants, contracts, members, files] = await Promise.all([
+    all(q3, "tenants"),
+    all(q3, "contracts"),
+    all(q3, "contract_members"),
+    all(q3, "files", `"entity_type" = 'TENANT' AND "r2_key" IS NOT NULL AND "doc_type" = ANY($1)`, [TENANT_DOC_TYPES], '"file_id"')
+  ]);
+  const byTenant = {};
+  files.filter((f) => !isDeleted(f)).forEach((f) => {
+    (byTenant[f.EntityID] = byTenant[f.EntityID] || []).push(f);
+  });
+  const cById = {};
+  contracts.forEach((c) => {
+    cById[c.ContractID] = c;
+  });
+  const links = {};
+  const link = /* @__PURE__ */ __name((tid, c, leave) => {
+    if (tid && c)
+      (links[tid] = links[tid] || []).push({ c, leave: ymd(leave) });
+  }, "link");
+  contracts.forEach((c) => link(c.MainTenantID, c, ""));
+  members.forEach((m) => link(m.TenantID, cById[m.ContractID], m.LeaveDate));
+  const out = [];
+  for (const t of tenants) {
+    const fs2 = byTenant[t.TenantID];
+    if (!fs2 || !fs2.length)
+      continue;
+    const ls2 = links[t.TenantID] || [];
+    if (ls2.some((x2) => ACTIVE.includes(String(x2.c.Status)) && !x2.leave))
+      continue;
+    let left = "";
+    for (const x2 of ls2) {
+      const d2 = x2.leave || ymd(x2.c.MoveOutDate) || ymd(x2.c.EndDate) || ymd(x2.c.DepositDate) || ymd(x2.c.StartDate);
+      if (d2 > left)
+        left = d2;
+    }
+    if (!left)
+      left = ymd(t.UpdatedAt) || ymd(t.CreatedAt);
+    if (!left)
+      continue;
+    const due = addMonths(left, months);
+    if (due > asOf)
+      continue;
+    out.push({
+      TenantID: t.TenantID,
+      FullName: t.FullName,
+      leftDate: left,
+      dueDate: due,
+      files: fs2.map((f) => ({ FileID: f.FileID, DocType: f.DocType, R2Key: f.R2Key, ThumbKey: f.ThumbKey }))
+    });
+  }
+  return out.sort((a2, b3) => a2.leftDate < b3.leftDate ? -1 : 1);
+}
+__name(dueTenants, "dueTenants");
+async function purgePreview(q3, settings, p) {
+  const cfg = purgeCfg(Object.assign(
+    {},
+    settings,
+    p && p.months != null && p.months !== "" ? { ID_DOC_RETENTION_MONTHS: p.months } : {},
+    p && p.day ? { ID_DOC_PURGE_DAY: p.day } : {}
+  ));
+  const today = todayVN(), next = nextRunDate(today, cfg.day);
+  const list2 = await dueTenants(q3, cfg.months, next);
+  return {
+    months: cfg.months,
+    day: cfg.day,
+    nextRun: cfg.months ? next : "",
+    today,
+    tenants: list2.map((x2) => ({ TenantID: x2.TenantID, FullName: x2.FullName, leftDate: dmyVi(x2.leftDate), dueDate: dmyVi(x2.dueDate), files: x2.files.length })),
+    files: list2.reduce((n, x2) => n + x2.files.length, 0)
+  };
+}
+__name(purgePreview, "purgePreview");
+async function purgeIdDocs(q3, env, settings, today) {
+  const cfg = purgeCfg(settings);
+  today = today || todayVN();
+  if (!cfg.months || Number(today.slice(8, 10)) !== cfg.day)
+    return { ran: false };
+  const list2 = await dueTenants(q3, cfg.months, today);
+  const files = list2.flatMap((x2) => x2.files);
+  if (!files.length)
+    return { ran: true, tenants: 0, files: 0 };
+  const keys = files.flatMap((f) => [f.R2Key, f.ThumbKey]).filter(Boolean);
+  for (let i = 0; i < keys.length; i += 1e3)
+    await env.FILES.delete(keys.slice(i, i + 1e3));
+  await q3(`UPDATE "files" SET "doc_type" = 'DEL:' || "doc_type", "r2_key" = NULL, "thumb_key" = NULL, "status" = 'PURGED',
+           "updated_at" = now(), "updated_by" = 'tu-dong' WHERE "file_id" = ANY($1)`, [files.map((f) => f.FileID)]);
+  const sys = { username: "tu-dong" };
+  for (const x2 of list2) {
+    await audit(q3, sys, "PURGE", "Tenant", x2.TenantID, { files: x2.files.map((f) => f.DocType), left: x2.leftDate, months: cfg.months });
+  }
+  return { ran: true, tenants: list2.length, files: files.length };
+}
+__name(purgeIdDocs, "purgeIdDocs");
+
+// worker/src/version.js
+var APP_VERSION = "2.0.0-b2.8";
+
+// worker/src/config.js
+var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
+var CALC_TYPES = ["METER_ELEC", "ELEC_EVN", "METER_WATER", "WATER_BILL", "PER_PERSON", "PER_ROOM", "OPTIONAL"];
+var DOC_TYPES = [
+  ["PHONG", "\u1EA2nh ph\xF2ng \u0111\u0103ng tin"],
+  ["CCCD-TRUOC", "CCCD m\u1EB7t tr\u01B0\u1EDBc"],
+  ["CCCD-SAU", "CCCD m\u1EB7t sau"],
+  ["KETHON", "Gi\u1EA5y \u0111\u0103ng k\xFD k\u1EBFt h\xF4n"],
+  ["KHAISINH", "Gi\u1EA5y khai sinh"],
+  ["GIAYTO-KHAC", "Gi\u1EA5y t\u1EDD kh\xE1c"],
+  ["HOPDONG-KY", "H\u1EE3p \u0111\u1ED3ng \u0111\xE3 k\xFD"],
+  ["HOPDONG-IN", "H\u1EE3p \u0111\u1ED3ng in t\u1EEB m\u1EABu"],
+  ["PHULUC-KY", "Gia h\u1EA1n / ph\u1EE5 l\u1EE5c \u0111\xE3 k\xFD"],
+  ["NHANPHONG", "\u1EA2nh nh\u1EADn ph\xF2ng"],
+  ["TRAPHONG", "\u1EA2nh tr\u1EA3 ph\xF2ng"],
+  ["TAMTRU", "H\u1ED3 s\u01A1 t\u1EA1m tr\xFA"],
+  ["DONGHO", "\u1EA2nh \u0111\u1ED3ng h\u1ED3"],
+  ["HOADON-DIEN", "\u1EA2nh ho\xE1 \u0111\u01A1n ti\u1EC1n \u0111i\u1EC7n"],
+  ["HOADON-NUOC", "\u1EA2nh ho\xE1 \u0111\u01A1n ti\u1EC1n n\u01B0\u1EDBc"],
+  ["HOADON", "Ho\xE1 \u0111\u01A1n PDF"],
+  ["CHUNGTU", "Ch\u1EE9ng t\u1EEB chi ph\xED"],
+  ["LOGO", "Logo"],
+  ["WATERMARK", "Watermark"]
+].map(([value, label]) => ({ value, label }));
+var REMIND_SETTINGS = {
+  REMIND_BASE: ["PAY_DAY", "M\u1ED1c nh\u1EAFc g\u1EEDi ho\xE1 \u0111\u01A1n"],
+  PAYDAY_DAU_THANG: ["5", 'K\u1EF3 thu "\u0110\u1EA7u th\xE1ng": thu ch\u1EADm nh\u1EA5t ng\xE0y'],
+  DUE_BASE: ["PAY_DAY", "H\u1EA1n thanh to\xE1n ho\xE1 \u0111\u01A1n"],
+  REMIND_METER_BEFORE: ["3", "Nh\u1EAFc ch\u1ED1t \u0111i\u1EC7n n\u01B0\u1EDBc tr\u01B0\u1EDBc m\u1ED1c (ng\xE0y)"],
+  REMIND_INVOICE_BEFORE: ["2", "Nh\u1EAFc g\u1EEDi ho\xE1 \u0111\u01A1n tr\u01B0\u1EDBc m\u1ED1c (ng\xE0y)"],
+  REMIND_PAY_BEFORE: ["2", "Nh\u1EAFc thu ti\u1EC1n tr\u01B0\u1EDBc h\u1EA1n thanh to\xE1n (ng\xE0y)"],
+  REMIND_PAY_AFTER: ["0", "B\xE1o qu\xE1 h\u1EA1n thu ti\u1EC1n sau h\u1EA1n thanh to\xE1n (ng\xE0y)"],
+  REMIND_CONTRACT_END: ["30", "Nh\u1EAFc h\u1EE3p \u0111\u1ED3ng s\u1EAFp h\u1EBFt h\u1EA1n tr\u01B0\u1EDBc (ng\xE0y)"],
+  REMIND_RESIDENCE: ["15", "Nh\u1EAFc t\u1EA1m tr\xFA s\u1EAFp h\u1EBFt h\u1EA1n tr\u01B0\u1EDBc (ng\xE0y)"]
+};
+var OWNER_KEYS = ["NAME", "DOB", "IDNO", "ID_DATE", "ID_PLACE", "ADDRESS", "PHONE"];
+var EDITABLE_SETTINGS = [
+  "APP_NAME",
+  "WATERMARK_TEXT",
+  "BILLING_DAY",
+  "INVOICE_DUE_DAYS",
+  "LOGO_FILE_ID",
+  "WATERMARK_PAID_ID",
+  "WATERMARK_UNPAID_ID",
+  "EVN_TIERS",
+  "EVN_VAT",
+  "CONTRACT_TEMPLATE",
+  "ID_DOC_RETENTION_MONTHS",
+  "ID_DOC_PURGE_DAY"
+].concat(["OWNER", "OWNER2", "OWNER3"].flatMap((p) => OWNER_KEYS.map((k) => p + "_" + k)));
+var bool2 = /* @__PURE__ */ __name((v2) => v2 === true || v2 === "true" || v2 === 1 || v2 === "1" || v2 === "TRUE", "bool");
+async function getConfig(q3) {
+  const [settingsRows, blocks, rooms, fees, lists, permissions2] = await Promise.all([
+    all(q3, "settings"),
+    all(q3, "blocks", "", [], '"block_id"'),
+    all(q3, "rooms", "", [], '"block_id", "room_no"'),
+    all(q3, "fees", "", [], '"scope", "scope_id", "order" NULLS LAST, "fee_id"'),
+    all(q3, "lists", "", [], '"list_name", "order" NULLS LAST'),
+    all(q3, "permissions", "", [], '"permission"')
+  ]);
+  const settings = {};
+  for (const r of settingsRows)
+    settings[r.Key] = r.Value == null ? "" : r.Value;
+  return { settings, Blocks: blocks, Rooms: rooms, Fees: fees, Lists: lists, Permissions: permissions2 };
+}
+__name(getConfig, "getConfig");
+async function fileUrl(q3, env, id) {
+  if (!id)
+    return "";
+  const rows = await q3(`SELECT "r2_key", "thumb_key" FROM "files" WHERE ("file_id" = $1 OR "drive_file_id" = $1) AND "r2_key" IS NOT NULL LIMIT 1`, [id]);
+  if (!rows[0])
+    return "";
+  try {
+    return await presignGet(env, rows[0].r2_key);
+  } catch (e) {
+    return "";
+  }
+}
+__name(fileUrl, "fileUrl");
+async function bootstrap(q3, env, user) {
+  const cfg = await getConfig(q3);
+  const blocks = cfg.Blocks.filter((b3) => canSeeBlock(user, b3.BlockID));
+  const blockIds = new Set(blocks.map((b3) => b3.BlockID));
+  let rooms = cfg.Rooms.filter((r) => blockIds.has(r.BlockID));
+  if (!user.perms.ROOM_VIEW)
+    rooms = [];
+  const roomIds = new Set(rooms.map((r) => r.RoomID));
+  const canConfig = !!user.perms.CONFIG_EDIT;
+  return {
+    version: APP_VERSION,
+    user: { username: user.username, fullName: user.fullName, role: user.role, scope: user.scope, perms: user.perms },
+    settings: canConfig ? cfg.settings : { APP_NAME: cfg.settings.APP_NAME, WATERMARK_TEXT: cfg.settings.WATERMARK_TEXT },
+    blocks,
+    rooms: rooms.map((r) => {
+      const o = Object.assign({}, r);
+      if (!user.perms.ROOM_EDIT && !user.perms.TENANT_VIEW)
+        delete o.WifiPassword;
+      return o;
+    }),
+    fees: cfg.Fees.filter((f) => f.Scope === "BLOCK" ? blockIds.has(f.ScopeID) : roomIds.has(f.ScopeID)),
+    lists: cfg.Lists,
+    permissions: canConfig ? cfg.Permissions : [],
+    roles: ROLES,
+    docTypes: DOC_TYPES,
+    logo: await fileUrl(q3, env, cfg.settings.LOGO_FILE_ID),
+    alerts: null
+    // index.js điền khi mở app kèm cảnh báo
+  };
+}
+__name(bootstrap, "bootstrap");
+function normEvnTiers(s) {
+  const parts = String(s || "").split(/[,;\n]+/).map((x2) => x2.trim()).filter(Boolean);
+  if (!parts.length)
+    throw new AppError("Nh\u1EADp \xEDt nh\u1EA5t 1 b\u1EADc gi\xE1 \u0111i\u1EC7n.");
+  return parts.map((x2, i) => {
+    const m = /^(\d*)\s*:\s*([\d.]+)$/.exec(x2.replace(/\s/g, ""));
+    if (!m)
+      throw new AppError('B\u1EADc gi\xE1 \u0111i\u1EC7n "' + x2 + '" sai d\u1EA1ng. V\xED d\u1EE5: 50:1984');
+    const kwh = Number(m[1] || 0), price = Number(String(m[2]).replace(/\./g, ""));
+    if (!price)
+      throw new AppError("\u0110\u01A1n gi\xE1 b\u1EADc " + (i + 1) + " ph\u1EA3i l\u1EDBn h\u01A1n 0.");
+    if (!kwh && i < parts.length - 1)
+      throw new AppError("Ch\u1EC9 b\u1EADc cu\u1ED1i \u0111\u01B0\u1EE3c \u0111\u1EC3 0 (ph\u1EA7n c\xF2n l\u1EA1i).");
+    return (i === parts.length - 1 ? 0 : kwh) + ":" + price;
+  }).join(",");
+}
+__name(normEvnTiers, "normEvnTiers");
+function normRemindSettings(p) {
+  for (const k of Object.keys(REMIND_SETTINGS)) {
+    if (p[k] == null || String(p[k]).trim() === "")
+      continue;
+    if (k === "REMIND_BASE") {
+      if (!["PAY_DAY", "BILLING_DAY"].includes(p[k]))
+        throw new AppError("M\u1ED1c nh\u1EAFc kh\xF4ng h\u1EE3p l\u1EC7.");
+      continue;
+    }
+    if (k === "DUE_BASE") {
+      if (!["PAY_DAY", "ISSUE"].includes(p[k]))
+        throw new AppError("C\xE1ch t\xEDnh h\u1EA1n thanh to\xE1n kh\xF4ng h\u1EE3p l\u1EC7.");
+      continue;
+    }
+    if (!/^\s*\d+\s*$/.test(String(p[k])))
+      throw new AppError(REMIND_SETTINGS[k][1] + ": nh\u1EADp s\u1ED1 ng\xE0y t\u1EEB 0 \u0111\u1EBFn 90.");
+    const n = toNum(p[k]);
+    if (!(n >= 0 && n <= 90) || Math.round(n) !== n)
+      throw new AppError(REMIND_SETTINGS[k][1] + ": nh\u1EADp s\u1ED1 ng\xE0y t\u1EEB 0 \u0111\u1EBFn 90.");
+    if (k === "PAYDAY_DAU_THANG" && !(n >= 1 && n <= 28))
+      throw new AppError('Ng\xE0y thu "\u0110\u1EA7u th\xE1ng" ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 28.');
+    p[k] = String(n);
+  }
+}
+__name(normRemindSettings, "normRemindSettings");
+async function saveSettings(q3, user, p) {
+  p = Object.assign({}, p);
+  normRemindSettings(p);
+  normPurgeSettings(p);
+  if (p.EVN_TIERS != null)
+    p.EVN_TIERS = normEvnTiers(p.EVN_TIERS);
+  if (p.EVN_VAT != null && !(toNum(p.EVN_VAT) >= 0 && toNum(p.EVN_VAT) <= 20))
+    throw new AppError("Thu\u1EBF GTGT ti\u1EC1n \u0111i\u1EC7n 0\u201320%.");
+  for (const k of Object.keys(p)) {
+    if (!EDITABLE_SETTINGS.includes(k) && !Object.prototype.hasOwnProperty.call(REMIND_SETTINGS, k))
+      continue;
+    const v2 = String(p[k] == null ? "" : p[k]).trim();
+    await q3(`INSERT INTO "settings" ("key", "value", "note", "updated_at", "updated_by") VALUES ($1, $2, '', now(), $3)
+             ON CONFLICT ("key") DO UPDATE SET "value" = EXCLUDED."value", "updated_at" = now(), "updated_by" = EXCLUDED."updated_by"`, [k, v2, user.username]);
+  }
+  await audit(q3, user, "UPDATE", "Settings", "", p);
+  return (await getConfig(q3)).settings;
+}
+__name(saveSettings, "saveSettings");
+function setPayCycle(rec, p) {
+  const c = ["DAU_THANG", "CUOI_THANG", "TUY_CHINH"].includes(p.PayCycle) ? p.PayCycle : "DAU_THANG";
+  const day = Math.round(toNum(p.PayDay));
+  if (c === "TUY_CHINH" && !(day >= 1 && day <= 28))
+    throw new AppError("Ng\xE0y thu ti\u1EC1n tu\u1EF3 ch\u1EC9nh ph\u1EA3i t\u1EEB 1 \u0111\u1EBFn 28.");
+  rec.PayCycle = c;
+  rec.PayDay = c === "TUY_CHINH" ? day : "";
+}
+__name(setPayCycle, "setPayCycle");
+var optNum2 = /* @__PURE__ */ __name((v2) => v2 === "" || v2 == null ? "" : toNum(v2), "optNum");
+async function saveBlock(q3, user, p) {
+  const id = String(p.BlockID || "").trim().toUpperCase();
+  if (!/^[A-Z0-9]{2,10}$/.test(id))
+    throw new AppError("M\xE3 d\xE3y 2\u201310 k\xFD t\u1EF1 ch\u1EEF/s\u1ED1, v\xED d\u1EE5 HANI.");
+  if (!p.BlockName)
+    throw new AppError("Nh\u1EADp t\xEAn d\xE3y.");
+  const rec = {
+    BlockID: id,
+    BlockName: p.BlockName,
+    Address: p.Address || "",
+    Contact1Name: p.Contact1Name || "",
+    Contact1Phone: p.Contact1Phone || "",
+    Contact2Name: p.Contact2Name || "",
+    Contact2Phone: p.Contact2Phone || "",
+    BankName: p.BankName || "",
+    BankBin: String(p.BankBin || "").replace(/\D/g, ""),
+    BankAccountNo: String(p.BankAccountNo || "").replace(/\s/g, ""),
+    BankAccountName: String(p.BankAccountName || "").toUpperCase(),
+    Note: p.Note || "",
+    Active: p.Active !== false,
+    DepositDefault: optNum2(p.DepositDefault)
+  };
+  setPayCycle(rec, p);
+  if (p.ContractTemplate !== void 0)
+    rec.ContractTemplate = p.ContractTemplate || "";
+  if (p.OwnerProfile !== void 0)
+    rec.OwnerProfile = ["1", "2", "3"].includes(String(p.OwnerProfile)) ? String(p.OwnerProfile) : "1";
+  if (p.DepositRefundDays !== void 0)
+    rec.DepositRefundDays = optNum2(p.DepositRefundDays);
+  if (p.ExtraPersonFee !== void 0)
+    rec.ExtraPersonFee = optNum2(p.ExtraPersonFee);
+  const isNew = !await findBy(q3, "blocks", "BlockID", id);
+  if (isNew && p._isNew === false)
+    throw new AppError("D\xE3y kh\xF4ng t\u1ED3n t\u1EA1i.");
+  if (!isNew && p._isNew)
+    throw new AppError("M\xE3 d\xE3y " + id + " \u0111\xE3 t\u1ED3n t\u1EA1i.");
+  const out = await upsert(q3, "blocks", rec, user);
+  await audit(q3, user, isNew ? "CREATE" : "UPDATE", "Block", id, rec);
+  return out;
+}
+__name(saveBlock, "saveBlock");
+async function blockFeeMap(q3, blockId) {
+  const today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  const map = {};
+  for (const f of await all(q3, "fees", `"scope" = 'BLOCK' AND "scope_id" = $1 AND "active"`, [blockId])) {
+    if (f.EffectiveFrom && f.EffectiveFrom > today)
+      continue;
+    const k = String(f.FeeName).trim().toLowerCase();
+    if (!map[k] || String(f.EffectiveFrom || "") > String(map[k].EffectiveFrom || ""))
+      map[k] = f;
+  }
+  return map;
+}
+__name(blockFeeMap, "blockFeeMap");
+var roomFeeRows = /* @__PURE__ */ __name((q3, roomId) => all(q3, "fees", `"scope" = 'ROOM' AND "scope_id" = $1`, [roomId], '"order" NULLS LAST, "fee_id"'), "roomFeeRows");
+async function saveRoomFees(q3, user, roomId, blockId, list2) {
+  const base = await blockFeeMap(q3, blockId);
+  const mine = await roomFeeRows(q3, roomId);
+  const byName = Object.fromEntries(mine.map((f) => [String(f.FeeName).trim().toLowerCase(), f]));
+  const seen = {}, del = [];
+  for (const x2 of list2) {
+    const name = String(x2.FeeName || "").trim();
+    if (!name)
+      continue;
+    const k = name.toLowerCase();
+    seen[k] = true;
+    const want = { CalcType: CALC_TYPES.includes(x2.CalcType) ? x2.CalcType : "PER_ROOM", UnitPrice: toNum(x2.UnitPrice), Unit: x2.Unit || "", Free: bool2(x2.Free) };
+    const b3 = base[k], cur = byName[k];
+    const same = b3 && b3.CalcType === want.CalcType && toNum(b3.UnitPrice) === want.UnitPrice && !!b3.Free === want.Free;
+    if (same) {
+      if (cur)
+        del.push(cur.FeeID);
+      continue;
+    }
+    if (cur)
+      await update(q3, "fees", "FeeID", cur.FeeID, Object.assign(want, { Active: true }), user);
+    else {
+      await insert(q3, "fees", Object.assign({
+        FeeID: await nextId(q3, "FEE"),
+        Scope: "ROOM",
+        ScopeID: roomId,
+        FeeName: name,
+        EffectiveFrom: null,
+        Active: true,
+        Order: b3 ? b3.Order : null
+      }, want), user);
+    }
+  }
+  for (const f of mine)
+    if (!seen[String(f.FeeName).trim().toLowerCase()])
+      del.push(f.FeeID);
+  if (del.length)
+    await q3('DELETE FROM "fees" WHERE "fee_id" = ANY($1)', [del]);
+}
+__name(saveRoomFees, "saveRoomFees");
+async function saveRoom(q3, user, p) {
+  p = Object.assign({}, p);
+  const blockId = String(p.BlockID || "").toUpperCase();
+  const block = await findBy(q3, "blocks", "BlockID", blockId);
+  if (!block)
+    throw new AppError("Ch\u1ECDn d\xE3y h\u1EE3p l\u1EC7.");
+  if (!p.PayCycle) {
+    p.PayCycle = block.PayCycle || "DAU_THANG";
+    p.PayDay = block.PayDay;
+  }
+  if ((p.DepositDefault === "" || p.DepositDefault == null) && !p.RoomID)
+    p.DepositDefault = block.DepositDefault != null ? block.DepositDefault : p.BaseRent;
+  requirePerm(user, "ROOM_EDIT", blockId);
+  const roomNo = String(p.RoomNo || "").trim().toUpperCase().replace(/\s+/g, "");
+  if (!roomNo)
+    throw new AppError("Nh\u1EADp s\u1ED1 ph\xF2ng.");
+  const id = p.RoomID || blockId + "-" + roomNo;
+  const rec = {
+    RoomID: id,
+    BlockID: blockId,
+    RoomNo: roomNo,
+    Floor: p.Floor || "",
+    AreaM2: toNum(p.AreaM2) || "",
+    MaxPeople: toNum(p.MaxPeople) || "",
+    BaseRent: toNum(p.BaseRent),
+    DepositDefault: toNum(p.DepositDefault),
+    WifiSSID: p.WifiSSID || "",
+    WifiPassword: p.WifiPassword || "",
+    Amenities: p.Amenities || "",
+    Description: p.Description || "",
+    Active: p.Active !== false
+  };
+  setPayCycle(rec, p);
+  if (p.Status === "TRONG" || p.Status === "BAO_TRI")
+    rec.Status = p.Status;
+  if (p.CoverFileId !== void 0)
+    rec.CoverFileId = p.CoverFileId;
+  if (p.ContractTemplate !== void 0)
+    rec.ContractTemplate = p.ContractTemplate || "";
+  const existing = await findBy(q3, "rooms", "RoomID", id);
+  if (!p.RoomID && existing)
+    throw new AppError("Ph\xF2ng " + id + " \u0111\xE3 t\u1ED3n t\u1EA1i.");
+  if (existing && existing.BlockID !== blockId)
+    throw new AppError("Kh\xF4ng \u0111\u1ED5i d\xE3y c\u1EE7a ph\xF2ng \u0111\xE3 c\xF3.");
+  if (existing && (existing.Status === "DA_COC" || existing.Status === "DANG_THUE"))
+    delete rec.Status;
+  if (!existing && !rec.Status)
+    rec.Status = "TRONG";
+  const out = await upsert(q3, "rooms", rec, user);
+  if (p.fees)
+    await saveRoomFees(q3, user, id, blockId, p.fees);
+  await audit(q3, user, existing ? "UPDATE" : "CREATE", "Room", id, rec);
+  return { room: out, fees: await roomFeeRows(q3, id) };
+}
+__name(saveRoom, "saveRoom");
+async function saveFee(q3, user, p) {
+  if (!CALC_TYPES.includes(p.CalcType))
+    throw new AppError("C\xE1ch t\xEDnh kh\xF4ng h\u1EE3p l\u1EC7.");
+  if (p.Scope !== "BLOCK" && p.Scope !== "ROOM")
+    throw new AppError("Ph\u1EA1m vi kh\xF4ng h\u1EE3p l\u1EC7.");
+  const scope = p.Scope === "BLOCK" ? await findBy(q3, "blocks", "BlockID", p.ScopeID) : await findBy(q3, "rooms", "RoomID", p.ScopeID);
+  if (!scope)
+    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y " + p.ScopeID);
+  if (!p.FeeName)
+    throw new AppError("Nh\u1EADp t\xEAn kho\u1EA3n ph\xED.");
+  const rec = {
+    FeeID: p.FeeID || await nextId(q3, "FEE"),
+    Scope: p.Scope,
+    ScopeID: p.ScopeID,
+    FeeName: String(p.FeeName).trim(),
+    CalcType: p.CalcType,
+    UnitPrice: toNum(p.UnitPrice),
+    Unit: p.Unit || "",
+    EffectiveFrom: p.EffectiveFrom ? String(p.EffectiveFrom).slice(0, 10) : "",
+    Active: p.Active !== false,
+    Free: p.Free === true,
+    Order: p.Order === "" || p.Order == null ? "" : toNum(p.Order)
+  };
+  const out = await upsert(q3, "fees", rec, user);
+  await audit(q3, user, p.FeeID ? "UPDATE" : "CREATE", "Fee", rec.FeeID, rec);
+  return out;
+}
+__name(saveFee, "saveFee");
+async function deleteFee(q3, user, p) {
+  const f = await findBy(q3, "fees", "FeeID", p.FeeID);
+  if (!f)
+    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y kho\u1EA3n ph\xED.");
+  await q3('DELETE FROM "fees" WHERE "fee_id" = $1', [p.FeeID]);
+  await audit(q3, user, "DELETE", "Fee", p.FeeID, f);
+  return true;
+}
+__name(deleteFee, "deleteFee");
+function validatePassword(pw) {
+  if (!pw || String(pw).length < 8)
+    throw new AppError("M\u1EADt kh\u1EA9u t\u1ED1i thi\u1EC3u 8 k\xFD t\u1EF1.");
+}
+__name(validatePassword, "validatePassword");
+async function changePassword(q3, user, p) {
+  const u = await findBy(q3, "users", "Username", user.username);
+  if (!u || !(await verifyPassword(u, String(p.oldPassword || ""))).ok)
+    throw new AppError("M\u1EADt kh\u1EA9u c\u0169 kh\xF4ng \u0111\xFAng.");
+  validatePassword(p.newPassword);
+  await update(q3, "users", "Username", user.username, { PasswordHash: await pbkdf2Hash(String(p.newPassword)), Salt: "" }, user);
+  return true;
+}
+__name(changePassword, "changePassword");
+var hideSecret = /* @__PURE__ */ __name((u) => {
+  const o = Object.assign({}, u);
+  delete o.PasswordHash;
+  delete o.Salt;
+  return o;
+}, "hideSecret");
+async function listUsers(q3) {
+  const users = await all(q3, "users", "", [], '"username"');
+  const locked = new Set((await q3(`SELECT "username" FROM "login_fails" WHERE "locked_until" > now()`)).map((r) => r.username));
+  return users.map((u) => Object.assign(hideSecret(u), { Locked: locked.has(String(u.Username).toLowerCase()) }));
+}
+__name(listUsers, "listUsers");
+async function unlockUser(q3, user, p) {
+  const username = String(p.Username || "").trim().toLowerCase();
+  if (!username)
+    throw new AppError("Thi\u1EBFu t\xEAn \u0111\u0103ng nh\u1EADp.");
+  await q3('DELETE FROM "login_fails" WHERE "username" = $1', [username]);
+  await audit(q3, user, "UNLOCK", "User", username, {});
+  return true;
+}
+__name(unlockUser, "unlockUser");
+async function saveUser(q3, user, p) {
+  requirePerm(user, "USER_EDIT");
+  const username = String(p.Username || "").trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,30}$/.test(username))
+    throw new AppError("T\xEAn \u0111\u0103ng nh\u1EADp 3\u201330 k\xFD t\u1EF1: ch\u1EEF th\u01B0\u1EDDng, s\u1ED1, . _ -");
+  if (!ROLES.includes(p.Role))
+    throw new AppError("Vai tr\xF2 kh\xF4ng h\u1EE3p l\u1EC7.");
+  const existing = await findBy(q3, "users", "Username", username);
+  const rec = {
+    Username: username,
+    FullName: p.FullName || "",
+    Phone: p.Phone || "",
+    Role: p.Role,
+    BlockScope: String(p.BlockScope || "*").toUpperCase().replace(/\s+/g, ""),
+    Active: bool2(p.Active)
+  };
+  if (!existing || p.Password) {
+    validatePassword(p.Password);
+    rec.PasswordHash = await pbkdf2Hash(String(p.Password));
+    rec.Salt = "";
+  }
+  if (existing && existing.Username === user.username && (!rec.Active || rec.Role !== "ADMIN")) {
+    throw new AppError("Kh\xF4ng th\u1EC3 t\u1EF1 kho\xE1 ho\u1EB7c h\u1EA1 quy\u1EC1n t\xE0i kho\u1EA3n \u0111ang \u0111\u0103ng nh\u1EADp.");
+  }
+  const out = existing ? await update(q3, "users", "Username", username, rec, user) : await insert(q3, "users", rec, user);
+  if (!existing || p.Password)
+    await q3('DELETE FROM "login_fails" WHERE "username" = $1', [username]);
+  await audit(q3, user, existing ? "UPDATE" : "CREATE", "User", username, { role: rec.Role, scope: rec.BlockScope, active: rec.Active });
+  return hideSecret(out);
+}
+__name(saveUser, "saveUser");
+async function savePermissions(q3, user, p) {
+  const m = p && p.matrix;
+  if (!m || typeof m !== "object")
+    throw new AppError("Thi\u1EBFu d\u1EEF li\u1EC7u ph\xE2n quy\u1EC1n.");
+  const changed = [];
+  for (const r of await all(q3, "permissions")) {
+    const want = m[r.Permission];
+    if (!want)
+      continue;
+    const patch = {};
+    let diff = false;
+    for (const role of ROLES) {
+      const v2 = role === "ADMIN" ? true : want[role] === true;
+      if (v2 !== !!r[role])
+        diff = true;
+      patch[role] = v2;
+    }
+    if (!diff)
+      continue;
+    await update(q3, "permissions", "Permission", r.Permission, patch, user);
+    changed.push(r.Permission);
+  }
+  clearPermCache();
+  if (changed.length)
+    await audit(q3, user, "UPDATE", "Permissions", "", { changed, matrix: m });
+  return { changed: changed.length, permissions: (await getConfig(q3)).Permissions };
+}
+__name(savePermissions, "savePermissions");
 
 // worker/src/billing.js
 var INV_OPEN = ["DA_PHAT_HANH", "TRA_MOT_PHAN"];
@@ -12156,7 +12293,8 @@ var ROUTES = {
   "templates.save": { perm: "CONFIG_EDIT", fn: (c, p) => saveTemplate(c.q, c.env, c.user, p) },
   "templates.delete": { perm: "CONFIG_EDIT", fn: (c, p) => deleteTemplate(c.q, c.env, c.user, p) },
   "contracts.export": { perm: "TENANT_VIEW", fn: (c, p) => exportContract(c.q, c.env, c.user, p) },
-  "contracts.photosPdf": { perm: "TENANT_VIEW", fn: (c, p) => handoverPhotosPdf(c.q, c.env, c.user, p) }
+  "contracts.photosPdf": { perm: "TENANT_VIEW", fn: (c, p) => handoverPhotosPdf(c.q, c.env, c.user, p) },
+  "idDocs.preview": { perm: "CONFIG_EDIT", fn: async (c, p) => purgePreview(c.q, (await getConfig(c.q)).settings, p) }
 };
 function corsHeaders(env, req) {
   const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -12282,7 +12420,17 @@ var src_default = {
   },
   async scheduled(_event, env, ctx) {
     const q3 = db(env);
-    ctx.waitUntil(cleanup(q3, env).finally(() => q3.end()));
+    ctx.waitUntil((async () => {
+      try {
+        const r = await cleanup(q3, env);
+        const pr = await purgeIdDocs(q3, env, (await getConfig(q3)).settings);
+        if (pr.ran)
+          console.log("purge", JSON.stringify(pr));
+        return r;
+      } finally {
+        await q3.end();
+      }
+    })());
   }
 };
 export {

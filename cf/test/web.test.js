@@ -257,6 +257,19 @@ test('in hợp đồng: tạo mẫu chuẩn trên giao diện, xuất Word và P
     await page.waitForSelector('text=Tải file Word', { timeout: 20000 });
     await page.screenshot({ path: SHOTS + 'web-templates.png' });
 
+    // Cấu hình → Nhắc việc: tự xoá giấy tờ tuỳ thân
+    await page.click('[data-cfg="remind"]');
+    await page.waitForSelector('#pg-months');
+    assert.match(await page.textContent('#pg-preview'), /Đang tắt/);
+    await page.selectOption('#pg-months', '12');
+    await page.selectOption('#pg-day', '3');
+    await page.waitForSelector('#pg-preview >> text=Lần xoá tới');
+    await page.click('#pg-save');
+    await page.waitForSelector('text=Đã lưu: tự xoá sau 12 tháng');
+    const st = (await pg.query("SELECT key, value FROM settings WHERE key LIKE 'ID_DOC_%' ORDER BY key")).rows.map((r) => r.value);
+    assert.deepEqual(st, ['3', '12']);
+    await page.screenshot({ path: SHOTS + 'web-purge.png' });
+
     await page.evaluate(() => { location.hash = '#tenants'; });
     await page.click('[data-c="' + hd + '"]');
     await page.click('#modal-foot >> text=In hợp đồng');
