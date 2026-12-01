@@ -73,6 +73,18 @@ js = patch(js, "        return call('files.upload', payload, { silent: true });\
   "        return uploadOne(payload);\n      }).then(function (res) { results[job.i] = res;", 'uploadFiles dùng R2');
 js = patch(js, "return call('files.upload', { entityType: 'SYSTEM', entityId: 'WATERMARK'", "return uploadOne({ entityType: 'SYSTEM', entityId: 'WATERMARK'", 'watermark dùng R2');
 
+// Trang khách đăng ký qua link: ảnh PUT thẳng lên R2 (public.intake.presign → PUT → public.intake.complete).
+js = patch(js, "return call('public.intake.upload', { token: dk, person: key, docType: doc, base64: pp.dataUrl, mimeType: pp.mimeType, seq: st.files.length + 1, replaceFileId: repId }, { silent: true })",
+  `return (CLOUD ? dataUrlBlob(pp.dataUrl).then(function (blob) {
+            return call('public.intake.presign', { token: dk, person: key, docType: doc, mimeType: pp.mimeType, size: blob.size, thumbMimeType: pp.thumbMimeType,
+              width: pp.width, height: pp.height, replaceFileId: repId }, { silent: true }).then(function (ps) {
+              var jobs = [putR2(ps.uploadUrl, blob, ps.contentType)];
+              if (ps.thumbUploadUrl && pp.thumb) jobs.push(dataUrlBlob(pp.thumb).then(function (tb) { return putR2(ps.thumbUploadUrl, tb, ps.thumbContentType); }));
+              return Promise.all(jobs).then(function () { return call('public.intake.complete', { token: dk, fileId: ps.fileId, replaceFileId: repId }, { silent: true }); });
+            });
+          }) : call('public.intake.upload', { token: dk, person: key, docType: doc, base64: pp.dataUrl, mimeType: pp.mimeType, seq: st.files.length + 1, replaceFileId: repId }, { silent: true }))`,
+  'ảnh khách đăng ký lên R2');
+
 let index = read('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, n) => (n === 'JavaScript' ? js : read(n + '.html')));
 const APP_NAME = 'Quản lý phòng trọ';
 const CONFIG_LOADER = `<script>document.write('<script src="config.js?t=' + Date.now() + '"><\\/script>');</script>`;

@@ -1,4 +1,5 @@
 import { test, before } from 'node:test';
+import { APP_VERSION } from '../worker/src/version.js';
 import assert from 'node:assert/strict';
 import { PGlite } from '@electric-sql/pglite';
 import { schemaSql } from '../db/gen-sql.js';
@@ -169,6 +170,6 @@ test('HTTP: CORS chỉ cho domain của app, /health không lộ bí mật', asy
   const body = await res.json();
   assert.equal(body.ok, true);
   const h = await (await worker.fetch(new Request('https://api.test/health'), env)).json();
-  assert.deepEqual(h, { version: '2.0.0-b2.1', missingSecrets: ['DATABASE_URL'], database: true, bucket: true, importEnabled: false });
+  assert.deepEqual(h, { version: APP_VERSION, missingSecrets: ['DATABASE_URL'], database: true, bucket: true, importEnabled: false });
   assert.ok(!JSON.stringify(h).includes('secret'));
 });

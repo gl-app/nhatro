@@ -10,6 +10,9 @@ import { db } from './db.js';
 import { login, logout, requireAuth, AppError } from './auth.js';
 import * as files from './files.js';
 import * as config from './config.js';
+import * as tn from './tenants.js';
+import * as intake from './intake.js';
+import { templatesData } from './templates.js';
 import { APP_VERSION } from './version.js';
 import { importPage, handleImport } from './importer.js';
 
@@ -39,8 +42,27 @@ const ROUTES = {
   'files.list':     { fn: (c, p) => files.list(c.q, c.env, c.user, p) },
   'files.url':      { fn: (c, p) => files.url(c.q, c.env, c.user, p) },
   'files.thumbs':   { fn: (c, p) => files.thumbs(c.q, c.env, c.user, p) },
-  'files.delete':   { fn: (c, p) => files.remove(c.q, c.user, p) }
-  // B2: các nhóm còn lại (cấu hình, phòng, khách, hợp đồng, điện nước, hoá đơn, chi phí, báo cáo, đăng ký khách).
+  'files.delete':   { fn: (c, p) => files.remove(c.q, c.user, p) },
+
+  // B2.2 khách thuê, hợp đồng, người ở cùng, tạm trú, gia hạn, đăng ký qua link
+  'p2.data':            { fn: (c) => tn.phase2Data(c.q, c.user) },
+  'templates.data':     { fn: (c) => templatesData(c.q) },
+  'tenants.save':       { perm: 'TENANT_EDIT', fn: (c, p) => tn.saveTenant(c.q, c.user, p) },
+  'contracts.create':   { perm: 'TENANT_EDIT', fn: (c, p) => tn.createContract(c.q, c.user, p) },
+  'contracts.update':   { perm: 'TENANT_EDIT', fn: (c, p) => tn.updateContract(c.q, c.user, p) },
+  'contracts.amend':    { perm: 'TENANT_EDIT', fn: (c, p) => tn.amendContract(c.q, c.user, p) },
+  'contracts.checkin':  { perm: 'TENANT_EDIT', fn: (c, p) => tn.checkinContract(c.q, c.user, p) },
+  'contracts.checkout': { perm: 'TENANT_EDIT', fn: (c, p) => tn.checkoutContract(c.q, c.user, p) },
+  'contracts.cancel':   { perm: 'TENANT_EDIT', fn: (c, p) => tn.cancelContract(c.q, c.user, p) },
+  'members.add':        { perm: 'TENANT_EDIT', fn: (c, p) => tn.addMember(c.q, c.user, p) },
+  'members.leave':      { perm: 'TENANT_EDIT', fn: (c, p) => tn.leaveMember(c.q, c.user, p) },
+  'residence.save':     { perm: 'RESIDENCE_EDIT', fn: (c, p) => tn.saveResidence(c.q, c.user, p) },
+  'intake.list':        { perm: 'TENANT_EDIT', fn: async (c) => { await intake.sweepIntake(c.q, c.user); return intake.intakeList(c.q, c.user); } },
+  'intake.create':      { perm: 'TENANT_EDIT', fn: (c, p) => intake.createIntake(c.q, c.user, p) },
+  'intake.lock':        { perm: 'TENANT_EDIT', fn: (c, p) => intake.lockIntake(c.q, c.user, p) },
+  'intake.reject':      { perm: 'TENANT_EDIT', fn: (c, p) => intake.rejectIntake(c.q, c.user, p) },
+  'intake.approve':     { perm: 'TENANT_EDIT', fn: (c, p) => intake.approveIntake(c.q, c.user, p) }
+  // B2 còn lại: điện nước, hoá đơn, thanh toán, chi phí, báo cáo, cảnh báo, in hợp đồng.
 };
 
 function corsHeaders(env, req) {
@@ -73,6 +95,9 @@ export async function handleApi(env, body) {
     }
     return Object.assign(r, { version: APP_VERSION });
   }
+  // trang đăng ký của khách: không cần đăng nhập, chỉ cần mã trong link
+  const pub = intake.PUBLIC_ROUTES[action];
+  if (pub) return pub(q, env, payload);
   const route = ROUTES[action];
   if (!route) throw new AppError('Không rõ thao tác: ' + action);
   const user = await requireAuth(q, env, body.token);

@@ -10,7 +10,7 @@ import { APP_VERSION } from './version.js';
 export const ROLES = ['ADMIN', 'MANAGER', 'ACCOUNTANT', 'VIEWER'];
 export const CALC_TYPES = ['METER_ELEC', 'ELEC_EVN', 'METER_WATER', 'WATER_BILL', 'PER_PERSON', 'PER_ROOM', 'OPTIONAL'];
 
-const DOC_TYPES = [
+export const DOC_TYPES = [
   ['PHONG', 'Ảnh phòng đăng tin'], ['CCCD-TRUOC', 'CCCD mặt trước'], ['CCCD-SAU', 'CCCD mặt sau'],
   ['KETHON', 'Giấy đăng ký kết hôn'], ['KHAISINH', 'Giấy khai sinh'], ['GIAYTO-KHAC', 'Giấy tờ khác'],
   ['HOPDONG-KY', 'Hợp đồng đã ký'], ['HOPDONG-IN', 'Hợp đồng in từ mẫu'], ['PHULUC-KY', 'Gia hạn / phụ lục đã ký'],
@@ -47,7 +47,7 @@ export async function getConfig(q) {
 }
 
 /** Link ảnh (logo, watermark) theo mã file: FileID mới hoặc DriveFileId cũ đã chuyển sang R2. */
-async function fileUrl(q, env, id) {
+export async function fileUrl(q, env, id) {
   if (!id) return '';
   const rows = await q(`SELECT "r2_key", "thumb_key" FROM "files" WHERE ("file_id" = $1 OR "drive_file_id" = $1) AND "r2_key" IS NOT NULL LIMIT 1`, [id]);
   if (!rows[0]) return '';

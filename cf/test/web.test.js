@@ -8,7 +8,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { PGlite } from '@electric-sql/pglite';
 import { schemaSql, splitDdl } from '../shared/sql.js';
-import worker from '../worker/src/index.js';
+import worker, { handleApi } from '../worker/src/index.js';
 import { APP_VERSION } from '../worker/src/version.js';
 import { legacyHash, clearPermCache } from '../worker/src/auth.js';
 
@@ -46,6 +46,47 @@ before(async () => {
   mkdirSync(SHOTS, { recursive: true });
 });
 
+async function mockRoutes(page) {
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  const cfg = readFileSync(new URL('../web/config.js', import.meta.url), 'utf8').replace(/https:\/\/nhatro-api[^']+/, 'https://api.test/api');
+  await page.route(/^http:\/\/app\.test\/(\?.*)?$/, (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }));
+  await page.route(/http:\/\/app\.test\/config\.js/, (r) => r.fulfill({ contentType: 'application/javascript', body: cfg }));
+  await page.route('https://api.test/api', async (r) => {
+    const req = r.request();
+    const res = await worker.fetch(new Request('https://api.test/api', { method: req.method(), headers: { Origin: 'http://app.test' }, body: req.postData() }), env);
+    r.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
+  });
+  // R2 giả: nhận PUT có chữ ký, trả GET
+  await page.route(/acc\.r2\.cloudflarestorage\.com/, async (r) => {
+    const req = r.request();
+    const u = new URL(req.url());
+    const key = decodeURIComponent(u.pathname.replace('/nhatro-files/', ''));
+    const cors = { 'Access-Control-Allow-Origin': 'http://app.test', 'Access-Control-Allow-Methods': 'PUT, GET', 'Access-Control-Allow-Headers': 'Content-Type' };
+    if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    if (!u.searchParams.get('X-Amz-Signature')) return r.fulfill({ status: 403, headers: cors });
+    if (req.method() === 'PUT') {
+      const signed = u.searchParams.get('X-Amz-SignedHeaders') || '';
+      if (!signed.includes('content-type')) return r.fulfill({ status: 403, headers: cors });
+      objects[key] = { body: req.postDataBuffer(), type: req.headers()['content-type'] };
+      return r.fulfill({ status: 200, headers: cors });
+    }
+    const o = objects[key];
+    return o ? r.fulfill({ status: 200, headers: Object.assign({ 'Content-Type': o.type }, cors), body: o.body }) : r.fulfill({ status: 404, headers: cors });
+  });
+  await page.route(/cdnjs\.cloudflare\.com/, (route) => {
+    const u = route.request().url();
+    let f = null;
+    if (u.includes('bootstrap.min.css') && !u.includes('icons')) f = NM + 'bootstrap/dist/css/bootstrap.min.css';
+    else if (u.includes('bootstrap.bundle.min.js')) f = NM + 'bootstrap/dist/js/bootstrap.bundle.min.js';
+    else if (u.includes('bootstrap-icons.min.css')) f = NM + 'bootstrap-icons/font/bootstrap-icons.min.css';
+    else if (/fonts\/bootstrap-icons\.woff2/.test(u)) f = NM + 'bootstrap-icons/font/fonts/bootstrap-icons.woff2';
+    if (f) return route.fulfill({ path: f });
+    return route.abort();
+  });
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+
+}
+
 test('giao diện app mới: đăng nhập, tạo dãy + phòng, tải ảnh phòng lên R2', { skip: SKIP, timeout: 120000 }, async () => {
   const browser = await chromium.launch();
   const errors = [];
@@ -55,43 +96,7 @@ test('giao diện app mới: đăng nhập, tạo dãy + phòng, tải ảnh ph�
     page.on('requestfailed', (q) => /fonts\.googleapis/.test(q.url()) || errors.push('requestfailed ' + q.url().slice(0, 80) + ' ' + (q.failure() || {}).errorText));
     page.on('response', (r) => { if (r.status() >= 400) errors.push('HTTP ' + r.status() + ' ' + r.url().slice(0, 80)); });
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
-    const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
-    const cfg = readFileSync(new URL('../web/config.js', import.meta.url), 'utf8').replace(/https:\/\/nhatro-api[^']+/, 'https://api.test/api');
-    await page.route('http://app.test/', (r) => r.fulfill({ contentType: 'text/html; charset=utf-8', body: html }));
-    await page.route(/http:\/\/app\.test\/config\.js/, (r) => r.fulfill({ contentType: 'application/javascript', body: cfg }));
-    await page.route('https://api.test/api', async (r) => {
-      const req = r.request();
-      const res = await worker.fetch(new Request('https://api.test/api', { method: req.method(), headers: { Origin: 'http://app.test' }, body: req.postData() }), env);
-      r.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
-    });
-    // R2 giả: nhận PUT có chữ ký, trả GET
-    await page.route(/acc\.r2\.cloudflarestorage\.com/, async (r) => {
-      const req = r.request();
-      const u = new URL(req.url());
-      const key = decodeURIComponent(u.pathname.replace('/nhatro-files/', ''));
-      const cors = { 'Access-Control-Allow-Origin': 'http://app.test', 'Access-Control-Allow-Methods': 'PUT, GET', 'Access-Control-Allow-Headers': 'Content-Type' };
-      if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
-      if (!u.searchParams.get('X-Amz-Signature')) return r.fulfill({ status: 403, headers: cors });
-      if (req.method() === 'PUT') {
-        const signed = u.searchParams.get('X-Amz-SignedHeaders') || '';
-        if (!signed.includes('content-type')) return r.fulfill({ status: 403, headers: cors });
-        objects[key] = { body: req.postDataBuffer(), type: req.headers()['content-type'] };
-        return r.fulfill({ status: 200, headers: cors });
-      }
-      const o = objects[key];
-      return o ? r.fulfill({ status: 200, headers: Object.assign({ 'Content-Type': o.type }, cors), body: o.body }) : r.fulfill({ status: 404, headers: cors });
-    });
-    await page.route(/cdnjs\.cloudflare\.com/, (route) => {
-      const u = route.request().url();
-      let f = null;
-      if (u.includes('bootstrap.min.css') && !u.includes('icons')) f = NM + 'bootstrap/dist/css/bootstrap.min.css';
-      else if (u.includes('bootstrap.bundle.min.js')) f = NM + 'bootstrap/dist/js/bootstrap.bundle.min.js';
-      else if (u.includes('bootstrap-icons.min.css')) f = NM + 'bootstrap-icons/font/bootstrap-icons.min.css';
-      else if (/fonts\/bootstrap-icons\.woff2/.test(u)) f = NM + 'bootstrap-icons/font/fonts/bootstrap-icons.woff2';
-      if (f) return route.fulfill({ path: f });
-      return route.abort();
-    });
-    await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+    await mockRoutes(page);
 
     await page.goto('http://app.test/', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('#lg-user');
@@ -151,6 +156,57 @@ test('giao diện app mới: đăng nhập, tạo dãy + phòng, tải ảnh ph�
     if (pages[0]) await pages[0].screenshot({ path: SHOTS + 'web-fail.png' });
     const fr = (await pg.query('SELECT file_id, status, r2_key, thumb_key, mime_type FROM files')).rows;
     throw new Error(e.message + ' | lỗi trang: ' + errors.join(' ; ') + ' | files: ' + JSON.stringify(fr) + ' | r2: ' + Object.keys(objects).join(','));
+  } finally {
+    await browser.close();
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('trang khách đăng ký qua link: điền thông tin, chụp CCCD 2 mặt (PUT lên R2), gửi', { skip: SKIP, timeout: 120000 }, async () => {
+  const token = (await handleApi(env, { action: 'auth.login', payload: { username: 'admin', password: 'matkhau-cu' } })).token;
+  const ik = (await handleApi(env, { action: 'intake.create', token, payload: { RoomID: 'HANI-101', Hours: 48 } })).intake;
+  const browser = await chromium.launch();
+  const errors = [];
+  try {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text()); });
+    await mockRoutes(page);
+    await page.goto('http://app.test/?dk=' + ik.Token, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('.ik-person[data-person="p1"] [name="FullName"]');
+    assert.match(await page.textContent('.ik-head'), /Phòng 101/);
+    const box = '.ik-person[data-person="p1"] ';
+    await page.fill(box + '[name="FullName"]', 'Phạm Văn D');
+    await page.fill(box + '[name="DOB"]', '1990-01-02');
+    await page.fill(box + '[name="Phone"]', '0912345678');
+    await page.fill(box + '[name="IdNo"]', '079123456780');
+    await page.fill(box + '[name="IdIssueDate"]', '2021-05-06');
+    await page.fill(box + '[name="PermanentAddress"]', '12 Lê Lợi, HCM');
+    const jpg = Buffer.from(await page.evaluate(() => {
+      const c = document.createElement('canvas'); c.width = 1200; c.height = 800;
+      const x = c.getContext('2d'); x.fillStyle = '#336'; x.fillRect(0, 0, 1200, 800); x.fillStyle = '#fff'; x.fillText('CCCD', 100, 100);
+      return c.toDataURL('image/jpeg').split(',')[1];
+    }), 'base64');
+    for (const doc of ['CCCD-TRUOC', 'CCCD-SAU']) {
+      await page.setInputFiles(box + 'input[data-up="' + doc + '"]', { name: doc + '.jpg', mimeType: 'image/jpeg', buffer: jpg });
+      await page.waitForFunction((d) => !!document.querySelector('.ik-doc[data-doc="' + d + '"] img'), doc, { timeout: 20000 });
+    }
+    await page.screenshot({ path: SHOTS + 'web-intake.png' });
+    await page.click('#ik-send');
+    await page.waitForSelector('text=Đã gửi thông tin 1 người', { timeout: 20000 });
+    const r = (await pg.query('SELECT status, full_name FROM intake WHERE intake_id = $1', [ik.IntakeID])).rows[0];
+    assert.deepEqual([r.status, r.full_name], ['CHO_DUYET', 'Phạm Văn D']);
+    const fs = (await pg.query("SELECT r2_key, status, mime_type FROM files WHERE entity_type='INTAKE' ORDER BY file_id")).rows;
+    assert.equal(fs.length, 2);
+    for (const f of fs) {
+      assert.equal(f.status, 'READY');
+      assert.match(f.r2_key, new RegExp('^intake/' + ik.IntakeID + '/p1/CCCD-(TRUOC|SAU)/F\\d+_lg\\.webp$'));
+      assert.ok(objects[f.r2_key], 'ảnh đã lên R2');
+    }
+  } catch (e) {
+    const pages = browser.contexts().flatMap((c) => c.pages());
+    if (pages[0]) await pages[0].screenshot({ path: SHOTS + 'web-intake-fail.png' });
+    throw new Error(e.message + ' | lỗi trang: ' + errors.join(' ; '));
   } finally {
     await browser.close();
   }

@@ -350,7 +350,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   };
 
   /** Phiên bản giao diện, phải khớp APP_VERSION trong Schema.gs. */
-  var UI_VERSION = '2.0.0-b2.1'; var UI_VERSION_OLD = '1.9.6';
+  var UI_VERSION = '2.0.0-b2.2'; var UI_VERSION_OLD = '1.9.6';
 
   var S = { token: store.get('bh_token') || '', boot: null, thumbs: {}, view: '' };
   var busyCount = 0;
@@ -3779,7 +3779,14 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
         }).then(function (pp) {
           prog.textContent = 'Đang gửi ảnh ' + (i + 1) + '/' + list.length + ' (' + Math.round(pp.dataUrl.length * 0.75 / 1024) + 'KB)…';
           var repId = i === 0 && rep ? rep.fileId : '';
-          return call('public.intake.upload', { token: dk, person: key, docType: doc, base64: pp.dataUrl, mimeType: pp.mimeType, seq: st.files.length + 1, replaceFileId: repId }, { silent: true })
+          return (CLOUD ? dataUrlBlob(pp.dataUrl).then(function (blob) {
+            return call('public.intake.presign', { token: dk, person: key, docType: doc, mimeType: pp.mimeType, size: blob.size, thumbMimeType: pp.thumbMimeType,
+              width: pp.width, height: pp.height, replaceFileId: repId }, { silent: true }).then(function (ps) {
+              var jobs = [putR2(ps.uploadUrl, blob, ps.contentType)];
+              if (ps.thumbUploadUrl && pp.thumb) jobs.push(dataUrlBlob(pp.thumb).then(function (tb) { return putR2(ps.thumbUploadUrl, tb, ps.thumbContentType); }));
+              return Promise.all(jobs).then(function () { return call('public.intake.complete', { token: dk, fileId: ps.fileId, replaceFileId: repId }, { silent: true }); });
+            });
+          }) : call('public.intake.upload', { token: dk, person: key, docType: doc, base64: pp.dataUrl, mimeType: pp.mimeType, seq: st.files.length + 1, replaceFileId: repId }, { silent: true }))
             .then(function (res) {
               var nf = { fileId: res.fileId, docType: doc, person: key, preview: /^image\//.test(pp.mimeType) ? pp.dataUrl : '' };
               var at = repId ? st.files.map(function (x) { return x.fileId; }).indexOf(repId) : -1;

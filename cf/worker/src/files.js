@@ -24,8 +24,8 @@ export const METER_DOC_TYPES = ['HOADON-DIEN', 'HOADON-NUOC', 'DONGHO'];
 /** Giấy tờ tuỳ thân: mỗi lần xem đều ghi nhật ký. */
 const ID_DOC_ENTITIES = { TENANT: true, INTAKE: true };
 
-const isDeleted = (f) => String(f.DocType || '').startsWith('DEL:');
 /** Mã ảnh giao diện dùng làm khoá: file chuyển từ Drive giữ mã Drive cũ (ảnh bìa, logo đang trỏ tới), file mới dùng FileID. */
+export const isDeleted = (f) => String(f.DocType || '').startsWith('DEL:');
 export const fileKey = (f) => f.DriveFileId || f.drive_file_id || f.FileID || f.file_id;
 
 async function tenantVisible(q, user, tenantId) {
@@ -139,12 +139,8 @@ const stamp = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19)
 export async function presign(q, env, user, p) {
   const ctx = await checkAccess(q, user, p.entityType, p.entityId, true);
   let docType = resolveDocType(user, p.entityType, p.docType);
-  const mime = String(p.mimeType || '');
-  const ext = ALLOWED_MIME[mime];
-  if (!ext) throw new AppError('Chỉ nhận ảnh WEBP/JPG/PNG hoặc PDF.');
-  const size = Number(p.size) || 0;
-  const limit = mime === 'application/pdf' ? MAX_PDF_BYTES : MAX_IMAGE_BYTES;
-  if (size <= 0 || size > limit) throw new AppError('File quá lớn (tối đa ' + Math.round(limit / 1048576) + 'MB).');
+  const mime = checkDeclared(p);
+  const size = Number(p.size);
   if (p.replaceFileId) {
     const old = await findBy(q, 'files', 'FileID', p.replaceFileId);
     if (!old || old.EntityType !== p.entityType || String(old.EntityID) !== String(p.entityId) || isDeleted(old)) {
@@ -152,34 +148,47 @@ export async function presign(q, env, user, p) {
     }
     if (p.entityType !== 'ROOM' && p.entityType !== 'EXPENSE') docType = old.DocType;
   }
-  const isImage = mime.startsWith('image/');
-  const fileId = await nextId(q, 'F');
   const prefix = keyPrefix(p.entityType, docType, ctx, p.entityId);
-  const r2Key = `${prefix}/${fileId}${isImage ? '_lg' : ''}.${ext}`;
+  const nameParts = [docType, ctx.roomId, ctx.contractId || ctx.tenantId || ctx.expenseId];
+  return createPending(q, env, user, { entityType: p.entityType, entityId: p.entityId, docType, mime, size, prefix, nameParts,
+    thumbMimeType: p.thumbMimeType, width: p.width, height: p.height });
+}
+
+/** Kiểm loại + cỡ file khai báo trước khi cấp URL. Trả mime. */
+export function checkDeclared(p) {
+  const mime = String(p.mimeType || '');
+  if (!ALLOWED_MIME[mime]) throw new AppError('Chỉ nhận ảnh WEBP/JPG/PNG hoặc PDF.');
+  const size = Number(p.size) || 0;
+  const limit = mime === 'application/pdf' ? MAX_PDF_BYTES : MAX_IMAGE_BYTES;
+  if (size <= 0 || size > limit) throw new AppError('File quá lớn (tối đa ' + Math.round(limit / 1048576) + 'MB).');
+  return mime;
+}
+
+/** Tạo dòng files PENDING + URL PUT ký sẵn (ảnh: thêm URL ảnh nhỏ _sm). Dùng chung cho người đăng nhập và trang khách đăng ký. */
+export async function createPending(q, env, user, o) {
+  const ext = ALLOWED_MIME[o.mime];
+  const isImage = o.mime.startsWith('image/');
+  const fileId = await nextId(q, 'F');
+  const r2Key = `${o.prefix}/${fileId}${isImage ? '_lg' : ''}.${ext}`;
   // Ảnh nhỏ: WebP; Safari không xuất được WebP thì gửi JPEG.
-  const thumbMime = p.thumbMimeType === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
-  const thumbKey = isImage ? `${prefix}/${fileId}_sm.${ALLOWED_MIME[thumbMime]}` : null;
-  const nameParts = [docType, ctx.roomId, ctx.contractId || ctx.tenantId || ctx.expenseId, stamp()].filter(Boolean);
+  const thumbMime = o.thumbMimeType === 'image/jpeg' ? 'image/jpeg' : 'image/webp';
+  const thumbKey = isImage ? `${o.prefix}/${fileId}_sm.${ALLOWED_MIME[thumbMime]}` : null;
   await insert(q, 'files', {
-    FileID: fileId, EntityType: p.entityType, EntityID: String(p.entityId), DocType: docType, DriveFileId: null,
-    FileName: nameParts.join('_') + '.' + ext, MimeType: mime, SizeKB: Math.round(size / 1024),
-    R2Key: r2Key, ThumbKey: thumbKey, Width: p.width || null, Height: p.height || null, Status: 'PENDING'
+    FileID: fileId, EntityType: o.entityType, EntityID: String(o.entityId), DocType: o.docType, DriveFileId: null,
+    FileName: o.nameParts.concat([stamp()]).filter(Boolean).join('_') + '.' + ext, MimeType: o.mime, SizeKB: Math.round(o.size / 1024),
+    R2Key: r2Key, ThumbKey: thumbKey, Width: o.width || null, Height: o.height || null, Status: 'PENDING'
   }, user);
   return {
     fileId,
-    uploadUrl: await presignPut(env, r2Key, mime),
+    uploadUrl: await presignPut(env, r2Key, o.mime),
     thumbUploadUrl: thumbKey ? await presignPut(env, thumbKey, thumbMime) : null,
     thumbContentType: thumbKey ? thumbMime : null,
-    contentType: mime
+    contentType: o.mime
   };
 }
 
-/** p = { fileId, replaceFileId? } */
-export async function complete(q, env, user, p) {
-  const f = await findBy(q, 'files', 'FileID', p.fileId);
-  if (!f || f.Status !== 'PENDING') throw new AppError('Không tìm thấy file đang tải lên.');
-  if (f.UpdatedBy !== user.username) throw new AppError('File này do người khác tải lên.');
-  const ctx = await checkAccess(q, user, f.EntityType, f.EntityID, true);
+/** Kiểm file PENDING đã thật sự lên R2, đúng loại, đúng cỡ → READY. Sai thì xoá object và báo lỗi. */
+export async function verifyUploaded(q, env, user, f) {
   const head = await env.FILES.head(f.R2Key);
   if (!head) throw new AppError('File chưa lên tới kho lưu trữ, vui lòng thử lại.');
   const limit = f.MimeType === 'application/pdf' ? MAX_PDF_BYTES : MAX_IMAGE_BYTES;
@@ -195,7 +204,16 @@ export async function complete(q, env, user, p) {
       f.ThumbKey = null;
     }
   }
-  const res = await update(q, 'files', 'FileID', f.FileID, { Status: 'READY', SizeKB: Math.round(head.size / 1024) }, user);
+  return update(q, 'files', 'FileID', f.FileID, { Status: 'READY', SizeKB: Math.round(head.size / 1024) }, user);
+}
+
+/** p = { fileId, replaceFileId? } */
+export async function complete(q, env, user, p) {
+  const f = await findBy(q, 'files', 'FileID', p.fileId);
+  if (!f || f.Status !== 'PENDING') throw new AppError('Không tìm thấy file đang tải lên.');
+  if (f.UpdatedBy !== user.username) throw new AppError('File này do người khác tải lên.');
+  const ctx = await checkAccess(q, user, f.EntityType, f.EntityID, true);
+  const res = await verifyUploaded(q, env, user, f);
   // Trường giống kết quả files.upload của app cũ để giao diện dùng lại: driveFileId = mã ảnh dùng làm khoá (ảnh bìa, thumbnail).
   const out = { file: res, fileId: f.FileID, driveFileId: fileKey(f), name: f.FileName };
 
