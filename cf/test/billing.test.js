@@ -1,0 +1,154 @@
+/**
+ * Nhóm B2.3 trên Worker (PGlite + R2 giả): chốt điện nước, hoá đơn nháp → phát hành → thu tiền, đổi giá giữa tháng, ảnh hoá đơn điện.
+ */
+import { test, before } from 'node:test';
+import assert from 'node:assert/strict';
+import { PGlite } from '@electric-sql/pglite';
+import { schemaSql, splitDdl } from '../shared/sql.js';
+import { handleApi } from '../worker/src/index.js';
+import { legacyHash, clearPermCache } from '../worker/src/auth.js';
+
+let pg, env, admin, kt;
+const objects = {};
+const PERMS = ['ROOM_VIEW', 'ROOM_EDIT', 'TENANT_VIEW', 'TENANT_EDIT', 'METER_EDIT', 'INVOICE_EDIT', 'RECORD_DELETE'];
+
+async function call(action, payload, token) {
+  try { return { ok: true, data: await handleApi(env, { action, payload, token }) }; } catch (e) { return { ok: false, error: e.message, code: e.code }; }
+}
+const ok = (r) => { assert.equal(r.ok, true, r.error); return r.data; };
+const err = (r) => { assert.equal(r.ok, false, 'phải báo lỗi'); return r.error; };
+const lineTexts = (list, id) => list.lines.filter((l) => l.InvoiceID === id).map((l) => [l.Description, l.Amount]);
+
+before(async () => {
+  pg = new PGlite();
+  for (const s of splitDdl(schemaSql())) await pg.exec(s);
+  env = {
+    SQL: (t, p) => pg.query(t, p).then((r) => r.rows), JWT_SECRET: 'b'.repeat(40),
+    R2_ACCOUNT_ID: 'acc', R2_ACCESS_KEY_ID: 'AK', R2_SECRET_ACCESS_KEY: 'SK',
+    FILES: { async head(k) { return objects[k] || null; }, async delete(keys) { [].concat(keys).forEach((k) => delete objects[k]); } }
+  };
+  for (const [u, role] of [['admin', 'ADMIN'], ['kt', 'ACCOUNTANT']]) {
+    await pg.query('INSERT INTO users (username, password_hash, salt, full_name, role, block_scope, active) VALUES ($1,$2,$3,$4,$5,$6,true)',
+      [u, await legacyHash('s', 'matkhau1'), 's', u, role, '*']);
+  }
+  for (const p of PERMS) await pg.query('INSERT INTO permissions (permission, admin, accountant) VALUES ($1, true, $2)', [p, p !== 'RECORD_DELETE']);
+  await pg.exec(`INSERT INTO blocks (block_id, block_name, active) VALUES ('A1', 'Dãy A', true);
+    INSERT INTO rooms (room_id, block_id, room_no, base_rent, status, active) VALUES ('A1-101', 'A1', '101', 3000000, 'TRONG', true);
+    INSERT INTO fees (fee_id, scope, scope_id, fee_name, calc_type, unit_price, unit, active, free, "order") VALUES
+      ('FEE001', 'BLOCK', 'A1', 'Tiền điện', 'METER_ELEC', 3500, 'kWh', true, false, 1),
+      ('FEE002', 'BLOCK', 'A1', 'Tiền nước', 'METER_WATER', 20000, 'm3', true, false, 2),
+      ('FEE003', 'BLOCK', 'A1', 'Rác', 'PER_ROOM', 20000, '', true, false, 3),
+      ('FEE004', 'BLOCK', 'A1', 'Internet', 'PER_PERSON', 50000, '', true, false, 4),
+      ('FEE005', 'BLOCK', 'A1', 'Gửi xe', 'OPTIONAL', 100000, 'xe', true, false, 5),
+      ('FEE006', 'BLOCK', 'A1', 'Wifi', 'PER_ROOM', 0, '', true, true, 6),
+      ('FEE007', 'ROOM', 'A1-101', 'Rác', 'PER_ROOM', 30000, '', true, false, 3);`);
+  clearPermCache();
+  admin = ok(await call('auth.login', { username: 'admin', password: 'matkhau1' })).token;
+  kt = ok(await call('auth.login', { username: 'kt', password: 'matkhau1' })).token;
+});
+
+let HD, INV;
+
+test('chốt điện nước: chỉ số cũ lấy từ biên bản nhận phòng, kiểm số mới < số cũ', async () => {
+  const t1 = ok(await call('tenants.save', { FullName: 'Khách A' }, admin)).tenant.TenantID;
+  const t2 = ok(await call('tenants.save', { FullName: 'Khách B' }, admin)).tenant.TenantID;
+  HD = ok(await call('contracts.create', { RoomID: 'A1-101', MainTenantID: t1, members: [{ TenantID: t2 }], moveIn: true, StartDate: '2026-11-10',
+    Date: '2026-11-10', RentPrice: 3000000, DepositAmount: 3000000, OptionalFees: { 'Gửi xe': 2 }, ElecIndex: 100, WaterIndex: 10 }, admin)).contract.ContractID;
+  assert.match(err(await call('meters.sheet', { blockId: 'A1', period: '2026-13' }, kt)), /kỳ/);
+  const sh = ok(await call('meters.sheet', { blockId: 'A1', period: '2026-11' }, kt));
+  assert.equal(sh.rows.length, 1);
+  assert.deepEqual([sh.rows[0].ElecOld, sh.rows[0].WaterOld, sh.rows[0].elecMode, sh.rows[0].waterMode, sh.rows[0].tenant], [100, 10, 'KWH', 'M3', 'Khách A']);
+  assert.match(err(await call('meters.save', { blockId: 'A1', period: '2026-11', rows: [{ RoomID: 'A1-101', ElecOld: 100, ElecNew: 90 }] }, kt)), /số điện mới nhỏ hơn/);
+  const s = ok(await call('meters.save', { blockId: 'A1', period: '2026-11', ReadDate: '2026-11-30',
+    rows: [{ RoomID: 'A1-101', ElecOld: 100, ElecNew: '150', WaterOld: 10, WaterNew: 15 }] }, kt));
+  assert.equal(s.saved, 1);
+  assert.equal(s.sheet.rows[0].saved, true);
+  assert.equal(s.sheet.rows[0].ReadDate, '2026-11-30');
+});
+
+test('hoá đơn: tiền phòng theo ngày, điện nước, theo người, đăng ký thêm, bỏ khoản miễn phí, giá riêng phòng', async () => {
+  const g = ok(await call('invoices.generate', { blockId: 'A1', period: '2026-11' }, kt));
+  assert.equal(g.created, 1);
+  assert.deepEqual(g.skipped, []);
+  INV = g.list.invoices[0].InvoiceID;
+  assert.equal(INV, 'INV2611-A1-101');
+  assert.deepEqual(lineTexts(g.list, INV), [
+    ['Tiền phòng tháng 11/2026 (10/11–30/11: 21/30 ngày)', 2100000],
+    ['Tiền điện (100 → 150 kWh)', 175000],
+    ['Tiền nước (10 → 15 m3)', 100000],
+    ['Rác', 30000],
+    ['Internet (02 người)', 100000],
+    ['Gửi xe (02 xe)', 200000]
+  ]);
+  const v = g.list.invoices[0];
+  assert.deepEqual([v.Status, v.Total, v.Balance, v.TenantName, v.RoomNo], ['NHAP', 2705000, 2705000, 'Khách A', '101']);
+  assert.ok(v.DueDate >= v.IssueDate);
+  assert.equal(ok(await call('invoices.generate', { blockId: 'A1', period: '2026-11' }, kt)).existed, 1);
+
+  // sửa nháp: thêm dòng tay + giảm giá; sửa chỉ số sau đó tính lại nhưng giữ dòng tay và giảm giá
+  const lines = g.list.lines.filter((l) => l.InvoiceID === INV).map((l) => ({ Description: l.Description, Qty: l.Qty, UnitPrice: l.UnitPrice, FeeID: l.FeeID, CalcType: l.CalcType }));
+  assert.match(err(await call('invoices.update', { InvoiceID: INV, lines, Discount: 99999999 }, kt)), /Giảm giá/);
+  ok(await call('invoices.update', { InvoiceID: INV, lines: lines.concat([{ Description: 'Sửa vòi nước', Qty: 1, UnitPrice: '150.000' }]), Discount: 5000, Note: 'giảm lẻ' }, kt));
+  const s = ok(await call('meters.save', { blockId: 'A1', period: '2026-11', rows: [{ RoomID: 'A1-101', ElecOld: 100, ElecNew: 160, WaterOld: 10, WaterNew: 15 }] }, kt));
+  assert.deepEqual(s.redone, [INV]);
+  const l = ok(await call('invoices.list', { blockId: 'A1', period: '2026-11' }, kt));
+  const inv = l.invoices.find((x) => x.InvoiceID === INV);
+  assert.deepEqual(lineTexts(l, INV).slice(1, 2), [['Tiền điện (100 → 160 kWh)', 210000]]);
+  assert.deepEqual(lineTexts(l, INV).slice(-1), [['Sửa vòi nước', 150000]]);
+  assert.deepEqual([inv.Discount, inv.Note, inv.Total], [5000, 'giảm lẻ', 2740000 + 150000 - 5000]);
+});
+
+test('phát hành → thu một phần → thu đủ → xoá lần thu; khoá sửa chỉ số khi đã phát hành; huỷ', async () => {
+  assert.match(err(await call('payments.add', { InvoiceID: INV }, kt)), /Phát hành/);
+  const is = ok(await call('invoices.issue', { ids: [INV], period: '2026-11' }, kt));
+  assert.equal(is.issued, 1);
+  assert.match(err(await call('invoices.issue', { ids: [INV] }, kt)), /Không có hoá đơn nháp/);
+  assert.match(err(await call('meters.save', { blockId: 'A1', period: '2026-11', rows: [{ RoomID: 'A1-101', ElecOld: 100, ElecNew: 170 }] }, kt)), /đã phát hành hoá đơn INV2611-A1-101/);
+  assert.match(err(await call('invoices.update', { InvoiceID: INV, lines: [{ Description: 'x', Qty: 1, UnitPrice: 1 }] }, kt)), /Chỉ sửa được hoá đơn nháp/);
+  assert.match(err(await call('payments.add', { InvoiceID: INV, Amount: '99.000.000' }, kt)), /lớn hơn số còn nợ \(2\.885\.000 đ\)/);
+  const p1 = ok(await call('payments.add', { InvoiceID: INV, Amount: '1.000.000', Method: 'TM', PayDate: '2026-12-02' }, kt));
+  assert.deepEqual([p1.invoice.Status, p1.invoice.Paid, p1.invoice.Balance], ['TRA_MOT_PHAN', 1000000, 1885000]);
+  const p2 = ok(await call('payments.add', { InvoiceID: INV, RefNo: 'FT123' }, kt));
+  assert.deepEqual([p2.invoice.Status, p2.invoice.Balance], ['DA_THU', 0]);
+  assert.equal(p2.list.payments.length, 2);
+  assert.match(err(await call('payments.delete', { PaymentID: p2.list.payments[1].PaymentID }, kt)), /RECORD_DELETE/);
+  const d = ok(await call('payments.delete', { PaymentID: p2.list.payments[1].PaymentID }, admin));
+  assert.equal(d.invoices.find((x) => x.InvoiceID === INV).Status, 'TRA_MOT_PHAN');
+  assert.match(err(await call('invoices.cancel', { InvoiceID: INV }, kt)), /đã thu 1\.000\.000 đ/);
+  ok(await call('payments.delete', { PaymentID: d.payments[0].PaymentID }, admin));
+  const c = ok(await call('invoices.cancel', { InvoiceID: INV, reason: 'tính sai' }, kt));
+  const v = c.invoices.find((x) => x.InvoiceID === INV);
+  assert.deepEqual([v.Status, v.Balance, v.Note], ['HUY', 0, 'giảm lẻ | Huỷ ' + new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10).split('-').reverse().join('/') + ': tính sai']);
+  assert.match(err(await call('invoices.cancel', { InvoiceID: INV }, kt)), /đã huỷ/);
+});
+
+test('đổi giá giữa tháng: chia tiền phòng theo từng mức giá; tạo lại sau khi huỷ thêm hậu tố -2', async () => {
+  ok(await call('contracts.amend', { ContractID: HD, EffectiveFrom: '2026-12-16', RentPrice: 3300000 }, admin));
+  ok(await call('meters.save', { blockId: 'A1', period: '2026-12', rows: [{ RoomID: 'A1-101', ElecOld: 160, ElecNew: 200, WaterOld: 15, WaterNew: 18 }] }, kt));
+  const g = ok(await call('invoices.generate', { blockId: 'A1', period: '2026-12' }, kt));
+  const id = g.list.invoices.find((x) => x.Period === '2026-12').InvoiceID;
+  assert.deepEqual(lineTexts(g.list, id).slice(0, 2), [
+    ['Tiền phòng tháng 12/2026 (01/12–15/12: 15/31 ngày, giá 3.000.000)', Math.round(3000000 * 15 / 31)],
+    ['Tiền phòng tháng 12/2026 (16/12–31/12: 16/31 ngày, giá 3.300.000)', Math.round(3300000 * 16 / 31)]
+  ]);
+  const g11 = ok(await call('invoices.generate', { blockId: 'A1', period: '2026-11' }, kt));
+  assert.equal(g11.created, 1);
+  assert.ok(g11.list.invoices.some((x) => x.InvoiceID === 'INV2611-A1-101-2'));
+});
+
+test('ảnh hoá đơn tiền điện gắn vào dòng chốt; chụp lại thì ảnh cũ bị xoá', async () => {
+  async function up() {
+    const ps = ok(await call('files.presign', { entityType: 'METER', entityId: '2027-01_A1-101', docType: 'HOADON-DIEN', mimeType: 'image/webp', size: 1000 }, kt));
+    const f = (await pg.query('SELECT r2_key, thumb_key FROM files WHERE file_id=$1', [ps.fileId])).rows[0];
+    objects[f.r2_key] = { size: 1000, httpMetadata: { contentType: 'image/webp' } };
+    objects[f.thumb_key] = { size: 100, httpMetadata: { contentType: 'image/webp' } };
+    return ok(await call('files.complete', { fileId: ps.fileId }, kt)).fileId;
+  }
+  const a = await up();
+  let m = (await pg.query("SELECT elec_bill_file_id, elec_mode FROM meters WHERE period='2027-01' AND room_id='A1-101'")).rows[0];
+  assert.deepEqual([m.elec_bill_file_id, m.elec_mode], [a, 'BILL']);
+  const b = await up();
+  m = (await pg.query("SELECT elec_bill_file_id FROM meters WHERE period='2027-01' AND room_id='A1-101'")).rows[0];
+  assert.equal(m.elec_bill_file_id, b);
+  assert.match((await pg.query('SELECT doc_type FROM files WHERE file_id=$1', [a])).rows[0].doc_type, /^DEL:/);
+});

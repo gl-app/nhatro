@@ -112,3 +112,14 @@ export function toNum(v) {
   const n = Number(s);
   return isNaN(n) ? 0 : n;
 }
+
+/** Thêm nhiều dòng trong 1 câu lệnh (đỡ nhiều lượt gọi Neon). Mọi bản ghi phải có cùng bộ cột. */
+export async function insertMany(q, table, recs, user) {
+  if (!recs.length) return [];
+  const now = new Date().toISOString(), by = user ? user.username : 'system';
+  const built = recs.map((rec) => fromApi(table, Object.assign({}, rec, { UpdatedAt: now, UpdatedBy: by })));
+  const cols = built[0].cols, values = [];
+  const rows = built.map((b) => '(' + b.values.map((v) => { values.push(v); return '$' + values.length; }).join(', ') + ')');
+  const out = await q(`INSERT INTO "${table}" (${cols.join(', ')}) VALUES ${rows.join(', ')} RETURNING *`, values);
+  return out.map((r) => toApi(table, r));
+}

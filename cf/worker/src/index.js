@@ -13,6 +13,7 @@ import * as config from './config.js';
 import * as tn from './tenants.js';
 import * as intake from './intake.js';
 import { templatesData } from './templates.js';
+import * as bill from './billing.js';
 import { APP_VERSION } from './version.js';
 import { importPage, handleImport } from './importer.js';
 
@@ -61,8 +62,20 @@ const ROUTES = {
   'intake.create':      { perm: 'TENANT_EDIT', fn: (c, p) => intake.createIntake(c.q, c.user, p) },
   'intake.lock':        { perm: 'TENANT_EDIT', fn: (c, p) => intake.lockIntake(c.q, c.user, p) },
   'intake.reject':      { perm: 'TENANT_EDIT', fn: (c, p) => intake.rejectIntake(c.q, c.user, p) },
-  'intake.approve':     { perm: 'TENANT_EDIT', fn: (c, p) => intake.approveIntake(c.q, c.user, p) }
-  // B2 còn lại: điện nước, hoá đơn, thanh toán, chi phí, báo cáo, cảnh báo, in hợp đồng.
+  'intake.approve':     { perm: 'TENANT_EDIT', fn: (c, p) => intake.approveIntake(c.q, c.user, p) },
+
+  // B2.3 điện nước, hoá đơn, thu tiền
+  'meters.sheet':         { perm: 'METER_EDIT',   fn: (c, p) => bill.meterSheet(c.q, c.user, p) },
+  'meters.save':          { perm: 'METER_EDIT',   fn: (c, p) => bill.saveMeters(c.q, c.user, p) },
+  'invoices.list':        { perm: 'INVOICE_EDIT', fn: (c, p) => bill.invoiceList(c.q, c.user, p) },
+  'invoices.generate':    { perm: 'INVOICE_EDIT', fn: (c, p) => bill.generateInvoices(c.q, c.user, p) },
+  'invoices.update':      { perm: 'INVOICE_EDIT', fn: (c, p) => bill.updateInvoice(c.q, c.user, p) },
+  'invoices.issue':       { perm: 'INVOICE_EDIT', fn: (c, p) => bill.issueInvoices(c.q, c.user, p) },
+  'invoices.deleteDraft': { perm: 'INVOICE_EDIT', fn: (c, p) => bill.deleteDraft(c.q, c.user, p) },
+  'invoices.cancel':      { perm: 'INVOICE_EDIT', fn: (c, p) => bill.cancelInvoice(c.q, c.user, p) },
+  'payments.add':         { perm: 'INVOICE_EDIT', fn: (c, p) => bill.addPayment(c.q, c.user, p) },
+  'payments.delete':      { perm: 'INVOICE_EDIT', fn: (c, p) => bill.deletePayment(c.q, c.user, p) }
+  // B2 còn lại (nhóm 4): chi phí, báo cáo, cảnh báo, in hợp đồng / hoá đơn PDF.
 };
 
 function corsHeaders(env, req) {

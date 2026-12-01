@@ -12,6 +12,7 @@
 import { findBy, insert, update, nextId, audit } from './db.js';
 import { AppError, requirePerm, canSeeBlock } from './auth.js';
 import { presignPut, presignGet } from './r2.js';
+import { attachBill } from './billing.js';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const MAX_THUMB_BYTES = 400 * 1024;
@@ -233,7 +234,15 @@ export async function complete(q, env, user, p) {
     await update(q, 'rooms', 'RoomID', ctx.roomId, { CoverFileId: fileKey(f) }, user);
     out.cover = true;
   }
-  // TODO B2 (nhóm Điện nước): ảnh hoá đơn điện/nước gắn vào bảng meters như attachBill_ ở app cũ.
+  // Ảnh hoá đơn điện / nước: ghi vào dòng chốt của phòng trong kỳ; chụp lại thì ảnh cũ bị xoá.
+  if (f.EntityType === 'METER' && (f.DocType === 'HOADON-DIEN' || f.DocType === 'HOADON-NUOC')) {
+    const prev = await attachBill(q, user, ctx.period, ctx.roomId, f.DocType, fileKey(f));
+    if (prev) {
+      const old = (await q(`SELECT "file_id" FROM "files" WHERE ("file_id" = $1 OR "drive_file_id" = $1) AND "doc_type" NOT LIKE 'DEL:%' LIMIT 1`, [prev]))[0];
+      const of = old && await findBy(q, 'files', 'FileID', old.file_id);
+      if (of) await softDelete(q, user, of);
+    }
+  }
   out.thumbUrl = f.ThumbKey ? await presignGet(env, f.ThumbKey) : null;
   out.url = await presignGet(env, f.R2Key, f.FileName);
   return out;
