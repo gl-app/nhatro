@@ -26,7 +26,7 @@ Phiên bản hiện tại: **2.0.0-b1.1**.
 3. **R2 API token**: R2 → *Manage R2 API Tokens* → *Create API token* → quyền **Object Read & Write**, chọn **chỉ bucket `nhatro-files`**.
    Ghi lại *Access Key ID*, *Secret Access Key* và *Account ID* (không gửi cho ai, kể cả trong chat).
 4. **Neon**: tạo tài khoản tại neon.tech → *New project*, vùng **AWS Asia Pacific (Singapore)** → copy *Connection string*.
-5. **Đặt bí mật cho Worker** (trên máy có Node.js, trong thư mục `cf/`):
+5. **Cài Worker.** Cách dễ, không cần lập trình: dán file gộp `dist/worker.js` trên trang Cloudflare, xem tài liệu "Hướng dẫn cài Worker trên Cloudflare (không cần lập trình)". Cách dành cho lập trình viên (trên máy có Node.js, trong thư mục `cf/`):
    ```
    npm install
    npx wrangler login
