@@ -371,7 +371,15 @@ js = patch(js, `  function toast(msg, kind) {
     $('#toast-wrap').appendChild(el);
     setTimeout(function () { el.remove(); }, ms || (kind === 'err' ? 6000 : 3000));`, 'toast giữ lâu hơn khi lỗi');
 
+// Ô tiền hoá đơn + nút ảnh: máy chữ to thì nút xuống dòng dưới ô tiền thay vì ép ô tiền quá hẹp.
+js = patch(js, `'<div class="d-flex gap-2 align-items-center"><div class="input-group input-group-sm"><input class="form-control money-input text-end"`,
+  `'<div class="d-flex flex-wrap gap-2 align-items-center"><div class="input-group input-group-sm" style="flex:1 1 9rem;width:auto"><input class="form-control money-input text-end"`, 'ô tiền hoá đơn co giãn');
+
 let index = read('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, n) => (n === 'JavaScript' ? js : read(n + '.html')));
+
+// Nút "Ảnh … | Chụp" trên điện thoại: không cho co lại hay xuống dòng (chữ Chụp từng rớt xuống dưới icon).
+index = patch(index, '.cam-pair:has(> label.d-none) { display: none !important; }',
+  '.cam-pair:has(> label.d-none) { display: none !important; }\n.cam-pair { flex: 0 0 auto; flex-wrap: nowrap; max-width: 100%; }\n.cam-pair > .btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }', 'nút Chụp không xuống dòng');
 const APP_NAME = 'Quản lý phòng trọ';
 const CONFIG_LOADER = `<script>document.write('<script src="config.js?t=' + Date.now() + '"><\\/script>');</script>`;
 index = index

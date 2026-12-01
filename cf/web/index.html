@@ -142,6 +142,8 @@ a { color: var(--brand); }
 .upload-drop { border: 2px dashed var(--brand-100); border-radius: var(--radius); padding: 16px; text-align: center; color: var(--muted); cursor: pointer; background: #fafcfc; }
 .upload-drop:hover { border-color: var(--brand); color: var(--brand); }
 .cam-pair:has(> label.d-none) { display: none !important; }
+.cam-pair { flex: 0 0 auto; flex-wrap: nowrap; max-width: 100%; }
+.cam-pair > .btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
 .date-pick { position: relative; overflow: hidden; }
 .date-pick .date-native { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .date-pick .date-native::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; cursor: pointer; }
@@ -350,7 +352,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   };
 
   /** Phiên bản giao diện, phải khớp APP_VERSION trong Schema.gs. */
-  var UI_VERSION = '2.0.0-b2.9'; var UI_VERSION_OLD = '1.9.6';
+  var UI_VERSION = '2.0.0-b2.10'; var UI_VERSION_OLD = '1.9.6';
 
   var S = { token: store.get('bh_token') || '', boot: null, thumbs: {}, view: '' };
   var busyCount = 0;
@@ -3087,7 +3089,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
     if (mode === 'BILL') {
       var doc = kind === 'Elec' ? 'HOADON-DIEN' : 'HOADON-NUOC', fid = r[kind + 'BillFileId'];
       return '<div class="mb-2"><label class="form-label small mb-1">Tiền ' + name.toLowerCase() + ' theo hoá đơn</label>' +
-        '<div class="d-flex gap-2 align-items-center"><div class="input-group input-group-sm"><input class="form-control money-input text-end" inputmode="numeric" data-k="' + kind + 'Amount" value="' +
+        '<div class="d-flex flex-wrap gap-2 align-items-center"><div class="input-group input-group-sm" style="flex:1 1 9rem;width:auto"><input class="form-control money-input text-end" inputmode="numeric" data-k="' + kind + 'Amount" value="' +
         (r[kind + 'Amount'] === '' ? '' : fmtThousands(num(r[kind + 'Amount']))) + '"' + dis + '><span class="input-group-text">đ</span></div>' +
         (r.issued ? '' : '<label class="btn btn-outline-primary btn-sm mb-0 text-nowrap"><i class="bi bi-camera"></i> ' + (fid ? 'Thay ảnh HĐ' : 'Ảnh HĐ') + '<input type="file" accept="image/*,application/pdf" class="d-none" data-bill="' + doc + '"></label>') + '</div>' +
         '<div class="mt-bill small mt-1" data-billbox="' + doc + '">' + (fid ? '<span class="mt-thumb" data-fid="' + esc(fid) + '"></span> <span class="text-success"><i class="bi bi-check2"></i> Đã có ảnh hoá đơn</span>' :
