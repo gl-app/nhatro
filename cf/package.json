@@ -1,6 +1,6 @@
 {
   "name": "nhatro-cf",
-  "version": "2.0.0-b1",
+  "version": "2.0.0-b1.1",
   "description": "App quản lý phòng trọ bản Cloudflare (Worker + R2 + Neon)",
   "scripts": {
     "schema": "node db/gen-sql.js",

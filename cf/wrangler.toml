@@ -12,7 +12,7 @@ compatibility_date = "2025-11-01"
 [vars]
 R2_BUCKET = "nhatro-files"
 # Domain của giao diện được phép gọi API (cách nhau bởi dấu phẩy)
-ALLOWED_ORIGINS = "https://nhatro.pages.dev"
+ALLOWED_ORIGINS = "https://hanibin.pages.dev"
 
 [[r2_buckets]]
 binding = "FILES"

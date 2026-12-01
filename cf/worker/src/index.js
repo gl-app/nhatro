@@ -10,7 +10,7 @@ import { db } from './db.js';
 import { login, logout, requireAuth, AppError } from './auth.js';
 import * as files from './files.js';
 
-export const APP_VERSION = '2.0.0-b1';
+export const APP_VERSION = '2.0.0-b1.1';
 
 /** Bảng API. perm: quyền bắt buộc (kiểm thêm theo dãy bên trong từng hàm). */
 const ROUTES = {

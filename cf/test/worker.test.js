@@ -26,7 +26,7 @@ before(async () => {
   env = {
     SQL: (text, params) => pg.query(text, params).then((r) => r.rows),
     JWT_SECRET: 'x'.repeat(40), R2_ACCOUNT_ID: 'acc123', R2_ACCESS_KEY_ID: 'AKID', R2_SECRET_ACCESS_KEY: 'secret', R2_BUCKET: 'nhatro-files',
-    FILES: fakeR2(), ALLOWED_ORIGINS: 'https://nhatro.pages.dev'
+    FILES: fakeR2(), ALLOWED_ORIGINS: 'https://hanibin.pages.dev'
   };
   const users = [['admin', 'ADMIN', '*', true], ['ql_a', 'MANAGER', 'A', true], ['xem', 'VIEWER', '*', true], ['nghi', 'MANAGER', '*', false]];
   for (const [u, role, scope, active] of users) {
@@ -160,14 +160,14 @@ test('cron dọn file tải dở quá 24 giờ và file đã xoá quá 30 ngày'
 });
 
 test('HTTP: CORS chỉ cho domain của app, /health không lộ bí mật', async () => {
-  const pre = await worker.fetch(new Request('https://api.test/api', { method: 'OPTIONS', headers: { Origin: 'https://nhatro.pages.dev' } }), env);
-  assert.equal(pre.headers.get('Access-Control-Allow-Origin'), 'https://nhatro.pages.dev');
+  const pre = await worker.fetch(new Request('https://api.test/api', { method: 'OPTIONS', headers: { Origin: 'https://hanibin.pages.dev' } }), env);
+  assert.equal(pre.headers.get('Access-Control-Allow-Origin'), 'https://hanibin.pages.dev');
   const evil = await worker.fetch(new Request('https://api.test/api', { method: 'OPTIONS', headers: { Origin: 'https://evil.example' } }), env);
   assert.equal(evil.headers.get('Access-Control-Allow-Origin'), null);
   const res = await worker.fetch(new Request('https://api.test/api', { method: 'POST', body: JSON.stringify({ action: 'auth.login', payload: { username: 'admin', password: 'matkhau' } }) }), env);
   const body = await res.json();
   assert.equal(body.ok, true);
   const h = await (await worker.fetch(new Request('https://api.test/health'), env)).json();
-  assert.deepEqual(h, { version: '2.0.0-b1', missingSecrets: ['DATABASE_URL'], database: true, bucket: true });
+  assert.deepEqual(h, { version: '2.0.0-b1.1', missingSecrets: ['DATABASE_URL'], database: true, bucket: true });
   assert.ok(!JSON.stringify(h).includes('secret'));
 });

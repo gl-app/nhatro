@@ -11,7 +11,7 @@ Thiết kế và kế hoạch: xem tài liệu "Thiết kế chuyển app nhà t
 | `migrate/` | Script chuyển dữ liệu Sheets → Neon từ file .xlsx |
 | `test/` | Test chạy với Postgres nhúng (PGlite), không cần mạng |
 
-Phiên bản hiện tại: **2.0.0-b1**.
+Phiên bản hiện tại: **2.0.0-b1.1**.
 
 ## Johnny cần chuẩn bị (một lần)
 
@@ -20,7 +20,7 @@ Phiên bản hiện tại: **2.0.0-b1**.
    - Settings của bucket: **Public access: tắt** (không bật r2.dev, không gắn domain công khai).
    - Settings → CORS policy → dán đoạn dưới (đổi domain nếu dùng domain riêng):
      ```json
-     [{ "AllowedOrigins": ["https://nhatro.pages.dev"], "AllowedMethods": ["PUT", "GET"],
+     [{ "AllowedOrigins": ["https://hanibin.pages.dev"], "AllowedMethods": ["PUT", "GET"],
         "AllowedHeaders": ["Content-Type"], "MaxAgeSeconds": 3600 }]
      ```
 3. **R2 API token**: R2 → *Manage R2 API Tokens* → *Create API token* → quyền **Object Read & Write**, chọn **chỉ bucket `nhatro-files`**.
