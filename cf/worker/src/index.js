@@ -9,8 +9,9 @@
 import { db } from './db.js';
 import { login, logout, requireAuth, AppError } from './auth.js';
 import * as files from './files.js';
+import { importPage, handleImport } from './importer.js';
 
-export const APP_VERSION = '2.0.0-b1.1';
+export const APP_VERSION = '2.0.0-b1.2';
 
 /** Bảng API. perm: quyền bắt buộc (kiểm thêm theo dãy bên trong từng hàm). */
 const ROUTES = {
@@ -68,7 +69,21 @@ export default {
       const missing = need.filter((k) => !env[k]);
       let dbOk = false;
       try { await db(env)('SELECT 1'); dbOk = true; } catch (e) { /* báo bên dưới */ }
-      return json({ version: APP_VERSION, missingSecrets: missing, database: dbOk, bucket: !!env.FILES }, 200, cors);
+      return json({ version: APP_VERSION, missingSecrets: missing, database: dbOk, bucket: !!env.FILES, importEnabled: !!env.IMPORT_SECRET }, 200, cors);
+    }
+
+    // Nạp dữ liệu từ Sheets (chỉ chủ nhà, cần IMPORT_SECRET). Trang do Worker phục vụ nên chỉ gọi cùng địa chỉ, không cần CORS.
+    if (url.pathname === '/admin/import') {
+      if (req.method === 'GET') return importPage(env);
+      if (req.method === 'POST') {
+        try {
+          const r = await handleImport(db(env), env, req);
+          return json(r.body, r.status);
+        } catch (e) {
+          console.error('import', e);
+          return json({ ok: false, error: e.message }, 500);
+        }
+      }
     }
 
     if (req.method === 'POST' && url.pathname === '/api') {

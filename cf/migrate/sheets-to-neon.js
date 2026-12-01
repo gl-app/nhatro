@@ -12,9 +12,10 @@
  * Chạy lại bao nhiêu lần cũng được (dùng cho chạy thử B3 và lần cuối lúc go-live).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
-import XLSX from 'xlsx';
+import * as XLSXns from 'xlsx';
+const XLSX = XLSXns.default || XLSXns; // Node đọc bản CommonJS, trình duyệt đọc bản ES module
 import { TABLES, ID_SEQUENCES } from '../shared/schema.js';
-import { schemaSql } from '../db/gen-sql.js';
+import { schemaSql, splitDdl } from '../shared/sql.js';
 import { transform, reconcile, seqStarts } from './transform.js';
 
 const BATCH = 200;
@@ -92,10 +93,7 @@ async function main() {
   }
 }
 
-/** Tách khối DDL thành từng câu lệnh (driver HTTP chạy 1 câu mỗi lần). */
-export function splitDdl(sqlText) {
-  return sqlText.split(/;\s*\n/).map((s) => s.replace(/^\s*--.*$/gm, '').trim()).filter(Boolean);
-}
+export { splitDdl };
 
 if (import.meta.url === 'file://' + process.argv[1]) {
   main().catch((e) => { console.error('LỖI: ' + e.message); process.exit(1); });

@@ -2,7 +2,8 @@
  * transform.js — Đọc 2 file .xlsx tải từ Google Sheets (CONFIG, DATA) và chuẩn hoá thành bản ghi cho Neon.
  * Thuần tuý (không mạng), để test được. Dùng bởi migrate/sheets-to-neon.js.
  */
-import XLSX from 'xlsx';
+import * as XLSXns from 'xlsx';
+const XLSX = XLSXns.default || XLSXns; // Node đọc bản CommonJS, trình duyệt đọc bản ES module
 import { TABLES } from '../shared/schema.js';
 
 /** Cột số điện thoại: Sheets đôi khi làm mất số 0 đầu (912345678 → 0912345678). Giống PHONE_COLS ở Apps Script. */

@@ -416,3 +416,10 @@ CREATE TABLE IF NOT EXISTS "revoked_sessions" (
   "jti" text PRIMARY KEY,
   "expires_at" timestamptz NOT NULL
 );
+
+-- Đếm số lần đăng nhập sai (khoá 15 phút sau 5 lần, giống app cũ).
+CREATE TABLE IF NOT EXISTS "login_fails" (
+  "username" text PRIMARY KEY,
+  "count" integer NOT NULL DEFAULT 0,
+  "locked_until" timestamptz
+);

@@ -11,7 +11,7 @@ Thiết kế và kế hoạch: xem tài liệu "Thiết kế chuyển app nhà t
 | `migrate/` | Script chuyển dữ liệu Sheets → Neon từ file .xlsx |
 | `test/` | Test chạy với Postgres nhúng (PGlite), không cần mạng |
 
-Phiên bản hiện tại: **2.0.0-b1.1**.
+Phiên bản hiện tại: **2.0.0-b1.2**.
 
 ## Johnny cần chuẩn bị (một lần)
 
@@ -41,12 +41,15 @@ Phiên bản hiện tại: **2.0.0-b1.1**.
 
 ## Chuyển dữ liệu thử (B3, chạy lại bao nhiêu lần cũng được)
 
-1. Trên Google Sheets: mở file CONFIG → *Tệp → Tải xuống → Microsoft Excel*. Làm tương tự với file DATA.
-2. Chỉ kiểm tra (không ghi gì):
-   `node migrate/sheets-to-neon.js --config CONFIG.xlsx --data DATA.xlsx`
-   → in số dòng từng bảng, tổng tiền hoá đơn/đã thu/còn nợ để so với màn Báo cáo của app cũ, và các cảnh báo (ngày sai, số sai, trùng mã).
-3. Nạp vào Neon (xoá sạch dữ liệu cũ trong Neon rồi nạp lại trong 1 transaction):
-   `DATABASE_URL=... node migrate/sheets-to-neon.js --config CONFIG.xlsx --data DATA.xlsx --apply`
+**Cách dễ (trên trình duyệt):** thêm bí mật `IMPORT_SECRET` cho Worker, mở `https://nhatro-api.<tên>.workers.dev/admin/import`,
+chọn 2 file CONFIG.xlsx và DATA.xlsx tải từ Google Sheets (Tệp → Tải xuống → Microsoft Excel) → *Kiểm tra* → *Nạp vào Neon*.
+Sau go-live xoá `IMPORT_SECRET` để tắt trang này.
+
+**Cách dành cho lập trình viên (Node.js):**
+1. Chỉ kiểm tra: `node migrate/sheets-to-neon.js --config CONFIG.xlsx --data DATA.xlsx`
+2. Nạp: `DATABASE_URL=... node migrate/sheets-to-neon.js --config CONFIG.xlsx --data DATA.xlsx --apply`
+
+Hai cách dùng chung code chuẩn hoá (`migrate/transform.js`) nên cho kết quả giống nhau.
 
 Mật khẩu người dùng giữ nguyên: lần đầu đăng nhập app mới, mật khẩu được băm lại bằng PBKDF2.
 Ảnh/giấy tờ trên Drive sẽ chuyển sang R2 bằng một script riêng ở B3.
@@ -55,6 +58,7 @@ Mật khẩu người dùng giữ nguyên: lần đầu đăng nhập app mới,
 
 ```
 npm install
-npm test          # 15 test: chuyển dữ liệu, đăng nhập, phân quyền, upload R2, cron dọn file
+npm test          # 17 test: chuyển dữ liệu (cả trang nhập trên Chromium), đăng nhập, phân quyền, upload R2, cron
+npm run bundle    # gộp Worker thành dist/worker.js để dán trên Cloudflare
 npm run schema    # sinh lại db/schema.sql sau khi sửa shared/schema.js
 ```

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import XLSX from 'xlsx';
+import * as XLSXns from 'xlsx';
+const XLSX = XLSXns.default || XLSXns; // Node đọc bản CommonJS, trình duyệt đọc bản ES module
 import { PGlite } from '@electric-sql/pglite';
 import { SCHEMA_SHEETS } from './fixtures.js';
 import { convert, transform, reconcile } from '../migrate/transform.js';
