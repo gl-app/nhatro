@@ -9,14 +9,31 @@
 import { db } from './db.js';
 import { login, logout, requireAuth, AppError } from './auth.js';
 import * as files from './files.js';
+import * as config from './config.js';
+import { APP_VERSION } from './version.js';
 import { importPage, handleImport } from './importer.js';
 
-export const APP_VERSION = '2.0.0-b1.2';
+export { APP_VERSION };
 
 /** Bảng API. perm: quyền bắt buộc (kiểm thêm theo dãy bên trong từng hàm). */
 const ROUTES = {
   'auth.me':        { fn: async (c) => ({ username: c.user.username, fullName: c.user.fullName, role: c.user.role, scope: c.user.scope, perms: c.user.perms }) },
   'auth.logout':    { fn: async (c) => { await logout(c.q, c.user); return true; } },
+  'auth.changePassword': { fn: (c, p) => config.changePassword(c.q, c.user, p) },
+  'bootstrap':      { fn: (c) => config.bootstrap(c.q, c.env, c.user) },
+
+  // B2.1 cấu hình, dãy, phòng, bảng giá, người dùng
+  'settings.save':  { perm: 'CONFIG_EDIT', fn: (c, p) => config.saveSettings(c.q, c.user, p) },
+  'config.reload':  { perm: 'CONFIG_EDIT', fn: async (c) => { const g = await config.getConfig(c.q); return { blocks: g.Blocks.length, rooms: g.Rooms.length }; } },
+  'blocks.save':    { perm: 'CONFIG_EDIT', fn: (c, p) => config.saveBlock(c.q, c.user, p) },
+  'rooms.save':     { perm: 'ROOM_EDIT',   fn: (c, p) => config.saveRoom(c.q, c.user, p) },
+  'fees.save':      { perm: 'CONFIG_EDIT', fn: (c, p) => config.saveFee(c.q, c.user, p) },
+  'fees.delete':    { perm: 'CONFIG_EDIT', fn: (c, p) => config.deleteFee(c.q, c.user, p) },
+  'users.list':     { perm: 'USER_EDIT',   fn: (c) => config.listUsers(c.q) },
+  'users.unlock':   { perm: 'USER_EDIT',   fn: (c, p) => config.unlockUser(c.q, c.user, p) },
+  'users.save':     { perm: 'USER_EDIT',   fn: (c, p) => config.saveUser(c.q, c.user, p) },
+  'perms.save':     { perm: 'USER_EDIT',   fn: (c, p) => config.savePermissions(c.q, c.user, p) },
+
   'files.presign':  { fn: (c, p) => files.presign(c.q, c.env, c.user, p) },
   'files.complete': { fn: (c, p) => files.complete(c.q, c.env, c.user, p) },
   'files.list':     { fn: (c, p) => files.list(c.q, c.env, c.user, p) },
@@ -49,6 +66,10 @@ export async function handleApi(env, body) {
   const payload = body.payload || {};
   if (action === 'auth.login') {
     const r = await login(q, env, payload.username, payload.password);
+    // withBoot: trả luôn dữ liệu mở app để trình duyệt khỏi gọi thêm 1 lượt (giống app cũ)
+    if (payload.withBoot) {
+      try { r.boot = await config.bootstrap(q, env, await requireAuth(q, env, r.token)); } catch (e) { /* trình duyệt tự gọi bootstrap */ }
+    }
     return Object.assign(r, { version: APP_VERSION });
   }
   const route = ROUTES[action];

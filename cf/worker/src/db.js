@@ -84,3 +84,31 @@ export async function audit(q, user, action, entity, id, detail) {
       [user ? user.username : 'system', action, entity, id || '', detail ? JSON.stringify(detail).slice(0, 2000) : '']);
   } catch (e) { console.warn('audit failed', e); }
 }
+
+/** Thêm mới hoặc cập nhật theo khoá chính (chỉ ghi các cột có trong rec). */
+export async function upsert(q, table, rec, user) {
+  const t = byTable[table];
+  const r = Object.assign({}, rec, { UpdatedAt: new Date().toISOString(), UpdatedBy: user ? user.username : 'system' });
+  const { cols, values } = fromApi(table, r);
+  const pk = t.pk.map((n) => '"' + t.cols.find((c) => c.name === n).col + '"');
+  const set = cols.filter((c) => !pk.includes(c)).map((c) => c + ' = EXCLUDED.' + c).join(', ');
+  const rows = await q(`INSERT INTO "${table}" (${cols.join(', ')}) VALUES (${values.map((_, i) => '$' + (i + 1)).join(', ')})
+    ON CONFLICT (${pk.join(', ')}) DO UPDATE SET ${set} RETURNING *`, values);
+  return toApi(table, rows[0]);
+}
+
+/** Tất cả dòng của bảng (dạng API), có thể kèm điều kiện SQL. */
+export async function all(q, table, where = '', params = [], order = '') {
+  const rows = await q(`SELECT * FROM "${table}"${where ? ' WHERE ' + where : ''}${order ? ' ORDER BY ' + order : ''}`, params);
+  return rows.map((r) => toApi(table, r));
+}
+
+/** Số từ ô nhập: '1.500.000' / '1,500,000' / '25,5' → số; không đọc được → 0. Giống hệt toNum_ của app cũ. */
+export function toNum(v) {
+  if (typeof v === 'number') return v;
+  let s = String(v == null ? '' : v).replace(/[^\d.,-]/g, '');
+  if (/^-?\d{1,3}([.,]\d{3})+$/.test(s)) s = s.replace(/[.,]/g, '');
+  else s = s.replace(',', '.');
+  const n = Number(s);
+  return isNaN(n) ? 0 : n;
+}

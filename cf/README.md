@@ -11,7 +11,7 @@ Thiết kế và kế hoạch: xem tài liệu "Thiết kế chuyển app nhà t
 | `migrate/` | Script chuyển dữ liệu Sheets → Neon từ file .xlsx |
 | `test/` | Test chạy với Postgres nhúng (PGlite), không cần mạng |
 
-Phiên bản hiện tại: **2.0.0-b1.2**.
+Phiên bản hiện tại: **2.0.0-b2.1**.
 
 ## Johnny cần chuẩn bị (một lần)
 
