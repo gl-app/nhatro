@@ -1,0 +1,90 @@
+/**
+ * Worker nhatro-api — API của app quản lý phòng trọ bản Cloudflare.
+ *
+ * Giữ ĐÚNG kiểu gọi của app cũ (doPost trên Apps Script) để giao diện dùng lại được:
+ *   POST /api   body (text/plain hoặc JSON): { action, token, payload }
+ *   → { ok: true, data } | { ok: false, error, code? }   (code 'AUTH' = phải đăng nhập lại)
+ * GET /health → kiểm tra cấu hình (không lộ giá trị bí mật).
+ */
+import { db } from './db.js';
+import { login, logout, requireAuth, AppError } from './auth.js';
+import * as files from './files.js';
+
+export const APP_VERSION = '2.0.0-b1';
+
+/** Bảng API. perm: quyền bắt buộc (kiểm thêm theo dãy bên trong từng hàm). */
+const ROUTES = {
+  'auth.me':        { fn: async (c) => ({ username: c.user.username, fullName: c.user.fullName, role: c.user.role, scope: c.user.scope, perms: c.user.perms }) },
+  'auth.logout':    { fn: async (c) => { await logout(c.q, c.user); return true; } },
+  'files.presign':  { fn: (c, p) => files.presign(c.q, c.env, c.user, p) },
+  'files.complete': { fn: (c, p) => files.complete(c.q, c.env, c.user, p) },
+  'files.list':     { fn: (c, p) => files.list(c.q, c.env, c.user, p) },
+  'files.url':      { fn: (c, p) => files.url(c.q, c.env, c.user, p) },
+  'files.delete':   { fn: (c, p) => files.remove(c.q, c.user, p) }
+  // B2: các nhóm còn lại (cấu hình, phòng, khách, hợp đồng, điện nước, hoá đơn, chi phí, báo cáo, đăng ký khách).
+};
+
+function corsHeaders(env, req) {
+  const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const origin = req.headers.get('Origin') || '';
+  const h = { 'Vary': 'Origin' };
+  if (origin && allowed.includes(origin)) {
+    h['Access-Control-Allow-Origin'] = origin;
+    h['Access-Control-Allow-Methods'] = 'POST, GET, OPTIONS';
+    h['Access-Control-Allow-Headers'] = 'Content-Type';
+    h['Access-Control-Max-Age'] = '86400';
+  }
+  return h;
+}
+
+const json = (body, status, extra) => new Response(JSON.stringify(body), {
+  status: status || 200,
+  headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, extra)
+});
+
+export async function handleApi(env, body) {
+  const q = db(env);
+  const action = String(body.action || '');
+  const payload = body.payload || {};
+  if (action === 'auth.login') {
+    const r = await login(q, env, payload.username, payload.password);
+    return Object.assign(r, { version: APP_VERSION });
+  }
+  const route = ROUTES[action];
+  if (!route) throw new AppError('Không rõ thao tác: ' + action);
+  const user = await requireAuth(q, env, body.token);
+  if (route.perm && !user.perms[route.perm]) throw new AppError('Bạn không có quyền thực hiện thao tác này (' + route.perm + ').');
+  return route.fn({ q, env, user }, payload);
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const cors = corsHeaders(env, req);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+
+    if (req.method === 'GET' && url.pathname === '/health') {
+      const need = ['DATABASE_URL', 'JWT_SECRET', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
+      const missing = need.filter((k) => !env[k]);
+      let dbOk = false;
+      try { await db(env)('SELECT 1'); dbOk = true; } catch (e) { /* báo bên dưới */ }
+      return json({ version: APP_VERSION, missingSecrets: missing, database: dbOk, bucket: !!env.FILES }, 200, cors);
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api') {
+      let body;
+      try { body = JSON.parse(await req.text()); } catch (e) { return json({ ok: false, error: 'Dữ liệu gửi lên không hợp lệ.' }, 400, cors); }
+      try {
+        return json({ ok: true, data: await handleApi(env, body) }, 200, cors);
+      } catch (e) {
+        if (!(e instanceof AppError)) console.error(body.action, e);
+        return json({ ok: false, error: e instanceof AppError ? e.message : 'Lỗi hệ thống: ' + e.message, code: e.code }, 200, cors);
+      }
+    }
+    return json({ ok: false, error: 'Không tìm thấy.' }, 404, cors);
+  },
+
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(files.cleanup(db(env), env));
+  }
+};

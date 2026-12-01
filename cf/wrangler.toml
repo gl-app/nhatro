@@ -1,0 +1,23 @@
+# Worker API của app nhà trọ bản Cloudflare.
+# Bí mật KHÔNG ghi ở đây, đặt bằng: npx wrangler secret put <TÊN>
+#   DATABASE_URL          chuỗi kết nối Neon (postgres://...)
+#   JWT_SECRET            chuỗi ngẫu nhiên ≥ 32 ký tự (ký phiên đăng nhập)
+#   R2_ACCOUNT_ID         Account ID của Cloudflare
+#   R2_ACCESS_KEY_ID      R2 API token (Object Read & Write, chỉ bucket nhatro-files)
+#   R2_SECRET_ACCESS_KEY
+name = "nhatro-api"
+main = "worker/src/index.js"
+compatibility_date = "2025-11-01"
+
+[vars]
+R2_BUCKET = "nhatro-files"
+# Domain của giao diện được phép gọi API (cách nhau bởi dấu phẩy)
+ALLOWED_ORIGINS = "https://nhatro.pages.dev"
+
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "nhatro-files"
+
+[triggers]
+# 02:00 giờ Việt Nam = 19:00 UTC: dọn file tải dở, xoá hẳn file đã xoá > 30 ngày
+crons = ["0 19 * * *"]
