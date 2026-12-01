@@ -80,7 +80,7 @@ export async function bootstrap(q, env, user) {
     roles: ROLES,
     docTypes: DOC_TYPES,
     logo: await fileUrl(q, env, cfg.settings.LOGO_FILE_ID),
-    alerts: null // B2: cảnh báo cần hợp đồng/hoá đơn, làm ở nhóm sau
+    alerts: null // index.js điền khi mở app kèm cảnh báo
   };
 }
 

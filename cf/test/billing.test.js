@@ -10,7 +10,7 @@ import { legacyHash, clearPermCache } from '../worker/src/auth.js';
 
 let pg, env, admin, kt;
 const objects = {};
-const PERMS = ['ROOM_VIEW', 'ROOM_EDIT', 'TENANT_VIEW', 'TENANT_EDIT', 'METER_EDIT', 'INVOICE_EDIT', 'RECORD_DELETE'];
+const PERMS = ['ROOM_VIEW', 'ROOM_EDIT', 'TENANT_VIEW', 'TENANT_EDIT', 'METER_EDIT', 'INVOICE_EDIT', 'RECORD_DELETE', 'EXPENSE_ADD', 'EXPENSE_DELETE', 'REPORT_VIEW'];
 
 async function call(action, payload, token) {
   try { return { ok: true, data: await handleApi(env, { action, payload, token }) }; } catch (e) { return { ok: false, error: e.message, code: e.code }; }
@@ -31,7 +31,8 @@ before(async () => {
     await pg.query('INSERT INTO users (username, password_hash, salt, full_name, role, block_scope, active) VALUES ($1,$2,$3,$4,$5,$6,true)',
       [u, await legacyHash('s', 'matkhau1'), 's', u, role, '*']);
   }
-  for (const p of PERMS) await pg.query('INSERT INTO permissions (permission, admin, accountant) VALUES ($1, true, $2)', [p, p !== 'RECORD_DELETE']);
+  for (const p of PERMS) await pg.query('INSERT INTO permissions (permission, admin, accountant) VALUES ($1, true, $2)', [p, !['RECORD_DELETE', 'EXPENSE_DELETE'].includes(p)]);
+  await pg.exec(`INSERT INTO lists (list_name, value, label, "order") VALUES ('ExpenseCategory', 'DIEN', 'Tiền điện EVN', 1), ('ExpenseCategory', 'SUACHUA', 'Sửa chữa', 2)`);
   await pg.exec(`INSERT INTO blocks (block_id, block_name, active) VALUES ('A1', 'Dãy A', true);
     INSERT INTO rooms (room_id, block_id, room_no, base_rent, status, active) VALUES ('A1-101', 'A1', '101', 3000000, 'TRONG', true);
     INSERT INTO fees (fee_id, scope, scope_id, fee_name, calc_type, unit_price, unit, active, free, "order") VALUES
@@ -151,4 +152,51 @@ test('ảnh hoá đơn tiền điện gắn vào dòng chốt; chụp lại thì
   m = (await pg.query("SELECT elec_bill_file_id FROM meters WHERE period='2027-01' AND room_id='A1-101'")).rows[0];
   assert.equal(m.elec_bill_file_id, b);
   assert.match((await pg.query('SELECT doc_type FROM files WHERE file_id=$1', [a])).rows[0].doc_type, /^DEL:/);
+});
+
+test('chi phí theo tháng: thêm, sửa, xoá (cần quyền xoá), số đã thu và tiền điện theo hoá đơn', async () => {
+  const dec = ok(await call('invoices.list', { blockId: 'A1', period: '2026-12' }, kt)).invoices.find((x) => x.Period === '2026-12');
+  ok(await call('invoices.issue', { ids: [dec.InvoiceID] }, kt));
+  ok(await call('payments.add', { InvoiceID: dec.InvoiceID, Amount: 2000000, PayDate: '2026-12-20' }, kt));
+  assert.match(err(await call('expenses.save', { BlockID: 'A1', Category: 'XXX', Amount: 1, PayDate: '2026-12-05' }, kt)), /loại chi phí/);
+  assert.match(err(await call('expenses.save', { BlockID: 'A1', Category: 'DIEN', Amount: 0, PayDate: '2026-12-05' }, kt)), /số tiền/);
+  const a = ok(await call('expenses.save', { BlockID: 'A1', Category: 'DIEN', Amount: '1.200.000', PayDate: '2026-12-05', Note: 'EVN T11' }, kt));
+  assert.equal(a.id, 'CP00001');
+  assert.equal(a.list.expenses[0].Period, '2026-12');
+  assert.equal(a.list.income, 2000000);
+  ok(await call('expenses.save', { ExpenseID: 'CP00001', BlockID: 'A1', Category: 'DIEN', Amount: 1300000, PayDate: '2026-12-05', Period: '2026-11' }, kt));
+  const b = ok(await call('expenses.save', { BlockID: 'A1', Category: 'SUACHUA', Amount: 500000, PayDate: '2026-12-10' }, kt));
+  assert.deepEqual(b.list.expenses.map((e) => e.ExpenseID), ['CP00002']);
+  assert.equal(b.list.canDelete, false);
+  assert.match(err(await call('expenses.delete', { ExpenseID: 'CP00002' }, kt)), /EXPENSE_DELETE/);
+  ok(await call('expenses.save', { BlockID: 'A1', Category: 'SUACHUA', Amount: 700000, PayDate: '2026-12-11' }, kt));
+  const d = ok(await call('expenses.delete', { ExpenseID: 'CP00002', listPeriod: '2026-12' }, admin));
+  assert.deepEqual(d.expenses.map((e) => e.ExpenseID), ['CP00003']);
+});
+
+test('báo cáo năm: doanh thu theo hoá đơn đã phát hành, đã thu theo ngày trả, chi phí, công nợ', async () => {
+  const r = ok(await call('reports.year', { year: 2026, blockId: 'A1' }, kt));
+  const dec = r.months[11], nov = r.months[10];
+  assert.ok(dec.revenue > 0 && dec.invoices === 1);
+  assert.equal(dec.collected, 2000000);
+  assert.equal(dec.expense, 700000);
+  assert.equal(nov.expense, 1300000);
+  assert.equal(nov.revenue, 0, 'hoá đơn huỷ / nháp không tính');
+  assert.deepEqual(r.items.map((x) => x.key).slice(0, 3), ['Tiền phòng', 'Tiền điện', 'Tiền nước']);
+  assert.deepEqual(r.categories.map((x) => x.key).sort(), ['DIEN', 'SUACHUA']);
+  assert.equal(r.debts.length, 1);
+  assert.equal(r.debts[0].balance, dec.revenue - 2000000);
+  assert.equal(r.totals.net, r.totals.revenue - r.totals.expense);
+  assert.ok(r.years.includes(2026));
+});
+
+test('cảnh báo Tổng quan: quá hạn thu tiền, nháp chưa phát hành, mở app kèm cảnh báo', async () => {
+  const a = ok(await call('dashboard.alerts', { today: '2027-02-20' }, kt));
+  const titles = a.map((x) => x.title);
+  assert.ok(titles.includes('Quá hạn thu tiền'), titles.join(', '));
+  assert.ok(titles.includes('Hoá đơn nháp chưa phát hành'));
+  assert.ok(titles.includes('Quá hạn chốt điện nước'), 'tháng 02/2027 chưa chốt');
+  assert.match(a.find((x) => x.title === 'Quá hạn thu tiền').items[0], /^Tổng: /);
+  const lg = ok(await call('auth.login', { username: 'kt', password: 'matkhau1', withBoot: true }));
+  assert.ok(Array.isArray(lg.boot.alerts));
 });

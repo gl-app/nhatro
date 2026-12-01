@@ -50,7 +50,7 @@ function addDays(d, n) {
 /* ---------------------------------------------------------------- Dữ liệu dùng chung */
 
 /** Đọc 1 lần mọi bảng cần cho tính hoá đơn (dữ liệu nhà trọ nhỏ, đỡ nhiều lượt gọi). */
-async function load(q) {
+export async function load(q) {
   const [cfg, contracts, meters, handover, versions, members, tenants, invoices] = await Promise.all([
     getConfig(q), all(q, 'contracts', '', [], '"contract_id"'), all(q, 'meters', '', [], '"period", "room_id"'),
     all(q, 'handover', '', [], '"handover_id"'), all(q, 'contract_versions', '', [], '"contract_id", "version_no"'),
@@ -60,7 +60,7 @@ async function load(q) {
 }
 
 /** Hợp đồng đã ở (Đang thuê / Đã trả phòng) giao với tháng của kỳ p. */
-function contractsInPeriod(D, blockId, p) {
+export function contractsInPeriod(D, blockId, p) {
   const r = periodRange(p);
   return D.contracts.filter((c) => {
     if (blockId && c.BlockID !== blockId) return false;
@@ -72,14 +72,14 @@ function contractsInPeriod(D, blockId, p) {
 }
 
 /** Cách tính điện nước của phòng theo bảng giá: elec / water 'KWH' | 'M3' | 'BILL' | ''. Khoản miễn phí không tính. */
-function meterModes(fees) {
+export function meterModes(fees) {
   const on = (t) => fees.some((f) => f.CalcType === t && !bool(f.Free));
   return { elec: on('METER_ELEC') ? 'KWH' : on('ELEC_EVN') ? 'BILL' : '', water: on('METER_WATER') ? 'M3' : on('WATER_BILL') ? 'BILL' : '' };
 }
 
 const meterRowsOf = (D, roomId) => D.meters.filter((m) => m.RoomID === roomId).sort((a, b) => (perStr(a.Period) < perStr(b.Period) ? -1 : 1));
-const meterOf = (D, roomId, p) => D.meters.find((m) => m.RoomID === roomId && perStr(m.Period) === p) || null;
-function handoverOf(D, contractId, type) {
+export const meterOf = (D, roomId, p) => D.meters.find((m) => m.RoomID === roomId && perStr(m.Period) === p) || null;
+export function handoverOf(D, contractId, type) {
   return D.handover.filter((h) => h.ContractID === contractId && h.Type === type)
     .sort((a, b) => String(b.Date || '').localeCompare(String(a.Date || '')))[0] || null;
 }

@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.3 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.4 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -6753,7 +6753,7 @@ async function presignGet(env, key, downloadName) {
 __name(presignGet, "presignGet");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.3";
+var APP_VERSION = "2.0.0-b2.4";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -6859,7 +6859,7 @@ async function bootstrap(q3, env, user) {
     docTypes: DOC_TYPES,
     logo: await fileUrl(q3, env, cfg.settings.LOGO_FILE_ID),
     alerts: null
-    // B2: cảnh báo cần hợp đồng/hoá đơn, làm ở nhóm sau
+    // index.js điền khi mở app kèm cảnh báo
   };
 }
 __name(bootstrap, "bootstrap");
@@ -9450,6 +9450,444 @@ async function templatesData(q3) {
 }
 __name(templatesData, "templatesData");
 
+// worker/src/reports.js
+var INV_OPEN2 = ["DA_PHAT_HANH", "TRA_MOT_PHAN"];
+async function expenseList(q3, user, p) {
+  const period = needPeriod(p.period), blockId = String(p.blockId || "");
+  if (!user.perms.EXPENSE_ADD && !user.perms.REPORT_VIEW)
+    throw new AppError("B\u1EA1n kh\xF4ng c\xF3 quy\u1EC1n xem chi ph\xED.");
+  if (blockId && !canSeeBlock(user, blockId))
+    throw new AppError("B\u1EA1n kh\xF4ng \u0111\u01B0\u1EE3c giao qu\u1EA3n l\xFD d\xE3y " + blockId + ".");
+  const inBlock = /* @__PURE__ */ __name((b2) => (!blockId || b2 === blockId) && canSeeBlock(user, b2), "inBlock");
+  const [expenses, rooms, income, meters] = await Promise.all([
+    all(q3, "expenses", '"period" = $1', [period], '"pay_date" DESC NULLS LAST, "expense_id" DESC'),
+    q3('SELECT "room_id", "block_id" FROM "rooms"'),
+    // tiền đã thu trong tháng (theo ngày thu) của các hoá đơn thuộc dãy
+    q3(`SELECT v."block_id", sum(x."amount") AS s FROM "payments" x JOIN "invoices" v ON v."invoice_id" = x."invoice_id"
+       WHERE to_char(x."pay_date", 'YYYY-MM') = $1 GROUP BY v."block_id"`, [period]),
+    all(q3, "meters", '"period" = $1', [period])
+  ]);
+  const list2 = expenses.filter((e) => inBlock(e.BlockID)).map((e) => Object.assign({}, e, { Period: perStr(e.Period) }));
+  const ids = list2.map((e) => e.ExpenseID);
+  const nFiles = {};
+  if (ids.length) {
+    (await q3(`SELECT "entity_id", count(*) AS n FROM "files" WHERE "entity_type" = 'EXPENSE' AND "entity_id" = ANY($1)
+              AND "doc_type" NOT LIKE 'DEL:%' AND coalesce("status", 'READY') = 'READY' GROUP BY "entity_id"`, [ids])).forEach((r) => {
+      nFiles[r.entity_id] = Number(r.n);
+    });
+  }
+  list2.forEach((e) => {
+    e.files = nFiles[e.ExpenseID] || 0;
+  });
+  const roomBlock = {};
+  rooms.forEach((r) => {
+    roomBlock[r.room_id] = r.block_id;
+  });
+  const bills = { elec: 0, water: 0 };
+  meters.forEach((m) => {
+    if (!inBlock(roomBlock[m.RoomID]))
+      return;
+    bills.elec += toNum(m.ElecAmount);
+    bills.water += toNum(m.WaterAmount);
+  });
+  return {
+    period,
+    blockId,
+    expenses: list2,
+    income: income.filter((r) => inBlock(r.block_id)).reduce((s, r) => s + toNum(r.s), 0),
+    bills,
+    canDelete: !!user.perms.EXPENSE_DELETE,
+    canAdd: !!user.perms.EXPENSE_ADD
+  };
+}
+__name(expenseList, "expenseList");
+async function saveExpense(q3, user, p) {
+  const blockId = String(p.BlockID || "");
+  if (!blockId || !await findBy(q3, "blocks", "BlockID", blockId))
+    throw new AppError("Ch\u1ECDn d\xE3y.");
+  requirePerm(user, "EXPENSE_ADD", blockId);
+  const cats = (await q3(`SELECT "value" FROM "lists" WHERE "list_name" = 'ExpenseCategory'`)).map((r) => String(r.value));
+  if (!p.Category || cats.length && !cats.includes(String(p.Category)))
+    throw new AppError("Ch\u1ECDn lo\u1EA1i chi ph\xED.");
+  const amt = Math.round(toNum(p.Amount));
+  if (!(amt > 0))
+    throw new AppError("Nh\u1EADp s\u1ED1 ti\u1EC1n chi.");
+  const payDate = needDate(p.PayDate, "ng\xE0y chi");
+  const period = p.Period ? needPeriod(p.Period) : payDate.slice(0, 7);
+  const rec = { BlockID: blockId, Category: String(p.Category), Amount: amt, PayDate: payDate, Period: period, Note: String(p.Note || "").trim() };
+  let id = p.ExpenseID;
+  if (id) {
+    const cur = await findBy(q3, "expenses", "ExpenseID", id);
+    if (!cur)
+      throw new AppError("Kh\xF4ng t\xECm th\u1EA5y chi ph\xED.");
+    requirePerm(user, "EXPENSE_ADD", cur.BlockID);
+    await update(q3, "expenses", "ExpenseID", id, rec, user);
+  } else {
+    id = await nextId(q3, "CP");
+    await insert(q3, "expenses", Object.assign({ ExpenseID: id }, rec), user);
+  }
+  await audit(q3, user, p.ExpenseID ? "UPDATE" : "CREATE", "Expense", id, rec);
+  return { id, list: await expenseList(q3, user, { blockId: p.listBlock || "", period: p.listPeriod || period }) };
+}
+__name(saveExpense, "saveExpense");
+async function deleteExpense(q3, user, p) {
+  const e = p.ExpenseID ? await findBy(q3, "expenses", "ExpenseID", p.ExpenseID) : null;
+  if (!e)
+    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y chi ph\xED.");
+  requirePerm(user, "EXPENSE_DELETE", e.BlockID);
+  await q3(`UPDATE "files" SET "doc_type" = 'DEL:' || "doc_type", "updated_at" = now(), "updated_by" = $2
+           WHERE "entity_type" = 'EXPENSE' AND "entity_id" = $1 AND "doc_type" NOT LIKE 'DEL:%'`, [e.ExpenseID, user.username]);
+  await q3('DELETE FROM "expenses" WHERE "expense_id" = $1', [e.ExpenseID]);
+  await audit(q3, user, "DELETE", "Expense", e.ExpenseID, e);
+  return expenseList(q3, user, { blockId: p.listBlock || "", period: p.listPeriod || perStr(e.Period) });
+}
+__name(deleteExpense, "deleteExpense");
+var REPORT_ITEM_GROUP = { RENT: "Ti\u1EC1n ph\xF2ng", METER_ELEC: "Ti\u1EC1n \u0111i\u1EC7n", ELEC_EVN: "Ti\u1EC1n \u0111i\u1EC7n", METER_WATER: "Ti\u1EC1n n\u01B0\u1EDBc", WATER_BILL: "Ti\u1EC1n n\u01B0\u1EDBc" };
+async function reportYear(q3, user, p) {
+  const year = Number(p.year) || Number(todayVN().slice(0, 4));
+  if (!(year >= 2e3 && year <= 2100))
+    throw new AppError("N\u0103m kh\xF4ng h\u1EE3p l\u1EC7.");
+  const blockId = String(p.blockId || "");
+  if (blockId && !canSeeBlock(user, blockId))
+    throw new AppError("B\u1EA1n kh\xF4ng \u0111\u01B0\u1EE3c giao qu\u1EA3n l\xFD d\xE3y " + blockId + ".");
+  const inBlock = /* @__PURE__ */ __name((b2) => (!blockId || b2 === blockId) && canSeeBlock(user, b2), "inBlock");
+  const ys2 = String(year), mIdx = /* @__PURE__ */ __name((per) => {
+    const s = String(per || "");
+    return s.slice(0, 4) === ys2 ? Number(s.slice(5, 7)) - 1 : -1;
+  }, "mIdx");
+  const zeros = /* @__PURE__ */ __name(() => [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "zeros");
+  const add = /* @__PURE__ */ __name((o, k, i, v2) => {
+    (o[k] = o[k] || zeros())[i] += v2;
+  }, "add");
+  const months = [];
+  for (let i = 0; i < 12; i++)
+    months.push({ period: ys2 + "-" + String(i + 1).padStart(2, "0"), revenue: 0, collected: 0, expense: 0, invoices: 0 });
+  const [invs, lines, pays, exps, debts] = await Promise.all([
+    all(q3, "invoices"),
+    all(q3, "invoice_lines", `"invoice_id" IN (SELECT "invoice_id" FROM "invoices" WHERE "period" LIKE $1)`, [ys2 + "-%"], '"invoice_id", "line_no"'),
+    all(q3, "payments", `to_char("pay_date", 'YYYY') = $1`, [ys2]),
+    all(q3, "expenses", `"period" LIKE $1`, [ys2 + "-%"]),
+    reportDebts(q3, user, blockId)
+  ]);
+  const invInfo = {}, items = {};
+  invs.forEach((v2) => {
+    invInfo[v2.InvoiceID] = v2;
+    if (v2.Status === "NHAP" || v2.Status === "HUY" || !inBlock(v2.BlockID))
+      return;
+    const m = mIdx(perStr(v2.Period));
+    if (m < 0)
+      return;
+    months[m].revenue += toNum(v2.Total);
+    months[m].invoices++;
+    if (toNum(v2.Discount))
+      add(items, "Gi\u1EA3m tr\u1EEB", m, -toNum(v2.Discount));
+  });
+  lines.forEach((l) => {
+    const v2 = invInfo[l.InvoiceID];
+    if (!v2 || v2.Status === "NHAP" || v2.Status === "HUY" || !inBlock(v2.BlockID))
+      return;
+    const m = mIdx(perStr(v2.Period));
+    if (m < 0)
+      return;
+    const g = REPORT_ITEM_GROUP[l.CalcType] || (l.CalcType === "KHAC" ? "Kho\u1EA3n kh\xE1c" : String(l.Description || "Kho\u1EA3n kh\xE1c").trim());
+    add(items, g, m, toNum(l.Amount));
+  });
+  pays.forEach((x2) => {
+    const v2 = invInfo[x2.InvoiceID];
+    if (!v2 || !inBlock(v2.BlockID) || !x2.PayDate)
+      return;
+    const m = mIdx(x2.PayDate.slice(0, 7));
+    if (m >= 0)
+      months[m].collected += toNum(x2.Amount);
+  });
+  const cats = {};
+  exps.forEach((e) => {
+    if (!inBlock(e.BlockID))
+      return;
+    const m = mIdx(perStr(e.Period));
+    if (m < 0)
+      return;
+    months[m].expense += toNum(e.Amount);
+    add(cats, String(e.Category || "KHAC"), m, toNum(e.Amount));
+  });
+  months.forEach((x2) => {
+    x2.net = x2.revenue - x2.expense;
+  });
+  const order = ["Ti\u1EC1n ph\xF2ng", "Ti\u1EC1n \u0111i\u1EC7n", "Ti\u1EC1n n\u01B0\u1EDBc"];
+  const rows = /* @__PURE__ */ __name((o) => Object.keys(o).filter((k) => o[k].some((v2) => v2)).map((k) => ({ key: k, months: o[k], total: o[k].reduce((s, v2) => s + v2, 0) })).sort((a2, b2) => {
+    const ia = order.indexOf(a2.key), ib = order.indexOf(b2.key);
+    if (a2.key === "Gi\u1EA3m tr\u1EEB")
+      return 1;
+    if (b2.key === "Gi\u1EA3m tr\u1EEB")
+      return -1;
+    if (ia >= 0 || ib >= 0)
+      return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+    return b2.total - a2.total;
+  }), "rows");
+  const sum = /* @__PURE__ */ __name((k) => months.reduce((s, x2) => s + x2[k], 0), "sum");
+  const years = /* @__PURE__ */ new Set([Number(todayVN().slice(0, 4)), year]);
+  invs.forEach((v2) => {
+    const y2 = Number(perStr(v2.Period).slice(0, 4));
+    if (y2 >= 2e3)
+      years.add(y2);
+  });
+  return {
+    year,
+    blockId,
+    months,
+    items: rows(items),
+    categories: rows(cats),
+    totals: { revenue: sum("revenue"), collected: sum("collected"), expense: sum("expense"), net: sum("revenue") - sum("expense") },
+    debts,
+    years: [...years].sort((a2, b2) => b2 - a2)
+  };
+}
+__name(reportYear, "reportYear");
+async function reportDebts(q3, user, blockId) {
+  const [cfg, invs, contracts, tenants] = await Promise.all([
+    getConfig(q3),
+    all(q3, "invoices", '"status" = ANY($1) AND "balance" > 0', [INV_OPEN2], '"period", "invoice_id"'),
+    all(q3, "contracts"),
+    all(q3, "tenants")
+  ]);
+  const rooms = {};
+  cfg.Rooms.forEach((r) => {
+    rooms[r.RoomID] = r;
+  });
+  const cs2 = {};
+  contracts.forEach((c) => {
+    cs2[c.ContractID] = c;
+  });
+  const tn = {};
+  tenants.forEach((t) => {
+    tn[t.TenantID] = t;
+  });
+  const today = todayVN(), dayNo3 = /* @__PURE__ */ __name((d2) => Date.parse(d2 + "T00:00:00Z") / 864e5, "dayNo"), by = {};
+  invs.forEach((v2) => {
+    if (blockId && v2.BlockID !== blockId || !canSeeBlock(user, v2.BlockID))
+      return;
+    let r = by[v2.RoomID];
+    if (!r) {
+      const c = cs2[v2.ContractID] || {}, t = tn[c.MainTenantID] || {};
+      r = by[v2.RoomID] = {
+        RoomID: v2.RoomID,
+        RoomNo: (rooms[v2.RoomID] || {}).RoomNo || v2.RoomID,
+        BlockID: v2.BlockID,
+        TenantName: t.FullName || "",
+        TenantPhone: t.Phone || "",
+        balance: 0,
+        count: 0,
+        periods: [],
+        overdueDays: 0
+      };
+    }
+    r.balance += toNum(v2.Balance);
+    r.count++;
+    r.periods.push(perStr(v2.Period));
+    if (v2.DueDate && v2.DueDate < today)
+      r.overdueDays = Math.max(r.overdueDays, Math.round(dayNo3(today) - dayNo3(v2.DueDate)));
+  });
+  return Object.values(by).map((r) => {
+    r.periods.sort();
+    return r;
+  }).sort((a2, b2) => b2.balance - a2.balance);
+}
+__name(reportDebts, "reportDebts");
+
+// worker/src/alerts.js
+var INV_OPEN3 = ["DA_PHAT_HANH", "TRA_MOT_PHAN"];
+var bool4 = /* @__PURE__ */ __name((v2) => v2 === true || String(v2).toUpperCase() === "TRUE" || v2 === 1 || v2 === "1", "bool");
+var dayNo2 = /* @__PURE__ */ __name((d2) => Date.parse(String(d2).slice(0, 10) + "T00:00:00Z") / 864e5, "dayNo");
+var dmy2 = /* @__PURE__ */ __name((d2) => d2.slice(8, 10) + "/" + d2.slice(5, 7) + "/" + d2.slice(0, 4), "dmy");
+var dm2 = /* @__PURE__ */ __name((d2) => d2.slice(8, 10) + "/" + d2.slice(5, 7), "dm");
+var perLabel2 = /* @__PURE__ */ __name((p) => {
+  const a2 = perStr(p).split("-");
+  return a2[1] + "/" + a2[0];
+}, "perLabel");
+var vnd2 = /* @__PURE__ */ __name((n) => Math.round(toNum(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " \u0111", "vnd");
+function shiftPer(p, n) {
+  const [y2, m] = p.split("-").map(Number), d2 = new Date(Date.UTC(y2, m - 1 + n, 1));
+  return d2.getUTCFullYear() + "-" + String(d2.getUTCMonth() + 1).padStart(2, "0");
+}
+__name(shiftPer, "shiftPer");
+function addDays2(d2, n) {
+  return new Date((dayNo2(d2) + n) * 864e5).toISOString().slice(0, 10);
+}
+__name(addDays2, "addDays");
+var labelOfList = /* @__PURE__ */ __name((cfg, name, value) => {
+  const l = cfg.Lists.find((x2) => x2.ListName === name && String(x2.Value) === String(value));
+  return l ? l.Label : value;
+}, "labelOfList");
+function invoiceBase(cfg, c, p, rc) {
+  const r = periodRange(p), room = cfg.Rooms.find((x2) => x2.RoomID === c.RoomID);
+  const base = rc.REMIND_BASE === "BILLING_DAY" ? p + "-" + String(Math.min(Math.max(1, toNum(cfg.settings.BILLING_DAY) || 5), r.days)).padStart(2, "0") : payDayOf(cfg, room, p, rc);
+  const out = c.Status === "DA_TRA" ? c.MoveOutDate : null;
+  if (out && out <= r.end)
+    return out;
+  const s = c.StartDate;
+  if (s && s > base && s >= r.start)
+    return null;
+  return base;
+}
+__name(invoiceBase, "invoiceBase");
+async function alerts(q3, user, p) {
+  const D = await load(q3);
+  const cfg = D.cfg, rc = remindCfg(cfg.settings);
+  const today = p && parseDate(p.today) || todayVN();
+  const days = /* @__PURE__ */ __name((d2) => d2 ? dayNo2(d2) - dayNo2(today) : null, "days");
+  const roomBlock = {}, roomNo = {};
+  cfg.Rooms.forEach((r) => {
+    roomBlock[r.RoomID] = r.BlockID;
+    roomNo[r.RoomID] = r.RoomNo;
+  });
+  const mine = /* @__PURE__ */ __name((roomId, blockId) => canSeeBlock(user, blockId || roomBlock[roomId]), "mine");
+  const label = /* @__PURE__ */ __name((roomId) => "P." + (roomNo[roomId] || roomId), "label");
+  const out = [];
+  const push = /* @__PURE__ */ __name((level, icon, title, items, link) => {
+    if (items.length)
+      out.push({ level, icon, title, items, link });
+  }, "push");
+  let contracts = [];
+  if (user.perms.TENANT_VIEW || user.perms.RESIDENCE_EDIT || user.perms.INVOICE_EDIT) {
+    contracts = D.contracts.filter((c) => !c.MoveOutDate && !["DA_TRA", "HUY", "KET_THUC"].includes(String(c.Status)) && mine(c.RoomID, c.BlockID));
+  }
+  if (user.perms.TENANT_VIEW) {
+    const over = [], soon = [];
+    contracts.forEach((c) => {
+      const n = days(c.EndDate);
+      if (n === null)
+        return;
+      if (n < 0)
+        over.push(label(c.RoomID) + ": h\u1EBFt h\u1EA1n " + dmy2(c.EndDate) + " (" + -n + " ng\xE0y)");
+      else if (n <= rc.REMIND_CONTRACT_END)
+        soon.push(label(c.RoomID) + ": h\u1EBFt h\u1EA1n " + dmy2(c.EndDate) + " (c\xF2n " + n + " ng\xE0y)");
+    });
+    push("danger", "file-earmark-x", "H\u1EE3p \u0111\u1ED3ng \u0111\xE3 h\u1EBFt h\u1EA1n", over, "tenants");
+    push("warning", "hourglass-split", "H\u1EE3p \u0111\u1ED3ng s\u1EAFp h\u1EBFt h\u1EA1n (" + rc.REMIND_CONTRACT_END + " ng\xE0y)", soon, "tenants");
+  }
+  if (user.perms.RESIDENCE_EDIT) {
+    const allC = {};
+    D.contracts.forEach((c) => {
+      allC[c.ContractID] = c.RoomID;
+    });
+    const tName = {};
+    D.tenants.forEach((t) => {
+      tName[t.TenantID] = t.FullName;
+    });
+    const pend = [], exp = [];
+    (await all(q3, "residence", "", [], '"res_id"')).forEach((r) => {
+      if (bool4(r.Done))
+        return;
+      const room = allC[r.ContractID];
+      if (room && !mine(room))
+        return;
+      const who = (room ? label(room) : r.ContractID) + (r.TenantID ? " \xB7 " + (tName[r.TenantID] || r.TenantID) : "");
+      const n = days(r.ExpiryDate);
+      if (n !== null && n <= rc.REMIND_RESIDENCE)
+        exp.push(who + ": " + (n < 0 ? "\u0111\xE3 h\u1EBFt h\u1EA1n " : "h\u1EBFt h\u1EA1n ") + dmy2(r.ExpiryDate));
+      else if (["CHUA_NOP", "THIEU", "CAN_XOA", "HET_HAN"].includes(String(r.Status))) {
+        pend.push(who + ": " + labelOfList(cfg, "ResidenceStatus", r.Status) + (r.MissingDocs ? " (" + r.MissingDocs + ")" : ""));
+      }
+    });
+    push("danger", "shield-exclamation", "T\u1EA1m tr\xFA h\u1EBFt h\u1EA1n / s\u1EAFp h\u1EBFt h\u1EA1n", exp, "residence");
+    push("warning", "card-checklist", "T\u1EA1m tr\xFA ch\u01B0a x\u1EED l\xFD xong", pend, "residence");
+  }
+  if (user.perms.TENANT_EDIT) {
+    try {
+      await sweepIntake(q3, user);
+      const items = (await all(q3, "intake", `"status" = 'CHO_DUYET'`, [], '"intake_id"')).filter((r) => canSeeBlock(user, r.BlockID)).map((r) => {
+        let n = 1;
+        try {
+          const d2 = JSON.parse(r.Data || "{}");
+          n = Array.isArray(d2.people) ? d2.people.length : 1;
+        } catch (e) {
+          n = 1;
+        }
+        return label(r.RoomID) + ": " + r.FullName + (n > 1 ? " (+" + (n - 1) + " ng\u01B0\u1EDDi)" : "") + (r.Phone ? " \xB7 " + r.Phone : "");
+      });
+      push("warning", "person-vcard", "Kh\xE1ch \u0111\u0103ng k\xFD online ch\u1EDD duy\u1EC7t", items, "tenants/intake");
+    } catch (e) {
+      console.warn("intakeAlerts", e && e.message);
+    }
+  }
+  billingAlerts(user, D, today, rc, push, mine, label);
+  return out;
+}
+__name(alerts, "alerts");
+function billingAlerts(user, D, today, rc, push, mine, label) {
+  const cfg = D.cfg;
+  const cur = today.slice(0, 7), periods = [shiftPer(cur, -1), cur];
+  const days = /* @__PURE__ */ __name((a2, b2) => dayNo2(a2) - dayNo2(b2), "days");
+  if (user.perms.METER_EDIT || user.perms.INVOICE_EDIT) {
+    const sent = {}, draft = {};
+    D.invoices.forEach((v2) => {
+      const k = v2.ContractID + "|" + perStr(v2.Period);
+      if (v2.Status === "NHAP")
+        draft[k] = true;
+      else if (v2.Status !== "HUY")
+        sent[k] = true;
+    });
+    const meterLate = [], meterSoon = [], invLate = [], invSoon = [];
+    const horizon = addDays2(today, 90);
+    periods.forEach((p) => {
+      const range = periodRange(p);
+      contractsInPeriod(D, "", p).forEach((c) => {
+        if (!mine(c.RoomID, c.BlockID))
+          return;
+        const k = c.ContractID + "|" + p;
+        if (sent[k])
+          return;
+        const base = invoiceBase(cfg, c, p, rc);
+        if (!base || base > horizon)
+          return;
+        const room = cfg.Rooms.find((x2) => x2.RoomID === c.RoomID);
+        const modes = room ? meterModes(effectiveFees(cfg.Fees, room, range.end)) : {};
+        const needMeter = (modes.elec || modes.water) && !meterOf(D, c.RoomID, p) && !(c.Status === "DA_TRA" && handoverOf(D, c.ContractID, "TRA"));
+        const tag = label(c.RoomID) + " th\xE1ng " + perLabel2(p);
+        const n = days(base, today);
+        if (needMeter && user.perms.METER_EDIT) {
+          if (n < 0)
+            meterLate.push(tag + ": tr\u1EC5 " + -n + " ng\xE0y (m\u1ED1c " + dm2(base) + ")");
+          else if (n <= rc.REMIND_METER_BEFORE)
+            meterSoon.push(tag + ": " + (n ? "c\xF2n " + n + " ng\xE0y" : "h\xF4m nay") + " (m\u1ED1c " + dm2(base) + ")");
+        }
+        if (user.perms.INVOICE_EDIT) {
+          const st = draft[k] ? " \u2013 c\xF3 nh\xE1p, ch\u01B0a ph\xE1t h\xE0nh" : "";
+          if (n < 0)
+            invLate.push(tag + ": tr\u1EC5 " + -n + " ng\xE0y" + st);
+          else if (n <= rc.REMIND_INVOICE_BEFORE)
+            invSoon.push(tag + ": " + (n ? "h\u1EA1n g\u1EEDi " + dm2(base) + " (c\xF2n " + n + " ng\xE0y)" : "h\u1EA1n g\u1EEDi h\xF4m nay") + st);
+        }
+      });
+    });
+    push("danger", "lightning-charge", "Qu\xE1 h\u1EA1n ch\u1ED1t \u0111i\u1EC7n n\u01B0\u1EDBc", meterLate, "meters");
+    push("warning", "lightning-charge", "S\u1EAFp \u0111\u1EBFn h\u1EA1n ch\u1ED1t \u0111i\u1EC7n n\u01B0\u1EDBc", meterSoon, "meters");
+    push("danger", "send-exclamation", "Qu\xE1 h\u1EA1n g\u1EEDi ho\xE1 \u0111\u01A1n", invLate, "invoices");
+    push("warning", "send", "S\u1EAFp \u0111\u1EBFn h\u1EA1n g\u1EEDi ho\xE1 \u0111\u01A1n", invSoon, "invoices");
+  }
+  if (user.perms.INVOICE_EDIT) {
+    const payLate = [], paySoon = [];
+    let sum = 0;
+    D.invoices.forEach((v2) => {
+      if (!INV_OPEN3.includes(String(v2.Status)) || !(toNum(v2.Balance) > 0) || !mine(v2.RoomID, v2.BlockID) || !v2.DueDate)
+        return;
+      const n = days(v2.DueDate, today), tag = label(v2.RoomID) + " th\xE1ng " + perLabel2(v2.Period) + ": " + vnd2(v2.Balance);
+      if (-n > rc.REMIND_PAY_AFTER) {
+        sum += toNum(v2.Balance);
+        payLate.push(tag + " (tr\u1EC5 " + -n + " ng\xE0y)");
+      } else if (n >= 0 && n <= rc.REMIND_PAY_BEFORE)
+        paySoon.push(tag + " (" + (n ? "h\u1EA1n " + dm2(v2.DueDate) : "h\u1EA1n h\xF4m nay") + ")");
+    });
+    if (payLate.length)
+      payLate.unshift("T\u1ED5ng: " + vnd2(sum));
+    push("danger", "cash-coin", "Qu\xE1 h\u1EA1n thu ti\u1EC1n", payLate, "invoices");
+    push("warning", "alarm", "S\u1EAFp \u0111\u1EBFn h\u1EA1n thu ti\u1EC1n", paySoon, "invoices");
+    const drafts = D.invoices.filter((v2) => v2.Status === "NHAP" && mine(v2.RoomID, v2.BlockID)).map((v2) => label(v2.RoomID) + " th\xE1ng " + perLabel2(v2.Period) + ": " + vnd2(v2.Total));
+    push("info", "receipt", "Ho\xE1 \u0111\u01A1n nh\xE1p ch\u01B0a ph\xE1t h\xE0nh", drafts, "invoices");
+  }
+}
+__name(billingAlerts, "billingAlerts");
+
 // shared/sql.js
 var PG = { text: "text", int: "integer", num: "numeric", date: "date", ts: "timestamptz", bool: "boolean", json: "text" };
 var q = /* @__PURE__ */ __name((s) => '"' + s + '"', "q");
@@ -9740,6 +10178,19 @@ async function handleImport(q_, env, req) {
 __name(handleImport, "handleImport");
 
 // worker/src/index.js
+async function boot(q3, env, user, withAlerts) {
+  const b2 = await bootstrap(q3, env, user);
+  if (withAlerts) {
+    try {
+      b2.alerts = await alerts(q3, user, {});
+    } catch (e) {
+      console.warn("alerts", e);
+      b2.alerts = null;
+    }
+  }
+  return b2;
+}
+__name(boot, "boot");
 var ROUTES = {
   "auth.me": { fn: async (c) => ({ username: c.user.username, fullName: c.user.fullName, role: c.user.role, scope: c.user.scope, perms: c.user.perms }) },
   "auth.logout": { fn: async (c) => {
@@ -9747,7 +10198,8 @@ var ROUTES = {
     return true;
   } },
   "auth.changePassword": { fn: (c, p) => changePassword(c.q, c.user, p) },
-  "bootstrap": { fn: (c) => bootstrap(c.q, c.env, c.user) },
+  "bootstrap": { fn: (c, p) => boot(c.q, c.env, c.user, p.withAlerts) },
+  "dashboard.alerts": { fn: (c, p) => alerts(c.q, c.user, p) },
   // B2.1 cấu hình, dãy, phòng, bảng giá, người dùng
   "settings.save": { perm: "CONFIG_EDIT", fn: (c, p) => saveSettings(c.q, c.user, p) },
   "config.reload": { perm: "CONFIG_EDIT", fn: async (c) => {
@@ -9799,8 +10251,13 @@ var ROUTES = {
   "invoices.deleteDraft": { perm: "INVOICE_EDIT", fn: (c, p) => deleteDraft(c.q, c.user, p) },
   "invoices.cancel": { perm: "INVOICE_EDIT", fn: (c, p) => cancelInvoice(c.q, c.user, p) },
   "payments.add": { perm: "INVOICE_EDIT", fn: (c, p) => addPayment(c.q, c.user, p) },
-  "payments.delete": { perm: "INVOICE_EDIT", fn: (c, p) => deletePayment(c.q, c.user, p) }
-  // B2 còn lại (nhóm 4): chi phí, báo cáo, cảnh báo, in hợp đồng / hoá đơn PDF.
+  "payments.delete": { perm: "INVOICE_EDIT", fn: (c, p) => deletePayment(c.q, c.user, p) },
+  // B2.4 chi phí, báo cáo năm
+  "expenses.list": { fn: (c, p) => expenseList(c.q, c.user, p) },
+  "expenses.save": { perm: "EXPENSE_ADD", fn: (c, p) => saveExpense(c.q, c.user, p) },
+  "expenses.delete": { perm: "EXPENSE_DELETE", fn: (c, p) => deleteExpense(c.q, c.user, p) },
+  "reports.year": { perm: "REPORT_VIEW", fn: (c, p) => reportYear(c.q, c.user, p) }
+  // Còn lại: in hợp đồng (contracts.export, contracts.photosPdf), mẫu hợp đồng (templates.save/delete), PDF hoá đơn / báo cáo.
 };
 function corsHeaders(env, req) {
   const allowed = String(env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -9827,7 +10284,7 @@ async function handleApi(env, body) {
     const r = await login(q3, env, payload.username, payload.password);
     if (payload.withBoot) {
       try {
-        r.boot = await bootstrap(q3, env, await requireAuth(q3, env, r.token));
+        r.boot = await boot(q3, env, await requireAuth(q3, env, r.token), true);
       } catch (e) {
       }
     }
