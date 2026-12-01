@@ -253,14 +253,14 @@ test('đăng ký qua link: tạo link → khách tải ảnh lên R2 → gửi �
   ok(await call('intake.reject', { IntakeID: c3.intake.IntakeID, Note: 'nhầm' }, ql));
 });
 
-test('đăng ký qua link: hồ sơ gửi mà quá 30 ngày không duyệt thì đêm tự từ chối; ảnh link từ chối / hết hạn bị xoá hẳn khỏi R2 ngay đêm đó', async () => {
+test('đăng ký qua link: hồ sơ gửi mà quá 7 ngày không duyệt thì đêm tự từ chối; ảnh link từ chối / hết hạn bị xoá hẳn khỏi R2 ngay đêm đó', async () => {
   const c = ok(await call('intake.create', { RoomID: 'A1-102', Hours: 24 }, ql));
   const ps = ok(await call('public.intake.presign', { token: c.intake.Token, person: 'p1', docType: 'CCCD-TRUOC', mimeType: 'image/webp', size: 1000, thumbMimeType: 'image/webp' }));
   const f = await row('SELECT r2_key, thumb_key FROM files WHERE file_id=$1', [ps.fileId]);
   objects[f.r2_key] = { size: 1000 }; objects[f.thumb_key] = { size: 100 };
   ok(await call('public.intake.complete', { token: c.intake.Token, fileId: ps.fileId }));
-  // khách đã bấm Gửi 31 ngày trước, chủ trọ chưa duyệt
-  await pg.query(`UPDATE intake SET status = 'CHO_DUYET', submitted_at = now() - interval '31 days' WHERE intake_id = $1`, [c.intake.IntakeID]);
+  // khách đã bấm Gửi 8 ngày trước, chủ trọ chưa duyệt
+  await pg.query(`UPDATE intake SET status = 'CHO_DUYET', submitted_at = now() - interval '8 days' WHERE intake_id = $1`, [c.intake.IntakeID]);
   // hồ sơ chờ mới 2 ngày: giữ nguyên
   const c2 = ok(await call('intake.create', { RoomID: 'A1-102', Hours: 24 }, ql));
   await pg.query(`UPDATE intake SET status = 'CHO_DUYET', submitted_at = now() - interval '2 days' WHERE intake_id = $1`, [c2.intake.IntakeID]);
@@ -273,7 +273,7 @@ test('đăng ký qua link: hồ sơ gửi mà quá 30 ngày không duyệt thì 
 
   const st = async (id) => (await row('SELECT status, note FROM intake WHERE intake_id=$1', [id]));
   assert.equal((await st(c.intake.IntakeID)).status, 'TU_CHOI');
-  assert.match((await st(c.intake.IntakeID)).note, /quá 30 ngày/);
+  assert.match((await st(c.intake.IntakeID)).note, /quá 7 ngày/);
   assert.equal((await st(c2.intake.IntakeID)).status, 'CHO_DUYET');
   const g = await row('SELECT doc_type, r2_key FROM files WHERE file_id=$1', [ps.fileId]);
   assert.deepEqual([g.doc_type, g.r2_key], ['DEL:CCCD-TRUOC', null]);

@@ -150,7 +150,7 @@ export async function sweepIntake(q, user) {
   return due.length + stale.length;
 }
 /** Số ngày giữ hồ sơ khách tự đăng ký đang chờ duyệt. */
-export const PENDING_DAYS = 30;
+export const PENDING_DAYS = 7;
 
 /**
  * Duyệt cả phòng: lưu từng người (chủ trọ có thể đã sửa) vào danh bạ khách, chuyển ảnh sang từng người.

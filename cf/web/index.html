@@ -352,7 +352,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   };
 
   /** Phiên bản giao diện, phải khớp APP_VERSION trong Schema.gs. */
-  var UI_VERSION = '2.0.0-b2.11'; var UI_VERSION_OLD = '1.9.6';
+  var UI_VERSION = '2.0.0-b2.12'; var UI_VERSION_OLD = '1.9.6';
 
   var S = { token: store.get('bh_token') || '', boot: null, thumbs: {}, view: '' };
   var busyCount = 0;
@@ -2301,7 +2301,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
     var done = list.filter(function (r) { return r.Status !== 'CHO_DUYET' && r.Status !== 'MO'; }).slice(0, 30);
     box.innerHTML = '<div class="alert alert-light small py-2 mb-2"><i class="bi bi-info-circle"></i> Tạo link cho người đại diện tự điền thông tin cả phòng và chụp CCCD từng người, không cần mật khẩu. ' +
       'Link tự khoá khi khách bấm Gửi hoặc hết hạn. Hồ sơ khách gửi chờ anh/chị duyệt rồi mới vào danh bạ khách.' +
-      (CLOUD ? ' Ảnh giấy tờ của link hết hạn, bị khoá hoặc bị từ chối được xoá hẳn lúc 2 giờ sáng hôm sau; hồ sơ chờ quá 30 ngày không duyệt sẽ tự từ chối.' : '') + '</div>' +
+      (CLOUD ? ' Ảnh giấy tờ của link hết hạn, bị khoá hoặc bị từ chối được xoá hẳn lúc 2 giờ sáng hôm sau; hồ sơ chờ quá 7 ngày không duyệt sẽ tự từ chối.' : '') + '</div>' +
       group('Chờ duyệt', pend, 'Chưa có hồ sơ nào chờ duyệt.') + group('Link đang mở', open, 'Không có link nào đang mở.') +
       (done.length ? group('Đã xử lý gần đây', done, '') : '');
     $$('[data-ik]', box).forEach(function (c) {
