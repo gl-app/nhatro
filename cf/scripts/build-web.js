@@ -555,6 +555,25 @@ js = patch(js, `help: (CLOUD ? 'Để trống: chỉ in logo ở giữa. ' : '')
       { name: 'WATERMARK_OPACITY', label: 'Độ đậm watermark (%, càng nhỏ càng mờ)', type: 'number', col: 6, def: '7', attrs: 'min="2" max="40" step="1"' }
     ] : []);`, 'watermark: ô góc + độ đậm');
 
+// b2.20: sắp xếp dãy theo tên (A→Z, số tự nhiên) ở mọi nơi; phòng theo thứ tự dãy rồi số phòng.
+js = patch(js, `  function blockName(id) {`, `  function sortBoot() {
+    var cmp = function (a, b) { return String(a).localeCompare(String(b), 'vi', { numeric: true, sensitivity: 'base' }); };
+    S.boot.blocks.sort(function (a, b) { return cmp(a.BlockName || a.BlockID, b.BlockName || b.BlockID) || cmp(a.BlockID, b.BlockID); });
+    var pos = {}; S.boot.blocks.forEach(function (b, i) { pos[b.BlockID] = i; });
+    S.boot.rooms.sort(function (a, b) { return ((pos[a.BlockID] == null ? 1e9 : pos[a.BlockID]) - (pos[b.BlockID] == null ? 1e9 : pos[b.BlockID])) || cmp(a.RoomNo, b.RoomNo); });
+  }
+  function blockName(id) {`, 'sắp xếp: hàm sortBoot');
+js = patch(js, `      S.boot = b;
+      renderShell();`, `      S.boot = b; sortBoot();
+      renderShell();`, 'sắp xếp: khi tải dữ liệu');
+js = patch(js, `          if (i >= 0) S.boot.blocks[i] = saved; else S.boot.blocks.push(saved);
+          toast('Đã lưu dãy.', 'ok');`, `          if (i >= 0) S.boot.blocks[i] = saved; else S.boot.blocks.push(saved);
+          sortBoot(); toast('Đã lưu dãy.', 'ok');`, 'sắp xếp: sau khi lưu dãy');
+js = patch(js, `    list.innerHTML = Object.keys(byBlock).map(function (bid) {`, `    var bpos = {}; S.boot.blocks.forEach(function (b, i) { bpos[b.BlockID] = i; });
+    list.innerHTML = Object.keys(byBlock).sort(function (a, b) { return (bpos[a] == null ? 1e9 : bpos[a]) - (bpos[b] == null ? 1e9 : bpos[b]); }).map(function (bid) {`, 'sắp xếp: sơ đồ phòng theo dãy');
+js = patch(js, `          if (i >= 0) S.boot.rooms[i] = saved; else S.boot.rooms.push(saved);`, `          if (i >= 0) S.boot.rooms[i] = saved; else S.boot.rooms.push(saved);
+          sortBoot();`, 'sắp xếp: sau khi thêm phòng');
+
 // Thu gọn mã giao diện (bỏ chú thích, khoảng trắng, đổi tên biến cục bộ) để tải trang nhanh hơn. Bản đọc được vẫn ở src/.
 {
   const m = /^<script>([\s\S]*)<\/script>\s*$/.exec(js.trim());

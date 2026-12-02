@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.19 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.20 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -7566,7 +7566,7 @@ async function purgeIdDocs(q3, env, settings, today) {
 __name(purgeIdDocs, "purgeIdDocs");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.19";
+var APP_VERSION = "2.0.0-b2.20";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -7625,7 +7625,7 @@ var bool2 = /* @__PURE__ */ __name((v2) => v2 === true || v2 === "true" || v2 ==
 async function getConfig(q3) {
   const [settingsRows, blocks, rooms, fees, lists, permissions2] = await Promise.all([
     all(q3, "settings"),
-    all(q3, "blocks", "", [], '"block_id"'),
+    all(q3, "blocks", "", [], '"block_name", "block_id"'),
     all(q3, "rooms", "", [], '"block_id", "room_no"'),
     all(q3, "fees", "", [], '"scope", "scope_id", "order" NULLS LAST, "fee_id"'),
     all(q3, "lists", "", [], '"list_name", "order" NULLS LAST'),

@@ -38,7 +38,7 @@ const bool = (v) => v === true || v === 'true' || v === 1 || v === '1' || v === 
 /** Toàn bộ cấu hình (giống getConfig_). settings là object Key → Value. */
 export async function getConfig(q) {
   const [settingsRows, blocks, rooms, fees, lists, permissions] = await Promise.all([
-    all(q, 'settings'), all(q, 'blocks', '', [], '"block_id"'), all(q, 'rooms', '', [], '"block_id", "room_no"'),
+    all(q, 'settings'), all(q, 'blocks', '', [], '"block_name", "block_id"'), all(q, 'rooms', '', [], '"block_id", "room_no"'),
     all(q, 'fees', '', [], '"scope", "scope_id", "order" NULLS LAST, "fee_id"'), all(q, 'lists', '', [], '"list_name", "order" NULLS LAST'),
     all(q, 'permissions', '', [], '"permission"')
   ]);
