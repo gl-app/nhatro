@@ -30,7 +30,7 @@ export const REMIND_SETTINGS = {
 
 const OWNER_KEYS = ['NAME', 'DOB', 'IDNO', 'ID_DATE', 'ID_PLACE', 'ADDRESS', 'PHONE'];
 export const EDITABLE_SETTINGS = ['APP_NAME', 'WATERMARK_TEXT', 'BILLING_DAY', 'INVOICE_DUE_DAYS', 'LOGO_FILE_ID', 'WATERMARK_PAID_ID',
-  'WATERMARK_UNPAID_ID', 'EVN_TIERS', 'EVN_VAT', 'CONTRACT_TEMPLATE', 'ID_DOC_RETENTION_MONTHS', 'ID_DOC_PURGE_DAY', 'INTAKE_PENDING_DAYS']
+  'WATERMARK_UNPAID_ID', 'EVN_TIERS', 'EVN_VAT', 'CONTRACT_TEMPLATE', 'ID_DOC_RETENTION_MONTHS', 'ID_DOC_PURGE_DAY', 'INTAKE_PENDING_DAYS', 'WATERMARK_ANGLE', 'WATERMARK_OPACITY']
   .concat(['OWNER', 'OWNER2', 'OWNER3'].flatMap((p) => OWNER_KEYS.map((k) => p + '_' + k)));
 
 const bool = (v) => v === true || v === 'true' || v === 1 || v === '1' || v === 'TRUE';
@@ -118,6 +118,8 @@ export async function saveSettings(q, user, p) {
   normRemindSettings(p);
   normPurgeSettings(p);
   if (p.EVN_TIERS != null) p.EVN_TIERS = normEvnTiers(p.EVN_TIERS);
+  if (p.WATERMARK_ANGLE != null && String(p.WATERMARK_ANGLE).trim() !== '' && !(toNum(p.WATERMARK_ANGLE) >= 0 && toNum(p.WATERMARK_ANGLE) <= 90)) throw new AppError('Độ nghiêng watermark từ 0 đến 90 độ.');
+  if (p.WATERMARK_OPACITY != null && String(p.WATERMARK_OPACITY).trim() !== '' && !(toNum(p.WATERMARK_OPACITY) >= 2 && toNum(p.WATERMARK_OPACITY) <= 40)) throw new AppError('Độ đậm watermark từ 2 đến 40%.');
   if (p.EVN_VAT != null && !(toNum(p.EVN_VAT) >= 0 && toNum(p.EVN_VAT) <= 20)) throw new AppError('Thuế GTGT tiền điện 0–20%.');
   for (const k of Object.keys(p)) {
     if (!EDITABLE_SETTINGS.includes(k) && !Object.prototype.hasOwnProperty.call(REMIND_SETTINGS, k)) continue;

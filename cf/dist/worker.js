@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.18 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.19 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -7566,7 +7566,7 @@ async function purgeIdDocs(q3, env, settings, today) {
 __name(purgeIdDocs, "purgeIdDocs");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.18";
+var APP_VERSION = "2.0.0-b2.19";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -7617,7 +7617,9 @@ var EDITABLE_SETTINGS = [
   "CONTRACT_TEMPLATE",
   "ID_DOC_RETENTION_MONTHS",
   "ID_DOC_PURGE_DAY",
-  "INTAKE_PENDING_DAYS"
+  "INTAKE_PENDING_DAYS",
+  "WATERMARK_ANGLE",
+  "WATERMARK_OPACITY"
 ].concat(["OWNER", "OWNER2", "OWNER3"].flatMap((p) => OWNER_KEYS.map((k) => p + "_" + k)));
 var bool2 = /* @__PURE__ */ __name((v2) => v2 === true || v2 === "true" || v2 === 1 || v2 === "1" || v2 === "TRUE", "bool");
 async function getConfig(q3) {
@@ -7727,6 +7729,10 @@ async function saveSettings(q3, user, p) {
   normPurgeSettings(p);
   if (p.EVN_TIERS != null)
     p.EVN_TIERS = normEvnTiers(p.EVN_TIERS);
+  if (p.WATERMARK_ANGLE != null && String(p.WATERMARK_ANGLE).trim() !== "" && !(toNum(p.WATERMARK_ANGLE) >= 0 && toNum(p.WATERMARK_ANGLE) <= 90))
+    throw new AppError("\u0110\u1ED9 nghi\xEAng watermark t\u1EEB 0 \u0111\u1EBFn 90 \u0111\u1ED9.");
+  if (p.WATERMARK_OPACITY != null && String(p.WATERMARK_OPACITY).trim() !== "" && !(toNum(p.WATERMARK_OPACITY) >= 2 && toNum(p.WATERMARK_OPACITY) <= 40))
+    throw new AppError("\u0110\u1ED9 \u0111\u1EADm watermark t\u1EEB 2 \u0111\u1EBFn 40%.");
   if (p.EVN_VAT != null && !(toNum(p.EVN_VAT) >= 0 && toNum(p.EVN_VAT) <= 20))
     throw new AppError("Thu\u1EBF GTGT ti\u1EC1n \u0111i\u1EC7n 0\u201320%.");
   for (const k of Object.keys(p)) {

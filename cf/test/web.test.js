@@ -348,6 +348,17 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
     await page.screenshot({ path: SHOTS + 'web-watermark-logo.png' });
     await page.fill('#f-WATERMARK_TEXT', "Hanibin's House");
     assert.match(await page.textContent('#wm-cap'), /"HANIBIN'S HOUSE" \+ logo/);
+    // chỉnh độ nghiêng + độ đậm: mẫu đổi ngay, bấm Lưu thì lưu vào cài đặt
+    assert.equal(await page.inputValue('#f-WATERMARK_ANGLE'), '30');
+    const before = await page.evaluate(() => document.querySelector('#wm-preview').toDataURL());
+    await page.fill('#f-WATERMARK_ANGLE', '0'); await page.fill('#f-WATERMARK_OPACITY', '20');
+    assert.notEqual(await page.evaluate(() => document.querySelector('#wm-preview').toDataURL()), before, 'mẫu vẽ lại theo góc / độ đậm');
+    await (await page.$('#wm-preview')).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: SHOTS + 'web-watermark-goc.png' });
+    await page.click('#set-save');
+    await page.waitForSelector('.toast-msg.ok:has-text("Đã lưu cấu hình")');
+    const wo = (await pg.query("SELECT key, value FROM settings WHERE key IN ('WATERMARK_ANGLE', 'WATERMARK_OPACITY') ORDER BY key")).rows.map((r) => r.value);
+    assert.deepEqual(wo, ['0', '20']);
     assert.ok(await page.evaluate(() => /^data:image/.test(JSON.parse(localStorage.getItem('bh_logo')).d)), 'logo lưu trong máy');
     await (await page.$('#wm-preview')).scrollIntoViewIfNeeded();
     await page.screenshot({ path: SHOTS + 'web-watermark.png' });

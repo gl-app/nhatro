@@ -504,7 +504,7 @@ js = patch(js, `    (function (id) {
     };
     if (CLOUD) {
       wmSample();
-      var wi = $('#f-WATERMARK_TEXT', el); if (wi) wi.addEventListener('input', wmSample);
+      ['#f-WATERMARK_TEXT', '#f-WATERMARK_ANGLE', '#f-WATERMARK_OPACITY'].forEach(function (x) { var wi = $(x, el); if (wi) wi.addEventListener('input', wmSample); });
     }
     (function (id) {
       if (!CLOUD || !id) return;`, 'watermark: mẫu xem trước trực tiếp');
@@ -513,12 +513,12 @@ js = patch(js, `        if (u && im) { im.src = u; im.classList.remove('d-none')
 js = patch(js, `'<canvas id="wm-preview" class="d-none mt-2 border rounded" style="width:120px"></canvas></div></div>' +`,
   `'<canvas id="wm-preview" class="d-none mt-2 border rounded" style="width:120px;background:#fff"></canvas><div class="small text-muted mt-1" id="wm-cap"></div></div></div>' +`, 'watermark: chú thích mẫu');
 
-// Chữ watermark để trống → chỉ in logo, to và ở giữa (không lấy tên hệ thống thay chữ). Không có cả logo lẫn chữ thì mới dùng tên hệ thống.
+// Chữ watermark để trống → chỉ in logo, to, nghiêng, ở giữa (không lấy tên hệ thống thay chữ). Không có cả logo lẫn chữ thì mới dùng tên hệ thống.
 js = patch(js, `  function drawWatermark(text, logoImg) {`, `  function wmText(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
   function drawWatermark(text, logoImg) {
     if (!text && logoImg) {
       var c0 = document.createElement('canvas'); c0.width = 1240; c0.height = 1754;
-      var g0 = c0.getContext('2d'); g0.translate(c0.width / 2, c0.height / 2); g0.globalAlpha = 0.07;   // logo đứng thẳng, chính giữa trang
+      var g0 = c0.getContext('2d'); var o0 = wmOpt(); g0.translate(c0.width / 2, c0.height / 2); g0.rotate(-o0.angle * Math.PI / 180); g0.globalAlpha = o0.alpha;   // logo nghiêng như chữ, chính giữa trang
       var w0 = 820, h0 = w0 * logoImg.height / logoImg.width; if (h0 > 820) { w0 = w0 * 820 / h0; h0 = 820; }
       g0.drawImage(logoImg, -w0 / 2, -h0 / 2, w0, h0);
       return c0;
@@ -528,6 +528,32 @@ js = patch(js, `      var canvas = drawWatermark(text, logo);
       var canvas = drawWatermark(text, logo);
       var prev`, 'watermark: không logo không chữ');
 js = patch(js, `help: 'Sau khi đổi, bấm "Tạo lại watermark" bên dưới.' }`, `help: (CLOUD ? 'Để trống: chỉ in logo ở giữa. ' : '') + 'Sau khi đổi, bấm Lưu rồi "Tạo lại watermark" bên dưới.' }`, 'watermark: gợi ý để trống');
+
+// Watermark: chỉnh độ nghiêng (0–90°, mặc định 30) và độ đậm nhạt (2–40%, mặc định 7%) ngay ở Cấu hình → Hệ thống.
+js = patch(js, `    g.translate(c.width / 2, c.height / 2);
+    g.rotate(-Math.PI / 6);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.globalAlpha = 0.07;`, `    var o = wmOpt();
+    g.translate(c.width / 2, c.height / 2);
+    g.rotate(-o.angle * Math.PI / 180);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.globalAlpha = o.alpha;`, 'watermark: nghiêng và độ mờ theo cài đặt');
+js = patch(js, `var size = 150; while (g.measureText(text).width > 1500 && size > 60)`,
+  `var maxW = 1100 + 450 * Math.sin(o.angle * Math.PI / 180); var size = 150; while (g.measureText(text).width > maxW && size > 40)`, 'watermark: chữ vừa trang theo góc');
+js = patch(js, `  function wmText(v) {`, `  /** Góc nghiêng và độ đậm: lấy theo ô đang chỉnh (nếu đang mở Cấu hình) hoặc cài đặt đã lưu. */
+  function wmOpt() {
+    var st = (S.boot && S.boot.settings) || {}, ai = $('#f-WATERMARK_ANGLE'), oi = $('#f-WATERMARK_OPACITY');
+    var a = parseFloat(ai ? ai.value : st.WATERMARK_ANGLE), op = parseFloat(oi ? oi.value : st.WATERMARK_OPACITY);
+    if (!isFinite(a)) a = 30; if (!isFinite(op)) op = 7;
+    return { angle: Math.max(0, Math.min(90, a)), alpha: Math.max(2, Math.min(40, op)) / 100 };
+  }
+  function wmText(v) {`, 'watermark: hàm đọc góc / độ đậm');
+js = patch(js, `help: (CLOUD ? 'Để trống: chỉ in logo ở giữa. ' : '') + 'Sau khi đổi, bấm Lưu rồi "Tạo lại watermark" bên dưới.' }
+    ];`, `help: (CLOUD ? 'Để trống: chỉ in logo ở giữa. ' : '') + 'Sau khi đổi, bấm Lưu rồi "Tạo lại watermark" bên dưới.' }
+    ].concat(CLOUD ? [
+      { name: 'WATERMARK_ANGLE', label: 'Độ nghiêng watermark (độ, 0 = nằm ngang)', type: 'number', col: 6, def: '30', attrs: 'min="0" max="90" step="5"' },
+      { name: 'WATERMARK_OPACITY', label: 'Độ đậm watermark (%, càng nhỏ càng mờ)', type: 'number', col: 6, def: '7', attrs: 'min="2" max="40" step="1"' }
+    ] : []);`, 'watermark: ô góc + độ đậm');
 
 // Thu gọn mã giao diện (bỏ chú thích, khoảng trắng, đổi tên biến cục bộ) để tải trang nhanh hơn. Bản đọc được vẫn ở src/.
 {
