@@ -334,6 +334,7 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
     await page.waitForFunction(() => /X-Amz-Signature/.test((document.querySelector('#side-logo img') || {}).src || ''));
     await page.click('#wm-make');
     await page.waitForSelector('.toast-msg.ok:has-text("Đã tạo watermark")', { timeout: 20000 });
+    assert.match(await page.textContent('.toast-msg.ok:has-text("Đã tạo watermark")'), /\+ logo/);
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#busy')).display), 'none', 'thanh tải đã tắt');
     const wm = (await pg.query("SELECT value FROM settings WHERE key = 'WATERMARK_PAID_ID'")).rows[0].value;
     assert.ok(wm, 'đã lưu watermark');

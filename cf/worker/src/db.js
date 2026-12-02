@@ -11,7 +11,7 @@ import { byTable } from '../../shared/schema.js';
  * không như kiểu HTTP mỗi câu lệnh là 1 lượt (gói Workers miễn phí giới hạn 50 lượt / request).
  */
 export function db(env) {
-  if (env.SQL) { const f = (t, p) => env.SQL(t, p || []); f.end = async () => {}; return f; }
+  if (env.SQL) { const f = (t, p) => env.SQL(t, p || []); f.end = async () => {}; return withBatch(f); }
   if (!env.DATABASE_URL) throw new Error('Chưa cấu hình DATABASE_URL.');
   let client = null, ready = null;
   const q = async (text, params = []) => {
@@ -23,6 +23,37 @@ export function db(env) {
     return (await client.query(text, params)).rows;
   };
   q.end = async () => { if (ready) { try { await ready; await client.end(); } catch (e) { /* đã đóng */ } } };
+  return withBatch(q);
+}
+
+/**
+ * Gộp các câu SELECT của all() chạy cùng lúc (Promise.all) thành MỘT lượt hỏi Neon:
+ *   SELECT json_build_array((SELECT json_agg(x) FROM (câu 1) x), (… câu 2 …), …)
+ * Mỗi lượt hỏi tốn 1 vòng mạng Worker ↔ Neon, nên mở app 6 câu → 1 vòng. Kết quả dạng JSON: ngày là chữ
+ * 'yyyy-mm-dd', giờ là chữ ISO, số là number — toApi() đọc được cả hai dạng.
+ */
+function withBatch(q) {
+  let queue = null;
+  q.select = (text, params = []) => new Promise((resolve, reject) => {
+    if (!queue) {
+      queue = [];
+      Promise.resolve().then(() => {
+        const jobs = queue; queue = null;
+        if (jobs.length === 1) return q(jobs[0].text, jobs[0].params).then(jobs[0].resolve, jobs[0].reject);
+        const all = [];
+        const parts = jobs.map((j) => {
+          const sql = j.text.replace(/\$(\d+)/g, (_, n) => '$' + (Number(n) + all.length));
+          all.push(...j.params);
+          return `(SELECT coalesce(json_agg(x), '[]'::json) FROM (${sql}) x)`;
+        });
+        return q('SELECT json_build_array(' + parts.join(', ') + ') AS r', all).then((rows) => {
+          let r = rows[0].r; if (typeof r === 'string') r = JSON.parse(r);
+          jobs.forEach((j, i) => j.resolve(r[i]));
+        }, (e) => jobs.forEach((j) => j.reject(e)));
+      });
+    }
+    queue.push({ text, params, resolve, reject });
+  });
   return q;
 }
 
@@ -37,6 +68,10 @@ export function toApi(table, row) {
     let v = row[c.col];
     if (v instanceof Date) {
       v = c.type === 'date' ? v.getUTCFullYear() + '-' + pad(v.getUTCMonth() + 1) + '-' + pad(v.getUTCDate()) : v.toISOString();
+    } else if (typeof v === 'string' && c.type === 'date') {
+      v = v.slice(0, 10);                                   // dòng đọc qua lượt gộp (JSON)
+    } else if (typeof v === 'string' && c.type === 'ts') {
+      v = new Date(v).toISOString();
     } else if (c.type === 'num' && v !== null && v !== undefined) {
       v = Number(v);
     }
@@ -111,7 +146,8 @@ export async function upsert(q, table, rec, user) {
 
 /** Tất cả dòng của bảng (dạng API), có thể kèm điều kiện SQL. */
 export async function all(q, table, where = '', params = [], order = '') {
-  const rows = await q(`SELECT * FROM "${table}"${where ? ' WHERE ' + where : ''}${order ? ' ORDER BY ' + order : ''}`, params);
+  const sql = `SELECT * FROM "${table}"${where ? ' WHERE ' + where : ''}${order ? ' ORDER BY ' + order : ''}`;
+  const rows = await (q.select ? q.select(sql, params) : q(sql, params));
   return rows.map((r) => toApi(table, r));
 }
 

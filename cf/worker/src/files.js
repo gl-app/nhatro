@@ -295,7 +295,8 @@ export async function thumbs(q, env, user, p) {
 
 /** Link xem bản đầy đủ của 1 file. */
 export async function url(q, env, user, p) {
-  const f = await findBy(q, 'files', 'FileID', p.fileId);
+  // mã trong Cài đặt (logo, watermark) có thể là mã Drive cũ của file đã chuyển sang R2
+  const f = (await findBy(q, 'files', 'FileID', p.fileId)) || (await findBy(q, 'files', 'DriveFileId', p.fileId));
   if (!f || isDeleted(f) || !f.R2Key) throw new AppError('Không tìm thấy file.');
   await checkAccess(q, user, f.EntityType, f.EntityID, false);
   if (ID_DOC_ENTITIES[f.EntityType]) await audit(q, user, 'VIEW_ID_DOC', f.EntityType, f.EntityID, { fileId: f.FileID, docType: f.DocType });

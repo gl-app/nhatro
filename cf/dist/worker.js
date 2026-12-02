@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.15 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.16 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -6143,7 +6143,7 @@ function db(env) {
     const f = /* @__PURE__ */ __name((t, p) => env.SQL(t, p || []), "f");
     f.end = async () => {
     };
-    return f;
+    return withBatch(f);
   }
   if (!env.DATABASE_URL)
     throw new Error("Ch\u01B0a c\u1EA5u h\xECnh DATABASE_URL.");
@@ -6165,9 +6165,38 @@ function db(env) {
       }
     }
   };
-  return q3;
+  return withBatch(q3);
 }
 __name(db, "db");
+function withBatch(q3) {
+  let queue = null;
+  q3.select = (text, params = []) => new Promise((resolve, reject) => {
+    if (!queue) {
+      queue = [];
+      Promise.resolve().then(() => {
+        const jobs = queue;
+        queue = null;
+        if (jobs.length === 1)
+          return q3(jobs[0].text, jobs[0].params).then(jobs[0].resolve, jobs[0].reject);
+        const all2 = [];
+        const parts = jobs.map((j) => {
+          const sql = j.text.replace(/\$(\d+)/g, (_, n) => "$" + (Number(n) + all2.length));
+          all2.push(...j.params);
+          return `(SELECT coalesce(json_agg(x), '[]'::json) FROM (${sql}) x)`;
+        });
+        return q3("SELECT json_build_array(" + parts.join(", ") + ") AS r", all2).then((rows) => {
+          let r = rows[0].r;
+          if (typeof r === "string")
+            r = JSON.parse(r);
+          jobs.forEach((j, i) => j.resolve(r[i]));
+        }, (e) => jobs.forEach((j) => j.reject(e)));
+      });
+    }
+    queue.push({ text, params, resolve, reject });
+  });
+  return q3;
+}
+__name(withBatch, "withBatch");
 var pad = /* @__PURE__ */ __name((n) => String(n).padStart(2, "0"), "pad");
 function toApi(table, row) {
   if (!row)
@@ -6178,6 +6207,10 @@ function toApi(table, row) {
     let v2 = row[c.col];
     if (v2 instanceof Date) {
       v2 = c.type === "date" ? v2.getUTCFullYear() + "-" + pad(v2.getUTCMonth() + 1) + "-" + pad(v2.getUTCDate()) : v2.toISOString();
+    } else if (typeof v2 === "string" && c.type === "date") {
+      v2 = v2.slice(0, 10);
+    } else if (typeof v2 === "string" && c.type === "ts") {
+      v2 = new Date(v2).toISOString();
     } else if (c.type === "num" && v2 !== null && v2 !== void 0) {
       v2 = Number(v2);
     }
@@ -6259,7 +6292,8 @@ async function upsert(q3, table, rec, user) {
 }
 __name(upsert, "upsert");
 async function all(q3, table, where = "", params = [], order = "") {
-  const rows = await q3(`SELECT * FROM "${table}"${where ? " WHERE " + where : ""}${order ? " ORDER BY " + order : ""}`, params);
+  const sql = `SELECT * FROM "${table}"${where ? " WHERE " + where : ""}${order ? " ORDER BY " + order : ""}`;
+  const rows = await (q3.select ? q3.select(sql, params) : q3(sql, params));
   return rows.map((r) => toApi(table, r));
 }
 __name(all, "all");
@@ -7532,7 +7566,7 @@ async function purgeIdDocs(q3, env, settings, today) {
 __name(purgeIdDocs, "purgeIdDocs");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.15";
+var APP_VERSION = "2.0.0-b2.16";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -9043,7 +9077,7 @@ async function thumbs(q3, env, user, p) {
 }
 __name(thumbs, "thumbs");
 async function url(q3, env, user, p) {
-  const f = await findBy(q3, "files", "FileID", p.fileId);
+  const f = await findBy(q3, "files", "FileID", p.fileId) || await findBy(q3, "files", "DriveFileId", p.fileId);
   if (!f || isDeleted(f) || !f.R2Key)
     throw new AppError("Kh\xF4ng t\xECm th\u1EA5y file.");
   await checkAccess(q3, user, f.EntityType, f.EntityID, false);

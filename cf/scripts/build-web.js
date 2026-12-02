@@ -6,6 +6,7 @@
  * Cloudflare Pages: Build output directory = cf/web, không cần build command.
  */
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import esbuild from 'esbuild';
 import { APP_VERSION } from '../worker/src/version.js';
 
 const SRC = new URL('../../src/', import.meta.url);
@@ -411,12 +412,18 @@ js = patch(js, `      '<button class="btn btn-outline-danger btn-sm mt-3" data-a
 
 // Watermark: logo trên R2 là địa chỉ khác trang → vẽ thẳng lên canvas làm canvas "bẩn", toDataURL báo lỗi SecurityError
 // sau khi đã bật thanh tải → thanh vàng nháy mãi. Tải logo bằng fetch (CORS bucket cho GET) thành blob rồi mới vẽ; mọi lỗi đều tắt thanh tải.
+js = patch(js, `    var text = (S.boot.settings.WATERMARK_TEXT || S.boot.settings.APP_NAME || '').toUpperCase();`,
+  `    var text = (S.boot.settings.WATERMARK_TEXT || S.boot.settings.APP_NAME || '').toUpperCase(), wmNote = '';`, 'watermark: ghi chú logo');
 js = patch(js, `      var img = new Image(); img.onload = function () { resolve(img); }; img.onerror = function () { resolve(null); }; img.src = S.boot.logo;
     });`, `      var img = new Image(), url = '';
-      img.onload = function () { resolve(img); }; img.onerror = function () { resolve(null); };
+      img.onload = function () { resolve(img); }; img.onerror = function () { wmNote = wmNote || 'file logo không mở được'; resolve(null); };
       if (!CLOUD || /^data:/.test(S.boot.logo)) { img.src = S.boot.logo; return; }
-      fetch(S.boot.logo).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
-        .then(function (bl) { url = URL.createObjectURL(bl); img.src = url; }, function () { resolve(null); });
+      // link logo lúc mở app chỉ sống 5 phút → xin link mới rồi tải về máy (không làm bẩn canvas)
+      var lid = S.boot.settings.LOGO_FILE_ID;
+      (lid ? call('files.url', { fileId: lid }, { silent: true }).then(function (r) { return r.url; }, function () { return S.boot.logo; }) : Promise.resolve(S.boot.logo))
+        .then(function (u) { return fetch(u); })
+        .then(function (r) { if (!r.ok) throw new Error('lỗi ' + r.status); return r.blob(); })
+        .then(function (bl) { url = URL.createObjectURL(bl); img.src = url; }, function (e) { wmNote = 'không tải được logo (' + e.message + ')'; resolve(null); });
     });`, 'watermark: tải logo không làm bẩn canvas');
 js = patch(js, `      busy(true);
       return uploadOne({ entityType: 'SYSTEM', entityId: 'WATERMARK', docType: 'WATERMARK', base64: canvas.toDataURL('image/png'), mimeType: 'image/png', seq: 1 }, { silent: true })`,
@@ -455,6 +462,17 @@ js = patch(js, `    $('#wm-make').onclick = function () { makeWatermarks().then(
 js = patch(js, `var prev = $('#wm-preview'); if (prev) { prev.width = 248; prev.height = 351; prev.getContext('2d').drawImage(canvas, 0, 0, 248, 351); }`,
   `var prev = $('#wm-preview'); if (prev) { prev.width = 248; prev.height = 351; prev.getContext('2d').drawImage(canvas, 0, 0, 248, 351); prev.classList.remove('d-none'); prev.classList.add('d-block'); var oi = $('#wm-img'); if (oi) oi.classList.add('d-none'); }`, 'watermark: xem trước khi đang tạo');
 
+// Watermark: báo rõ đã dùng chữ gì, có logo hay không (và vì sao không).
+js = patch(js, "toast('Đã tạo watermark.', 'ok'); }, function (e) { busy(false); throw e; });",
+  "toast('Đã tạo watermark: chữ \"' + text + '\"' + (logo ? ' + logo.' : wmNote ? ', KHÔNG có logo: ' + wmNote + '.' : S.boot.logo ? ', KHÔNG có logo (không đọc được ảnh logo).' : ', chưa có logo.'), logo || !S.boot.logo ? 'ok' : 'err', 12000); }, function (e) { busy(false); throw e; });", 'watermark: báo kết quả');
+
+// Thu gọn mã giao diện (bỏ chú thích, khoảng trắng, đổi tên biến cục bộ) để tải trang nhanh hơn. Bản đọc được vẫn ở src/.
+{
+  const m = /^<script>([\s\S]*)<\/script>\s*$/.exec(js.trim());
+  if (!m) throw new Error('JavaScript.html không đúng dạng <script>…</script>');
+  const min = esbuild.transformSync(m[1], { minify: true, target: 'es2017', charset: 'utf8', legalComments: 'none' }).code;
+  js = '<script data-app>' + min.replace(/<\/script/gi, '<\\/script') + '</script>';
+}
 let index = read('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, n) => (n === 'JavaScript' ? js : read(n + '.html')));
 
 // Nút "Ảnh … | Chụp" trên điện thoại: không cho co lại hay xuống dòng (chữ Chụp từng rớt xuống dưới icon).
@@ -468,7 +486,7 @@ index = index
     '  <title>' + APP_NAME + '</title>\n' +
     '  <link rel="icon" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/icons/house-door-fill.svg">\n' +
     '  <!-- Tự sinh bởi cf/scripts/build-web.js từ src/ — đừng sửa trực tiếp -->')
-  .replace('<script>\n/* =====', CONFIG_LOADER + '\n<script>\n/* =====');
+  .replace('<script data-app>', CONFIG_LOADER + '\n<script>');
 if (/<\?|include\(/.test(index)) throw new Error('index.html còn thẻ template Apps Script');
 if (!index.includes(CONFIG_LOADER)) throw new Error('Không chèn được config.js');
 
