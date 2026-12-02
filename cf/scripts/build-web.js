@@ -434,6 +434,27 @@ js = patch(js, "App nhớ tạm cấu hình (dãy, phòng, bảng giá) để ch
   "' + (CLOUD ? 'Nếu thấy dãy, phòng, bảng giá chưa cập nhật (ví dụ vừa sửa trên máy khác), bấm nút này để tải lại.' : 'App nhớ tạm cấu hình (dãy, phòng, bảng giá) để chạy nhanh. Sửa tay trên Google Sheets xong thì bấm nút này để app đọc lại ngay.') + '", 'dữ liệu: chữ Sheets');
 js = patch(js, `<i class="bi bi-arrow-repeat"></i> Đọc lại dữ liệu từ Sheet</button>`, `<i class="bi bi-arrow-repeat"></i> ' + (CLOUD ? 'Tải lại cấu hình' : 'Đọc lại dữ liệu từ Sheet') + '</button>`, 'dữ liệu: nút');
 
+// Watermark: sau khi tạo, trang vẽ lại làm ô xem trước trống trơn (tưởng lỗi). Ô xem trước giờ hiện đúng ảnh watermark đang lưu;
+// watermark chép từ app cũ (còn trên Drive, chưa có trong kho R2) thì báo "cần tạo lại".
+js = patch(js, `<span class="badge ' + (s.WATERMARK_PAID_ID ? 'text-bg-success">Watermark: đã có' : 'text-bg-secondary">Watermark: chưa có') + '</span>`,
+  `<span id="wm-badge" class="badge ' + (s.WATERMARK_PAID_ID ? 'text-bg-success">Watermark: đã có' : 'text-bg-secondary">Watermark: chưa có') + '</span>`, 'watermark: id huy hiệu');
+js = patch(js, `'<canvas id="wm-preview" class="d-block mt-2 border rounded" style="width:120px"></canvas></div></div>' +`,
+  `'<img id="wm-img" class="d-none mt-2 border rounded" style="width:120px;background:#fff" alt="Watermark đang dùng">' +
+      '<canvas id="wm-preview" class="d-none mt-2 border rounded" style="width:120px"></canvas></div></div>' +`, 'watermark: ảnh xem trước');
+js = patch(js, `    $('#wm-make').onclick = function () { makeWatermarks().then(function () { CFG.system(el); }).catch(fail); };`,
+  `    $('#wm-make').onclick = function () { makeWatermarks().then(function () { CFG.system(el); }).catch(fail); };
+    (function (id) {
+      if (!CLOUD || !id) return;
+      delete S.thumbs[id];   // link xem 5 phút: lấy mới mỗi lần mở
+      loadThumbs([id]).then(function () {
+        var u = S.thumbs[id], im = $('#wm-img', el), bd = $('#wm-badge', el);
+        if (u && im) { im.src = u; im.classList.remove('d-none'); im.classList.add('d-block'); }
+        else if (bd) { bd.className = 'badge text-bg-warning'; bd.textContent = 'Watermark: bản cũ trên Drive, cần bấm Tạo lại'; }
+      });
+    })(s.WATERMARK_PAID_ID);`, 'watermark: hiện ảnh đang lưu');
+js = patch(js, `var prev = $('#wm-preview'); if (prev) { prev.width = 248; prev.height = 351; prev.getContext('2d').drawImage(canvas, 0, 0, 248, 351); }`,
+  `var prev = $('#wm-preview'); if (prev) { prev.width = 248; prev.height = 351; prev.getContext('2d').drawImage(canvas, 0, 0, 248, 351); prev.classList.remove('d-none'); prev.classList.add('d-block'); var oi = $('#wm-img'); if (oi) oi.classList.add('d-none'); }`, 'watermark: xem trước khi đang tạo');
+
 let index = read('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, n) => (n === 'JavaScript' ? js : read(n + '.html')));
 
 // Nút "Ảnh … | Chụp" trên điện thoại: không cho co lại hay xuống dòng (chữ Chụp từng rớt xuống dưới icon).

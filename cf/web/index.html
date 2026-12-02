@@ -353,7 +353,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   };
 
   /** Phiên bản giao diện, phải khớp APP_VERSION trong Schema.gs. */
-  var UI_VERSION = '2.0.0-b2.14'; var UI_VERSION_OLD = '1.9.6';
+  var UI_VERSION = '2.0.0-b2.15'; var UI_VERSION_OLD = '1.9.6';
 
   var S = { token: store.get('bh_token') || '', boot: null, thumbs: {}, view: '' };
   var busyCount = 0;
@@ -1392,8 +1392,9 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
       '<span class="small text-muted">PNG nền trong là đẹp nhất</span></div></div>' +
       '<div class="card"><div class="card-header">Watermark hoá đơn</div><div class="card-body">' +
       '<div class="small text-muted mb-2">App vẽ ảnh watermark mờ từ logo và chữ ở trên, ' + (CLOUD ? 'lưu trong kho ảnh của app' : 'lưu vào Drive') + ' để in chìm lên PDF hoá đơn.</div>' +
-      '<div class="d-flex gap-2 mb-2"><span class="badge ' + (s.WATERMARK_PAID_ID ? 'text-bg-success">Watermark: đã có' : 'text-bg-secondary">Watermark: chưa có') + '</span></div><button class="btn btn-outline-primary btn-sm" id="wm-make"><i class="bi bi-magic"></i> Tạo lại watermark</button>' +
-      '<canvas id="wm-preview" class="d-block mt-2 border rounded" style="width:120px"></canvas></div></div>' +
+      '<div class="d-flex gap-2 mb-2"><span id="wm-badge" class="badge ' + (s.WATERMARK_PAID_ID ? 'text-bg-success">Watermark: đã có' : 'text-bg-secondary">Watermark: chưa có') + '</span></div><button class="btn btn-outline-primary btn-sm" id="wm-make"><i class="bi bi-magic"></i> Tạo lại watermark</button>' +
+      '<img id="wm-img" class="d-none mt-2 border rounded" style="width:120px;background:#fff" alt="Watermark đang dùng">' +
+      '<canvas id="wm-preview" class="d-none mt-2 border rounded" style="width:120px"></canvas></div></div>' +
       '<div class="card mt-3"><div class="card-header">Dữ liệu</div><div class="card-body">' +
       '<div class="small text-muted mb-2">' + (CLOUD ? 'Nếu thấy dãy, phòng, bảng giá chưa cập nhật (ví dụ vừa sửa trên máy khác), bấm nút này để tải lại.' : 'App nhớ tạm cấu hình (dãy, phòng, bảng giá) để chạy nhanh. Sửa tay trên Google Sheets xong thì bấm nút này để app đọc lại ngay.') + '</div>' +
       '<button class="btn btn-outline-primary btn-sm" id="cfg-reload"><i class="bi bi-arrow-repeat"></i> ' + (CLOUD ? 'Tải lại cấu hình' : 'Đọc lại dữ liệu từ Sheet') + '</button></div></div></div></div>';
@@ -1410,6 +1411,15 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
       }).catch(fail);
     };
     $('#wm-make').onclick = function () { makeWatermarks().then(function () { CFG.system(el); }).catch(fail); };
+    (function (id) {
+      if (!CLOUD || !id) return;
+      delete S.thumbs[id];   // link xem 5 phút: lấy mới mỗi lần mở
+      loadThumbs([id]).then(function () {
+        var u = S.thumbs[id], im = $('#wm-img', el), bd = $('#wm-badge', el);
+        if (u && im) { im.src = u; im.classList.remove('d-none'); im.classList.add('d-block'); }
+        else if (bd) { bd.className = 'badge text-bg-warning'; bd.textContent = 'Watermark: bản cũ trên Drive, cần bấm Tạo lại'; }
+      });
+    })(s.WATERMARK_PAID_ID);
     $('#cfg-reload').onclick = function () {
       call('config.reload').then(function (r) { return reboot().then(function () { toast('Đã đọc lại: ' + r.blocks + ' dãy, ' + r.rooms + ' phòng.', 'ok'); CFG.system(el); }); }).catch(fail);
     };
@@ -1444,7 +1454,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
     });
     return loadLogo.then(function (logo) {
       var canvas = drawWatermark(text, logo);
-      var prev = $('#wm-preview'); if (prev) { prev.width = 248; prev.height = 351; prev.getContext('2d').drawImage(canvas, 0, 0, 248, 351); }
+      var prev = $('#wm-preview'); if (prev) { prev.width = 248; prev.height = 351; prev.getContext('2d').drawImage(canvas, 0, 0, 248, 351); prev.classList.remove('d-none'); prev.classList.add('d-block'); var oi = $('#wm-img'); if (oi) oi.classList.add('d-none'); }
       var png;
       try { png = canvas.toDataURL('image/png'); } catch (e) {
         // phòng hờ: không lấy được ảnh có logo thì vẽ lại chỉ có chữ

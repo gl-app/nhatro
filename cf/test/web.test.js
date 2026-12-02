@@ -337,6 +337,17 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#busy')).display), 'none', 'thanh tải đã tắt');
     const wm = (await pg.query("SELECT value FROM settings WHERE key = 'WATERMARK_PAID_ID'")).rows[0].value;
     assert.ok(wm, 'đã lưu watermark');
+    // sau khi tạo, ô xem trước hiện đúng ảnh watermark đang lưu (không trống)
+    await page.waitForSelector('#wm-img.d-block', { timeout: 20000 });
+    assert.match(await page.getAttribute('#wm-img', 'src'), /system\/WATERMARK.*X-Amz-Signature/);
+    assert.match(await page.textContent('#wm-badge'), /đã có/);
+    await page.waitForFunction(() => document.querySelector('#wm-img').complete);
+    await (await page.$('#wm-img')).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: SHOTS + 'web-watermark.png' });
+    // watermark chép từ app cũ (mã Drive, chưa có trong kho) → báo cần tạo lại
+    await pg.query("UPDATE settings SET value = 'drive-cu-123' WHERE key IN ('WATERMARK_PAID_ID', 'WATERMARK_UNPAID_ID')");
+    await page.click('#cfg-reload');
+    await page.waitForSelector('#wm-badge:has-text("cần bấm Tạo lại")', { timeout: 20000 });
 
     // khách mới: chọn ảnh CCCD trước khi Lưu → tải lên sau khi lưu, báo số ảnh
     await page.evaluate(() => { location.hash = '#tenants'; });
