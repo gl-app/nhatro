@@ -353,7 +353,7 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
   };
 
   /** Phiên bản giao diện, phải khớp APP_VERSION trong Schema.gs. */
-  var UI_VERSION = '2.0.0-b2.13'; var UI_VERSION_OLD = '1.9.6';
+  var UI_VERSION = '2.0.0-b2.14'; var UI_VERSION_OLD = '1.9.6';
 
   var S = { token: store.get('bh_token') || '', boot: null, thumbs: {}, view: '' };
   var busyCount = 0;
@@ -1391,12 +1391,12 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
       '<label class="btn btn-outline-primary btn-sm mb-0">Chọn logo<input type="file" accept="image/png,image/jpeg" class="d-none" id="logo-file"></label>' +
       '<span class="small text-muted">PNG nền trong là đẹp nhất</span></div></div>' +
       '<div class="card"><div class="card-header">Watermark hoá đơn</div><div class="card-body">' +
-      '<div class="small text-muted mb-2">App vẽ ảnh watermark mờ từ logo và chữ ở trên, lưu vào Drive để in chìm lên PDF hoá đơn.</div>' +
+      '<div class="small text-muted mb-2">App vẽ ảnh watermark mờ từ logo và chữ ở trên, ' + (CLOUD ? 'lưu trong kho ảnh của app' : 'lưu vào Drive') + ' để in chìm lên PDF hoá đơn.</div>' +
       '<div class="d-flex gap-2 mb-2"><span class="badge ' + (s.WATERMARK_PAID_ID ? 'text-bg-success">Watermark: đã có' : 'text-bg-secondary">Watermark: chưa có') + '</span></div><button class="btn btn-outline-primary btn-sm" id="wm-make"><i class="bi bi-magic"></i> Tạo lại watermark</button>' +
       '<canvas id="wm-preview" class="d-block mt-2 border rounded" style="width:120px"></canvas></div></div>' +
       '<div class="card mt-3"><div class="card-header">Dữ liệu</div><div class="card-body">' +
-      '<div class="small text-muted mb-2">App nhớ tạm cấu hình (dãy, phòng, bảng giá) để chạy nhanh. Sửa tay trên Google Sheets xong thì bấm nút này để app đọc lại ngay.</div>' +
-      '<button class="btn btn-outline-primary btn-sm" id="cfg-reload"><i class="bi bi-arrow-repeat"></i> Đọc lại dữ liệu từ Sheet</button></div></div></div></div>';
+      '<div class="small text-muted mb-2">' + (CLOUD ? 'Nếu thấy dãy, phòng, bảng giá chưa cập nhật (ví dụ vừa sửa trên máy khác), bấm nút này để tải lại.' : 'App nhớ tạm cấu hình (dãy, phòng, bảng giá) để chạy nhanh. Sửa tay trên Google Sheets xong thì bấm nút này để app đọc lại ngay.') + '</div>' +
+      '<button class="btn btn-outline-primary btn-sm" id="cfg-reload"><i class="bi bi-arrow-repeat"></i> ' + (CLOUD ? 'Tải lại cấu hình' : 'Đọc lại dữ liệu từ Sheet') + '</button></div></div></div></div>';
 
     $('#set-save').onclick = function () {
       var form = $('#set-form'); if (!validForm(form)) return;
@@ -1436,13 +1436,23 @@ a.alert-card:hover { box-shadow: 0 4px 14px rgba(16,24,40,.08); color: inherit; 
     var text = (S.boot.settings.WATERMARK_TEXT || S.boot.settings.APP_NAME || '').toUpperCase();
     var loadLogo = new Promise(function (resolve) {
       if (!S.boot.logo) return resolve(null);
-      var img = new Image(); img.onload = function () { resolve(img); }; img.onerror = function () { resolve(null); }; img.src = S.boot.logo;
+      var img = new Image(), url = '';
+      img.onload = function () { resolve(img); }; img.onerror = function () { resolve(null); };
+      if (!CLOUD || /^data:/.test(S.boot.logo)) { img.src = S.boot.logo; return; }
+      fetch(S.boot.logo).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+        .then(function (bl) { url = URL.createObjectURL(bl); img.src = url; }, function () { resolve(null); });
     });
     return loadLogo.then(function (logo) {
       var canvas = drawWatermark(text, logo);
       var prev = $('#wm-preview'); if (prev) { prev.width = 248; prev.height = 351; prev.getContext('2d').drawImage(canvas, 0, 0, 248, 351); }
+      var png;
+      try { png = canvas.toDataURL('image/png'); } catch (e) {
+        // phòng hờ: không lấy được ảnh có logo thì vẽ lại chỉ có chữ
+        canvas = drawWatermark(text, null); png = canvas.toDataURL('image/png');
+        toast('Không đọc được logo, watermark tạm chỉ có chữ.', 'err');
+      }
       busy(true);
-      return uploadOne({ entityType: 'SYSTEM', entityId: 'WATERMARK', docType: 'WATERMARK', base64: canvas.toDataURL('image/png'), mimeType: 'image/png', seq: 1 }, { silent: true })
+      return Promise.resolve().then(function () { return uploadOne({ entityType: 'SYSTEM', entityId: 'WATERMARK', docType: 'WATERMARK', base64: png, mimeType: 'image/png', seq: 1 }, { silent: true }); })
         .then(function (res) { return call('settings.save', { WATERMARK_PAID_ID: res.driveFileId, WATERMARK_UNPAID_ID: res.driveFileId }, { silent: true }); })
         .then(function (st) { busy(false); S.boot.settings = st; toast('Đã tạo watermark.', 'ok'); }, function (e) { busy(false); throw e; });
     });

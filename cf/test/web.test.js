@@ -326,6 +326,18 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
       x.fillStyle = '#2a6f97'; x.fillRect(0, 0, 1200, 760); return c.toDataURL('image/png').split(',')[1];
     }), 'base64');
 
+    // logo + watermark: logo nằm trên R2 (khác địa chỉ trang) mà vẫn tạo được watermark, thanh tải phải tắt
+    await page.evaluate(() => { location.hash = '#config'; });
+    await page.click('[data-cfg="system"]');
+    await page.setInputFiles('#logo-file', { name: 'logo.png', mimeType: 'image/png', buffer: png });
+    await page.waitForSelector('.toast-msg.ok:has-text("Đã cập nhật logo")', { timeout: 20000 });
+    await page.waitForFunction(() => /X-Amz-Signature/.test((document.querySelector('#side-logo img') || {}).src || ''));
+    await page.click('#wm-make');
+    await page.waitForSelector('.toast-msg.ok:has-text("Đã tạo watermark")', { timeout: 20000 });
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#busy')).display), 'none', 'thanh tải đã tắt');
+    const wm = (await pg.query("SELECT value FROM settings WHERE key = 'WATERMARK_PAID_ID'")).rows[0].value;
+    assert.ok(wm, 'đã lưu watermark');
+
     // khách mới: chọn ảnh CCCD trước khi Lưu → tải lên sau khi lưu, báo số ảnh
     await page.evaluate(() => { location.hash = '#tenants'; });
     await page.click('[data-tn="people"]');

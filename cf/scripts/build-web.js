@@ -409,6 +409,31 @@ js = patch(js, `      '<button class="btn btn-outline-danger btn-sm mt-3" data-a
   `      '<button class="btn btn-outline-danger btn-sm mt-3" data-act="logout"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>' +
       '<div class="small text-muted mt-3 acc-ver"><i class="bi bi-info-circle"></i> ' + verHtml(S.boot) + '</div></div></div></div>' +`, 'phiên bản trong trang tài khoản');
 
+// Watermark: logo trên R2 là địa chỉ khác trang → vẽ thẳng lên canvas làm canvas "bẩn", toDataURL báo lỗi SecurityError
+// sau khi đã bật thanh tải → thanh vàng nháy mãi. Tải logo bằng fetch (CORS bucket cho GET) thành blob rồi mới vẽ; mọi lỗi đều tắt thanh tải.
+js = patch(js, `      var img = new Image(); img.onload = function () { resolve(img); }; img.onerror = function () { resolve(null); }; img.src = S.boot.logo;
+    });`, `      var img = new Image(), url = '';
+      img.onload = function () { resolve(img); }; img.onerror = function () { resolve(null); };
+      if (!CLOUD || /^data:/.test(S.boot.logo)) { img.src = S.boot.logo; return; }
+      fetch(S.boot.logo).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); })
+        .then(function (bl) { url = URL.createObjectURL(bl); img.src = url; }, function () { resolve(null); });
+    });`, 'watermark: tải logo không làm bẩn canvas');
+js = patch(js, `      busy(true);
+      return uploadOne({ entityType: 'SYSTEM', entityId: 'WATERMARK', docType: 'WATERMARK', base64: canvas.toDataURL('image/png'), mimeType: 'image/png', seq: 1 }, { silent: true })`,
+  `      var png;
+      try { png = canvas.toDataURL('image/png'); } catch (e) {
+        // phòng hờ: không lấy được ảnh có logo thì vẽ lại chỉ có chữ
+        canvas = drawWatermark(text, null); png = canvas.toDataURL('image/png');
+        toast('Không đọc được logo, watermark tạm chỉ có chữ.', 'err');
+      }
+      busy(true);
+      return Promise.resolve().then(function () { return uploadOne({ entityType: 'SYSTEM', entityId: 'WATERMARK', docType: 'WATERMARK', base64: png, mimeType: 'image/png', seq: 1 }, { silent: true }); })`, 'watermark: tắt thanh tải khi lỗi');
+js = patch(js, "App vẽ ảnh watermark mờ từ logo và chữ ở trên, lưu vào Drive để in chìm lên PDF hoá đơn.",
+  "App vẽ ảnh watermark mờ từ logo và chữ ở trên, ' + (CLOUD ? 'lưu trong kho ảnh của app' : 'lưu vào Drive') + ' để in chìm lên PDF hoá đơn.", 'watermark: chữ Drive');
+js = patch(js, "App nhớ tạm cấu hình (dãy, phòng, bảng giá) để chạy nhanh. Sửa tay trên Google Sheets xong thì bấm nút này để app đọc lại ngay.",
+  "' + (CLOUD ? 'Nếu thấy dãy, phòng, bảng giá chưa cập nhật (ví dụ vừa sửa trên máy khác), bấm nút này để tải lại.' : 'App nhớ tạm cấu hình (dãy, phòng, bảng giá) để chạy nhanh. Sửa tay trên Google Sheets xong thì bấm nút này để app đọc lại ngay.') + '", 'dữ liệu: chữ Sheets');
+js = patch(js, `<i class="bi bi-arrow-repeat"></i> Đọc lại dữ liệu từ Sheet</button>`, `<i class="bi bi-arrow-repeat"></i> ' + (CLOUD ? 'Tải lại cấu hình' : 'Đọc lại dữ liệu từ Sheet') + '</button>`, 'dữ liệu: nút');
+
 let index = read('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, n) => (n === 'JavaScript' ? js : read(n + '.html')));
 
 // Nút "Ảnh … | Chụp" trên điện thoại: không cho co lại hay xuống dòng (chữ Chụp từng rớt xuống dưới icon).
