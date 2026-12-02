@@ -334,7 +334,8 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
     await page.waitForFunction(() => /^data:image|X-Amz-Signature/.test((document.querySelector('#side-logo img') || {}).src || ''));
     await page.click('#wm-make');
     await page.waitForSelector('.toast-msg.ok:has-text("Đã tạo watermark")', { timeout: 20000 });
-    assert.match(await page.textContent('.toast-msg.ok:has-text("Đã tạo watermark")'), /\+ logo/);
+    // chữ watermark để trống → chỉ logo ở giữa (không lấy tên hệ thống)
+    assert.match(await page.textContent('.toast-msg.ok:has-text("Đã tạo watermark")'), /chỉ logo, ở giữa/);
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#busy')).display), 'none', 'thanh tải đã tắt');
     const wm = (await pg.query("SELECT value FROM settings WHERE key = 'WATERMARK_PAID_ID'")).rows[0].value;
     assert.ok(wm, 'đã lưu watermark');
@@ -342,9 +343,11 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
     await page.waitForFunction(() => /system\/WATERMARK.*X-Amz-Signature/.test(document.querySelector('#wm-img').src), null, { timeout: 20000 });
     assert.match(await page.textContent('#wm-badge'), /đã có/);
     // mẫu xem trước trực tiếp có logo (logo đã lưu trong máy), đổi theo chữ đang gõ
-    await page.waitForSelector('#wm-cap:has-text("+ logo")', { timeout: 20000 });
+    await page.waitForSelector('#wm-cap:has-text("chỉ logo")', { timeout: 20000 });
+    await (await page.$('#wm-preview')).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: SHOTS + 'web-watermark-logo.png' });
     await page.fill('#f-WATERMARK_TEXT', "Hanibin's House");
-    assert.match(await page.textContent('#wm-cap'), /HANIBIN'S HOUSE/);
+    assert.match(await page.textContent('#wm-cap'), /"HANIBIN'S HOUSE" \+ logo/);
     assert.ok(await page.evaluate(() => /^data:image/.test(JSON.parse(localStorage.getItem('bh_logo')).d)), 'logo lưu trong máy');
     await (await page.$('#wm-preview')).scrollIntoViewIfNeeded();
     await page.screenshot({ path: SHOTS + 'web-watermark.png' });

@@ -413,7 +413,7 @@ js = patch(js, `      '<button class="btn btn-outline-danger btn-sm mt-3" data-a
 // Watermark: logo trên R2 là địa chỉ khác trang → vẽ thẳng lên canvas làm canvas "bẩn", toDataURL báo lỗi SecurityError
 // sau khi đã bật thanh tải → thanh vàng nháy mãi. Tải logo bằng fetch (CORS bucket cho GET) thành blob rồi mới vẽ; mọi lỗi đều tắt thanh tải.
 js = patch(js, `    var text = (S.boot.settings.WATERMARK_TEXT || S.boot.settings.APP_NAME || '').toUpperCase();`,
-  `    var text = (S.boot.settings.WATERMARK_TEXT || S.boot.settings.APP_NAME || '').toUpperCase(), wmNote = '';`, 'watermark: ghi chú logo');
+  `    var text = wmText(S.boot.settings.WATERMARK_TEXT), wmNote = '';`, 'watermark: ghi chú logo');
 js = patch(js, `      var img = new Image(); img.onload = function () { resolve(img); }; img.onerror = function () { resolve(null); }; img.src = S.boot.logo;
     });`, `      var img = new Image(), url = '';
       img.onload = function () { resolve(img); }; img.onerror = function () { wmNote = wmNote || 'file logo không mở được'; resolve(null); };
@@ -464,7 +464,7 @@ js = patch(js, `var prev = $('#wm-preview'); if (prev) { prev.width = 248; prev.
 
 // Watermark: báo rõ đã dùng chữ gì, có logo hay không (và vì sao không).
 js = patch(js, "toast('Đã tạo watermark.', 'ok'); }, function (e) { busy(false); throw e; });",
-  "toast('Đã tạo watermark: chữ \"' + text + '\"' + (logo ? ' + logo.' : wmNote ? ', KHÔNG có logo: ' + wmNote + '.' : S.boot.logo ? ', KHÔNG có logo (không đọc được ảnh logo).' : ', chưa có logo.'), logo || !S.boot.logo ? 'ok' : 'err', 12000); }, function (e) { busy(false); throw e; });", 'watermark: báo kết quả');
+  "toast('Đã tạo watermark: ' + (text ? 'chữ \"' + text + '\"' : 'chỉ logo, ở giữa') + (logo ? (text ? ' + logo.' : '.') : wmNote ? ', KHÔNG có logo: ' + wmNote + '.' : S.boot.logo ? ', KHÔNG có logo (không đọc được ảnh logo).' : ', chưa có logo.'), logo || !S.boot.logo ? 'ok' : 'err', 12000); }, function (e) { busy(false); throw e; });", 'watermark: báo kết quả');
 
 // Logo: lưu 1 bản trong máy (data URL, theo đường dẫn file trên R2) → hiện ngay, không hết hạn sau 5 phút,
 // vẽ watermark được như app cũ. Đổi logo thì đường dẫn đổi → tự tải lại.
@@ -490,12 +490,14 @@ js = patch(js, `  function showLogin() {`, `  function showLogin() {
 js = patch(js, `    (function (id) {
       if (!CLOUD || !id) return;`, `    var wmSample = function () {
       var cv = $('#wm-preview', el), inp = $('#f-WATERMARK_TEXT', el); if (!cv) return;
-      var t = ((inp && inp.value) || S.boot.settings.WATERMARK_TEXT || S.boot.settings.APP_NAME || '').toUpperCase();
+      var t = wmText(inp ? inp.value : S.boot.settings.WATERMARK_TEXT);
       var draw = function (logo) {
         var c = drawWatermark(t, logo); cv.width = 248; cv.height = 351;
         var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 248, 351); g.drawImage(c, 0, 0, 248, 351);
         cv.classList.remove('d-none'); cv.classList.add('d-block');
-        var cap = $('#wm-cap', el); if (cap) cap.textContent = 'Mẫu: "' + t + '"' + (logo ? ' + logo' : S.boot.logo ? ' (đang tải logo…)' : ' (chưa có logo)');
+        var tt = t || (logo ? '' : wmText(S.boot.settings.APP_NAME));
+        if (tt !== t) { c = drawWatermark(tt, null); g.clearRect(0, 0, 248, 351); g.fillRect(0, 0, 248, 351); g.drawImage(c, 0, 0, 248, 351); }
+        var cap = $('#wm-cap', el); if (cap) cap.textContent = 'Mẫu: ' + (tt ? '"' + tt + '"' + (logo ? ' + logo' : '') : 'chỉ logo, ở giữa') + (logo ? '' : S.boot.logo ? ' (đang tải logo…)' : ' (chưa có logo)');
       };
       if (S.boot.logo && /^data:/.test(S.boot.logo)) { var li = new Image(); li.onload = function () { draw(li); }; li.onerror = function () { draw(null); }; li.src = S.boot.logo; }
       else draw(null);
@@ -510,6 +512,22 @@ js = patch(js, `        if (u && im) { im.src = u; im.classList.remove('d-none')
   `        if (u && im) { im.src = u; }   // ảnh đã lưu: chỉ để kiểm tra còn trong kho, ô hiện là mẫu trực tiếp`, 'watermark: ảnh lưu không che mẫu');
 js = patch(js, `'<canvas id="wm-preview" class="d-none mt-2 border rounded" style="width:120px"></canvas></div></div>' +`,
   `'<canvas id="wm-preview" class="d-none mt-2 border rounded" style="width:120px;background:#fff"></canvas><div class="small text-muted mt-1" id="wm-cap"></div></div></div>' +`, 'watermark: chú thích mẫu');
+
+// Chữ watermark để trống → chỉ in logo, to và ở giữa (không lấy tên hệ thống thay chữ). Không có cả logo lẫn chữ thì mới dùng tên hệ thống.
+js = patch(js, `  function drawWatermark(text, logoImg) {`, `  function wmText(v) { return String(v == null ? '' : v).trim().toUpperCase(); }
+  function drawWatermark(text, logoImg) {
+    if (!text && logoImg) {
+      var c0 = document.createElement('canvas'); c0.width = 1240; c0.height = 1754;
+      var g0 = c0.getContext('2d'); g0.translate(c0.width / 2, c0.height / 2); g0.globalAlpha = 0.07;   // logo đứng thẳng, chính giữa trang
+      var w0 = 820, h0 = w0 * logoImg.height / logoImg.width; if (h0 > 820) { w0 = w0 * 820 / h0; h0 = 820; }
+      g0.drawImage(logoImg, -w0 / 2, -h0 / 2, w0, h0);
+      return c0;
+    }`, 'watermark: chỉ logo khi để trống chữ');
+js = patch(js, `      var canvas = drawWatermark(text, logo);
+      var prev`, `      if (!text && !logo) text = wmText(S.boot.settings.APP_NAME);
+      var canvas = drawWatermark(text, logo);
+      var prev`, 'watermark: không logo không chữ');
+js = patch(js, `help: 'Sau khi đổi, bấm "Tạo lại watermark" bên dưới.' }`, `help: (CLOUD ? 'Để trống: chỉ in logo ở giữa. ' : '') + 'Sau khi đổi, bấm Lưu rồi "Tạo lại watermark" bên dưới.' }`, 'watermark: gợi ý để trống');
 
 // Thu gọn mã giao diện (bỏ chú thích, khoảng trắng, đổi tên biến cục bộ) để tải trang nhanh hơn. Bản đọc được vẫn ở src/.
 {
