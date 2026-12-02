@@ -466,6 +466,51 @@ js = patch(js, `var prev = $('#wm-preview'); if (prev) { prev.width = 248; prev.
 js = patch(js, "toast('Đã tạo watermark.', 'ok'); }, function (e) { busy(false); throw e; });",
   "toast('Đã tạo watermark: chữ \"' + text + '\"' + (logo ? ' + logo.' : wmNote ? ', KHÔNG có logo: ' + wmNote + '.' : S.boot.logo ? ', KHÔNG có logo (không đọc được ảnh logo).' : ', chưa có logo.'), logo || !S.boot.logo ? 'ok' : 'err', 12000); }, function (e) { busy(false); throw e; });", 'watermark: báo kết quả');
 
+// Logo: lưu 1 bản trong máy (data URL, theo đường dẫn file trên R2) → hiện ngay, không hết hạn sau 5 phút,
+// vẽ watermark được như app cũ. Đổi logo thì đường dẫn đổi → tự tải lại.
+js = patch(js, `    if (b.logo) {
+      ['#side-logo', '#login-logo'].forEach(function (s) { $(s).innerHTML = '<img src="' + b.logo + '" alt="">'; });`,
+  `    if (CLOUD && b.logo && !/^data:/.test(b.logo)) {
+      var lk = b.logo.split('?')[0], lc = null;
+      try { lc = JSON.parse(store.get('bh_logo') || 'null'); } catch (e) { lc = null; }
+      if (lc && lc.k === lk && lc.d) b.logo = lc.d;
+      else {
+        var lsrc = b.logo;
+        fetch(lsrc).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(readAsDataUrl).then(function (d) {
+          store.set('bh_logo', JSON.stringify({ k: lk, d: d }));
+          if (S.boot && S.boot.logo === lsrc) { S.boot.logo = d; ['#side-logo', '#login-logo'].forEach(function (x) { var im = $(x + ' img'); if (im) im.src = d; }); }
+        }).catch(function () { /* giữ link tạm */ });
+      }
+    }
+    if (b.logo) {
+      ['#side-logo', '#login-logo'].forEach(function (s) { $(s).innerHTML = '<img src="' + b.logo + '" alt="">'; });`, 'logo lưu trong máy');
+js = patch(js, `  function showLogin() {`, `  function showLogin() {
+    if (CLOUD) { try { var lc0 = JSON.parse(store.get('bh_logo') || 'null'); if (lc0 && lc0.d && !$('#login-logo img')) $('#login-logo').innerHTML = '<img src="' + lc0.d + '" alt="">'; } catch (e) { /* bỏ qua */ } }`, 'logo màn đăng nhập');
+// Watermark: mẫu xem trước vẽ ngay khi mở trang và đổi theo chữ đang gõ (logo lấy từ bản lưu trong máy).
+js = patch(js, `    (function (id) {
+      if (!CLOUD || !id) return;`, `    var wmSample = function () {
+      var cv = $('#wm-preview', el), inp = $('#f-WATERMARK_TEXT', el); if (!cv) return;
+      var t = ((inp && inp.value) || S.boot.settings.WATERMARK_TEXT || S.boot.settings.APP_NAME || '').toUpperCase();
+      var draw = function (logo) {
+        var c = drawWatermark(t, logo); cv.width = 248; cv.height = 351;
+        var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 248, 351); g.drawImage(c, 0, 0, 248, 351);
+        cv.classList.remove('d-none'); cv.classList.add('d-block');
+        var cap = $('#wm-cap', el); if (cap) cap.textContent = 'Mẫu: "' + t + '"' + (logo ? ' + logo' : S.boot.logo ? ' (đang tải logo…)' : ' (chưa có logo)');
+      };
+      if (S.boot.logo && /^data:/.test(S.boot.logo)) { var li = new Image(); li.onload = function () { draw(li); }; li.onerror = function () { draw(null); }; li.src = S.boot.logo; }
+      else draw(null);
+    };
+    if (CLOUD) {
+      wmSample();
+      var wi = $('#f-WATERMARK_TEXT', el); if (wi) wi.addEventListener('input', wmSample);
+    }
+    (function (id) {
+      if (!CLOUD || !id) return;`, 'watermark: mẫu xem trước trực tiếp');
+js = patch(js, `        if (u && im) { im.src = u; im.classList.remove('d-none'); im.classList.add('d-block'); }`,
+  `        if (u && im) { im.src = u; }   // ảnh đã lưu: chỉ để kiểm tra còn trong kho, ô hiện là mẫu trực tiếp`, 'watermark: ảnh lưu không che mẫu');
+js = patch(js, `'<canvas id="wm-preview" class="d-none mt-2 border rounded" style="width:120px"></canvas></div></div>' +`,
+  `'<canvas id="wm-preview" class="d-none mt-2 border rounded" style="width:120px;background:#fff"></canvas><div class="small text-muted mt-1" id="wm-cap"></div></div></div>' +`, 'watermark: chú thích mẫu');
+
 // Thu gọn mã giao diện (bỏ chú thích, khoảng trắng, đổi tên biến cục bộ) để tải trang nhanh hơn. Bản đọc được vẫn ở src/.
 {
   const m = /^<script>([\s\S]*)<\/script>\s*$/.exec(js.trim());

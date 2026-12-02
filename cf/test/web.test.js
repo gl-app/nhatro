@@ -331,7 +331,7 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
     await page.click('[data-cfg="system"]');
     await page.setInputFiles('#logo-file', { name: 'logo.png', mimeType: 'image/png', buffer: png });
     await page.waitForSelector('.toast-msg.ok:has-text("Đã cập nhật logo")', { timeout: 20000 });
-    await page.waitForFunction(() => /X-Amz-Signature/.test((document.querySelector('#side-logo img') || {}).src || ''));
+    await page.waitForFunction(() => /^data:image|X-Amz-Signature/.test((document.querySelector('#side-logo img') || {}).src || ''));
     await page.click('#wm-make');
     await page.waitForSelector('.toast-msg.ok:has-text("Đã tạo watermark")', { timeout: 20000 });
     assert.match(await page.textContent('.toast-msg.ok:has-text("Đã tạo watermark")'), /\+ logo/);
@@ -339,11 +339,14 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
     const wm = (await pg.query("SELECT value FROM settings WHERE key = 'WATERMARK_PAID_ID'")).rows[0].value;
     assert.ok(wm, 'đã lưu watermark');
     // sau khi tạo, ô xem trước hiện đúng ảnh watermark đang lưu (không trống)
-    await page.waitForSelector('#wm-img.d-block', { timeout: 20000 });
-    assert.match(await page.getAttribute('#wm-img', 'src'), /system\/WATERMARK.*X-Amz-Signature/);
+    await page.waitForFunction(() => /system\/WATERMARK.*X-Amz-Signature/.test(document.querySelector('#wm-img').src), null, { timeout: 20000 });
     assert.match(await page.textContent('#wm-badge'), /đã có/);
-    await page.waitForFunction(() => document.querySelector('#wm-img').complete);
-    await (await page.$('#wm-img')).scrollIntoViewIfNeeded();
+    // mẫu xem trước trực tiếp có logo (logo đã lưu trong máy), đổi theo chữ đang gõ
+    await page.waitForSelector('#wm-cap:has-text("+ logo")', { timeout: 20000 });
+    await page.fill('#f-WATERMARK_TEXT', "Hanibin's House");
+    assert.match(await page.textContent('#wm-cap'), /HANIBIN'S HOUSE/);
+    assert.ok(await page.evaluate(() => /^data:image/.test(JSON.parse(localStorage.getItem('bh_logo')).d)), 'logo lưu trong máy');
+    await (await page.$('#wm-preview')).scrollIntoViewIfNeeded();
     await page.screenshot({ path: SHOTS + 'web-watermark.png' });
     // watermark chép từ app cũ (mã Drive, chưa có trong kho) → báo cần tạo lại
     await pg.query("UPDATE settings SET value = 'drive-cu-123' WHERE key IN ('WATERMARK_PAID_ID', 'WATERMARK_UNPAID_ID')");
