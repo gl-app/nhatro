@@ -251,3 +251,23 @@ test('huỷ 2 lần rồi tạo lại (-3) vẫn sửa + phát hành được; b
     assert.match(err(await call('invoices.deleteDraft', { InvoiceID: v.InvoiceID }, kt)), /^Chỉ xoá được hoá đơn nháp\. Hoá đơn INV2702-A1-101-3 đã được phát hành/);
   }
 });
+
+test('cảnh báo: đã phát hành thì hết nhắc gửi hoá đơn; thu đủ thì hết nhắc thu tiền', async () => {
+  const P = '2027-03', T = { today: '2027-03-28' };
+  const has = (a, title) => (a.find((x) => x.title === title) || { items: [] }).items.some((s) => /P\.101 tháng 03\/2027/.test(s));
+  ok(await call('meters.save', { blockId: 'A1', period: P, rows: [{ RoomID: 'A1-101', ElecOld: 310, ElecNew: 320, WaterOld: 31, WaterNew: 32, ElecAmount: 400000, WaterAmount: 50000 }] }, kt));
+  let a = ok(await call('dashboard.alerts', T, kt));
+  assert.ok(has(a, 'Quá hạn gửi hoá đơn'), 'chưa có hoá đơn thì phải nhắc');
+  const g = ok(await call('invoices.generate', { blockId: 'A1', period: P }, kt));
+  const v = g.list.invoices.find((x) => x.Period === P && x.Status === 'NHAP');
+  a = ok(await call('dashboard.alerts', T, kt));
+  assert.ok(has(a, 'Quá hạn gửi hoá đơn'), 'nháp chưa phát hành vẫn nhắc');
+  ok(await call('invoices.issue', { ids: [v.InvoiceID] }, kt));
+  a = ok(await call('dashboard.alerts', T, kt));
+  assert.ok(!has(a, 'Quá hạn gửi hoá đơn') && !has(a, 'Sắp đến hạn gửi hoá đơn'), 'đã phát hành thì hết nhắc gửi');
+  assert.ok(has(a, 'Quá hạn thu tiền') || has(a, 'Sắp đến hạn thu tiền'), 'đã phát hành, chưa thu thì nhắc thu');
+  ok(await call('payments.add', { InvoiceID: v.InvoiceID, PayDate: '2027-03-20' }, kt));
+  a = ok(await call('dashboard.alerts', T, kt));
+  assert.ok(!has(a, 'Quá hạn thu tiền') && !has(a, 'Sắp đến hạn thu tiền'), 'thu đủ thì hết nhắc thu');
+  assert.ok(!has(a, 'Quá hạn gửi hoá đơn'));
+});
