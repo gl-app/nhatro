@@ -574,6 +574,26 @@ js = patch(js, `    list.innerHTML = Object.keys(byBlock).map(function (bid) {`,
 js = patch(js, `          if (i >= 0) S.boot.rooms[i] = saved; else S.boot.rooms.push(saved);`, `          if (i >= 0) S.boot.rooms[i] = saved; else S.boot.rooms.push(saved);
           sortBoot();`, 'sắp xếp: sau khi thêm phòng');
 
+// b2.21: màn hình còn hiện bản nháp cũ (đã phát hành/huỷ ở tab hoặc máy khác) → tải lại danh sách, mở lại hoá đơn đúng trạng thái.
+js = patch(js, `  function invById(id) {`, `  function invStale(id, issuing) {
+    return function (e) {
+      if (!/^Chỉ (sửa|xoá) được hoá đơn nháp/.test(String(e && e.message))) return fail(e);
+      return loadInvoices().then(function () {
+        drawInvoices();
+        var v = invById(id), done = issuing && v && v.Status !== 'NHAP' && v.Status !== 'HUY';
+        toast(done ? 'Hoá đơn này đã được phát hành trước đó. Danh sách đã tải lại.' : e.message + ' Danh sách đã tải lại.', done ? 'ok' : 'err');
+        if (v) nextModal(function () { invoiceDetail(id); });
+      });
+    };
+  }
+  function invById(id) {`, 'hoá đơn: xử lý bản nháp cũ');
+js = patch(js, `return call('invoices.deleteDraft', { InvoiceID: id, listBlock: P3.block }).then(function (d) { setInv(d); toast('Đã xoá nháp.', 'ok'); }).catch(fail);`,
+  `return call('invoices.deleteDraft', { InvoiceID: id, listBlock: P3.block }).then(function (d) { setInv(d); toast('Đã xoá nháp.', 'ok'); }).catch(invStale(id));`, 'hoá đơn: xoá nháp cũ');
+js = patch(js, `return save(root).then(function () { toast('Đã lưu nháp.', 'ok'); }).catch(fail);`,
+  `return save(root).then(function () { toast('Đã lưu nháp.', 'ok'); }).catch(invStale(id));`, 'hoá đơn: lưu nháp cũ');
+js = patch(js, `.then(function (r) { setInv(r); toast('Đã phát hành.', 'ok'); nextModal(function () { invoiceDetail(id); }); }).catch(fail);`,
+  `.then(function (r) { setInv(r); toast('Đã phát hành.', 'ok'); nextModal(function () { invoiceDetail(id); }); }).catch(invStale(id, true));`, 'hoá đơn: phát hành nháp cũ');
+
 // Thu gọn mã giao diện (bỏ chú thích, khoảng trắng, đổi tên biến cục bộ) để tải trang nhanh hơn. Bản đọc được vẫn ở src/.
 {
   const m = /^<script>([\s\S]*)<\/script>\s*$/.exec(js.trim());

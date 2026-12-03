@@ -233,3 +233,21 @@ test('PDF hoá đơn: HTML có ảnh hoá đơn điện từ R2, link gửi khá
   const demo = ok(await call('invoice.demoPdf', { roomId: 'A1-101', status: 'DA_THU' }, kt));
   assert.match(demo.html, /Bản làm thử/);
 });
+
+test('huỷ 2 lần rồi tạo lại (-3) vẫn sửa + phát hành được; bản nháp cũ ở tab khác báo rõ trạng thái', async () => {
+  const P = '2027-02';
+  ok(await call('meters.save', { blockId: 'A1', period: P, rows: [{ RoomID: 'A1-101', ElecOld: 300, ElecNew: 310, WaterOld: 30, WaterNew: 31, ElecAmount: 500000, WaterAmount: 100000 }] }, kt));
+  for (let i = 1; i <= 3; i++) {
+    const g = ok(await call('invoices.generate', { blockId: 'A1', period: P }, kt));
+    const v = g.list.invoices.find((x) => x.Period === P && x.Status === 'NHAP');
+    assert.equal(v.InvoiceID, 'INV2702-A1-101' + (i > 1 ? '-' + i : ''));
+    const lines = g.list.lines.filter((l) => l.InvoiceID === v.InvoiceID);
+    ok(await call('invoices.update', { InvoiceID: v.InvoiceID, lines, Discount: 0, Note: '' }, kt));
+    ok(await call('invoices.issue', { ids: [v.InvoiceID] }, kt));
+    if (i < 3) { ok(await call('invoices.cancel', { InvoiceID: v.InvoiceID, reason: 'x' }, kt)); continue; }
+    // tab khác vẫn hiện bản nháp và bấm Lưu / Xoá
+    const e = err(await call('invoices.update', { InvoiceID: v.InvoiceID, lines, Discount: 0, Note: '' }, kt));
+    assert.match(e, /^Chỉ sửa được hoá đơn nháp\. Hoá đơn INV2702-A1-101-3 đã được phát hành ngày \d\d\/\d\d\/\d{4} \(có thể ở tab hoặc máy khác\)/);
+    assert.match(err(await call('invoices.deleteDraft', { InvoiceID: v.InvoiceID }, kt)), /^Chỉ xoá được hoá đơn nháp\. Hoá đơn INV2702-A1-101-3 đã được phát hành/);
+  }
+});

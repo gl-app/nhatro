@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.20 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.21 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -7566,7 +7566,7 @@ async function purgeIdDocs(q3, env, settings, today) {
 __name(purgeIdDocs, "purgeIdDocs");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.20";
+var APP_VERSION = "2.0.0-b2.21";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -8611,6 +8611,11 @@ async function invoiceList(q3, user, p) {
   };
 }
 __name(invoiceList, "invoiceList");
+function stateText(v2) {
+  const t = { DA_PHAT_HANH: "\u0111\xE3 \u0111\u01B0\u1EE3c ph\xE1t h\xE0nh", TRA_MOT_PHAN: "\u0111\xE3 thu m\u1ED9t ph\u1EA7n", DA_THU: "\u0111\xE3 thu \u0111\u1EE7", HUY: "\u0111\xE3 b\u1ECB hu\u1EF7" }[v2.Status] || "\u0111ang \u1EDF tr\u1EA1ng th\xE1i " + v2.Status;
+  return t + (v2.Status !== "HUY" && v2.IssueDate ? " ng\xE0y " + dmy(v2.IssueDate) : "");
+}
+__name(stateText, "stateText");
 async function invoiceOf(q3, user, id, perm) {
   const v2 = id ? await findBy(q3, "invoices", "InvoiceID", id) : null;
   if (!v2)
@@ -8622,7 +8627,7 @@ __name(invoiceOf, "invoiceOf");
 async function updateInvoice(q3, user, p) {
   const v2 = await invoiceOf(q3, user, p.InvoiceID);
   if (v2.Status !== "NHAP")
-    throw new AppError("Ch\u1EC9 s\u1EEDa \u0111\u01B0\u1EE3c ho\xE1 \u0111\u01A1n nh\xE1p. Ho\xE1 \u0111\u01A1n \u0111\xE3 ph\xE1t h\xE0nh mu\u1ED1n s\u1EEDa ph\u1EA3i hu\u1EF7 v\xE0 t\u1EA1o l\u1EA1i.");
+    throw new AppError("Ch\u1EC9 s\u1EEDa \u0111\u01B0\u1EE3c ho\xE1 \u0111\u01A1n nh\xE1p. Ho\xE1 \u0111\u01A1n " + v2.InvoiceID + " " + stateText(v2) + " (c\xF3 th\u1EC3 \u1EDF tab ho\u1EB7c m\xE1y kh\xE1c). Mu\u1ED1n s\u1EEDa th\xEC hu\u1EF7 v\xE0 t\u1EA1o l\u1EA1i.");
   const lines = (p.lines || []).filter((l) => String(l.Description || "").trim()).map((l, i) => {
     const n = toNum(l.Qty), u = toNum(l.UnitPrice);
     if (n < 0)
@@ -8674,7 +8679,7 @@ __name(issueInvoices, "issueInvoices");
 async function deleteDraft(q3, user, p) {
   const v2 = await invoiceOf(q3, user, p.InvoiceID);
   if (v2.Status !== "NHAP")
-    throw new AppError("Ch\u1EC9 xo\xE1 \u0111\u01B0\u1EE3c ho\xE1 \u0111\u01A1n nh\xE1p; ho\xE1 \u0111\u01A1n \u0111\xE3 ph\xE1t h\xE0nh th\xEC b\u1EA5m Hu\u1EF7.");
+    throw new AppError("Ch\u1EC9 xo\xE1 \u0111\u01B0\u1EE3c ho\xE1 \u0111\u01A1n nh\xE1p. Ho\xE1 \u0111\u01A1n " + v2.InvoiceID + " " + stateText(v2) + "; mu\u1ED1n b\u1ECF th\xEC b\u1EA5m Hu\u1EF7.");
   await deleteInvoiceRows(q3, [v2.InvoiceID]);
   await audit(q3, user, "DELETE", "Invoice", v2.InvoiceID, { total: v2.Total });
   return invoiceList(q3, user, { blockId: p.listBlock || "", period: perStr(v2.Period) });

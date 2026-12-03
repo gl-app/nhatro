@@ -471,6 +471,12 @@ export async function invoiceList(q, user, p) {
   };
 }
 
+/** Trạng thái hiện tại của hoá đơn, để báo lỗi rõ khi màn hình đang hiện bản cũ. */
+function stateText(v) {
+  const t = { DA_PHAT_HANH: 'đã được phát hành', TRA_MOT_PHAN: 'đã thu một phần', DA_THU: 'đã thu đủ', HUY: 'đã bị huỷ' }[v.Status] || ('đang ở trạng thái ' + v.Status);
+  return t + (v.Status !== 'HUY' && v.IssueDate ? ' ngày ' + dmy(v.IssueDate) : '');
+}
+
 async function invoiceOf(q, user, id, perm) {
   const v = id ? await findBy(q, 'invoices', 'InvoiceID', id) : null;
   if (!v) throw new AppError('Không tìm thấy hoá đơn ' + id + '.');
@@ -483,7 +489,7 @@ async function invoiceOf(q, user, id, perm) {
 /** Sửa hoá đơn nháp. p = { InvoiceID, lines: [{ Description, Qty, UnitPrice, FeeID, CalcType }], Discount, Note, listBlock } */
 export async function updateInvoice(q, user, p) {
   const v = await invoiceOf(q, user, p.InvoiceID);
-  if (v.Status !== 'NHAP') throw new AppError('Chỉ sửa được hoá đơn nháp. Hoá đơn đã phát hành muốn sửa phải huỷ và tạo lại.');
+  if (v.Status !== 'NHAP') throw new AppError('Chỉ sửa được hoá đơn nháp. Hoá đơn ' + v.InvoiceID + ' ' + stateText(v) + ' (có thể ở tab hoặc máy khác). Muốn sửa thì huỷ và tạo lại.');
   const lines = (p.lines || []).filter((l) => String(l.Description || '').trim()).map((l, i) => {
     const n = toNum(l.Qty), u = toNum(l.UnitPrice);
     if (n < 0) throw new AppError('Số lượng không được âm.');
@@ -523,7 +529,7 @@ export async function issueInvoices(q, user, p) {
 /** Xoá hoá đơn nháp (nháp chưa gửi khách nên xoá hẳn). */
 export async function deleteDraft(q, user, p) {
   const v = await invoiceOf(q, user, p.InvoiceID);
-  if (v.Status !== 'NHAP') throw new AppError('Chỉ xoá được hoá đơn nháp; hoá đơn đã phát hành thì bấm Huỷ.');
+  if (v.Status !== 'NHAP') throw new AppError('Chỉ xoá được hoá đơn nháp. Hoá đơn ' + v.InvoiceID + ' ' + stateText(v) + '; muốn bỏ thì bấm Huỷ.');
   await deleteInvoiceRows(q, [v.InvoiceID]);
   await audit(q, user, 'DELETE', 'Invoice', v.InvoiceID, { total: v.Total });
   return invoiceList(q, user, { blockId: p.listBlock || '', period: perStr(v.Period) });
