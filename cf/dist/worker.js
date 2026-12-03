@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.21 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.22 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -7566,7 +7566,7 @@ async function purgeIdDocs(q3, env, settings, today) {
 __name(purgeIdDocs, "purgeIdDocs");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.21";
+var APP_VERSION = "2.0.0-b2.22";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -9985,7 +9985,11 @@ async function alerts(q3, user, p) {
     roomNo[r.RoomID] = r.RoomNo;
   });
   const mine = /* @__PURE__ */ __name((roomId, blockId) => canSeeBlock(user, blockId || roomBlock[roomId]), "mine");
-  const label = /* @__PURE__ */ __name((roomId) => "P." + (roomNo[roomId] || roomId), "label");
+  const bName = {};
+  cfg.Blocks.forEach((b3) => {
+    bName[b3.BlockID] = b3.BlockName || b3.BlockID;
+  });
+  const label = /* @__PURE__ */ __name((roomId) => (bName[roomBlock[roomId]] ? bName[roomBlock[roomId]] + " \xB7 " : "") + "P." + (roomNo[roomId] || roomId), "label");
   const out = [];
   const push = /* @__PURE__ */ __name((level, icon, title, items, link) => {
     if (items.length)

@@ -44,7 +44,9 @@ export async function alerts(q, user, p) {
   const roomBlock = {}, roomNo = {};
   cfg.Rooms.forEach((r) => { roomBlock[r.RoomID] = r.BlockID; roomNo[r.RoomID] = r.RoomNo; });
   const mine = (roomId, blockId) => canSeeBlock(user, blockId || roomBlock[roomId]);
-  const label = (roomId) => 'P.' + (roomNo[roomId] || roomId);
+  const bName = {}; cfg.Blocks.forEach((b) => { bName[b.BlockID] = b.BlockName || b.BlockID; });
+  // kèm tên dãy: nhiều dãy có thể trùng số phòng
+  const label = (roomId) => (bName[roomBlock[roomId]] ? bName[roomBlock[roomId]] + ' · ' : '') + 'P.' + (roomNo[roomId] || roomId);
   const out = [];
   const push = (level, icon, title, items, link) => { if (items.length) out.push({ level, icon, title, items, link }); };
 

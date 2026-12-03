@@ -254,7 +254,7 @@ test('huỷ 2 lần rồi tạo lại (-3) vẫn sửa + phát hành được; b
 
 test('cảnh báo: đã phát hành thì hết nhắc gửi hoá đơn; thu đủ thì hết nhắc thu tiền', async () => {
   const P = '2027-03', T = { today: '2027-03-28' };
-  const has = (a, title) => (a.find((x) => x.title === title) || { items: [] }).items.some((s) => /P\.101 tháng 03\/2027/.test(s));
+  const has = (a, title) => (a.find((x) => x.title === title) || { items: [] }).items.some((s) => /Dãy A · P\.101 tháng 03\/2027/.test(s));
   ok(await call('meters.save', { blockId: 'A1', period: P, rows: [{ RoomID: 'A1-101', ElecOld: 310, ElecNew: 320, WaterOld: 31, WaterNew: 32, ElecAmount: 400000, WaterAmount: 50000 }] }, kt));
   let a = ok(await call('dashboard.alerts', T, kt));
   assert.ok(has(a, 'Quá hạn gửi hoá đơn'), 'chưa có hoá đơn thì phải nhắc');
