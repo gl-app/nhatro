@@ -594,6 +594,32 @@ js = patch(js, `return save(root).then(function () { toast('Đã lưu nháp.', '
 js = patch(js, `.then(function (r) { setInv(r); toast('Đã phát hành.', 'ok'); nextModal(function () { invoiceDetail(id); }); }).catch(fail);`,
   `.then(function (r) { setInv(r); toast('Đã phát hành.', 'ok'); nextModal(function () { invoiceDetail(id); }); }).catch(invStale(id, true));`, 'hoá đơn: phát hành nháp cũ');
 
+// b2.24: tải nhầm loại giấy tờ (vd CCCD mặt trước ↔ Giấy khai sinh) → nút "Đổi loại" trên từng ảnh, không phải chụp lại.
+js = patch(js, `(canEdit ? '<div class="actions">' + REP_BTN('data-frep', f.FileID) + '<button`,
+  `(canEdit ? '<div class="actions">' + (CLOUD && docTypes.length > 1 ? '<button type="button" class="btn btn-light btn-sm" title="Đổi loại giấy tờ" data-ftype="' + esc(f.FileID) + '"><i class="bi bi-tag"></i></button>' : '') + REP_BTN('data-frep', f.FileID) + '<button`, 'file: nút đổi loại');
+js = patch(js, `      $$('[data-fdel]', box).forEach(function (bt) {`, `      $$('[data-ftype]', box).forEach(function (bt) {
+        bt.onclick = function () {
+          var f = files.filter(function (x) { return x.FileID === bt.getAttribute('data-ftype'); })[0];
+          var others = docTypes.filter(function (t) { return t !== f.DocType; });
+          var ph = bt.closest('.photo'), open = $('select.ftype', ph);
+          if (open) { ph.removeChild(open); return; }
+          // chọn ngay trên ảnh (ảnh đang nằm trong hộp thoại hồ sơ khách nên không mở hộp thoại mới)
+          var sel = document.createElement('select');
+          sel.className = 'form-select form-select-sm ftype';
+          sel.style.cssText = 'position:absolute;left:4px;right:4px;top:4px;z-index:3;font-size:12px;width:auto';
+          sel.innerHTML = '<option value="">Đổi thành…</option>' + others.map(function (t) { return '<option value="' + t + '">' + esc(label(t)) + '</option>'; }).join('');
+          ph.appendChild(sel); sel.focus();
+          sel.onchange = function () {
+            var to = sel.value; if (!to) return; sel.disabled = true;
+            call('files.setDocType', { fileId: f.FileID, docType: to }).then(function () {
+              toast('Đã chuyển sang ' + label(to) + '.', 'ok');
+              filesBox(box, entityType, entityId, docTypes, canEdit);
+            }).catch(function (e) { sel.disabled = false; fail(e); });
+          };
+        };
+      });
+      $$('[data-fdel]', box).forEach(function (bt) {`, 'file: đổi loại giấy tờ');
+
 // Thu gọn mã giao diện (bỏ chú thích, khoảng trắng, đổi tên biến cục bộ) để tải trang nhanh hơn. Bản đọc được vẫn ở src/.
 {
   const m = /^<script>([\s\S]*)<\/script>\s*$/.exec(js.trim());

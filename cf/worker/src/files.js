@@ -317,6 +317,27 @@ export async function remove(q, user, p) {
   return true;
 }
 
+/** Các nhóm loại giấy tờ được đổi qua lại (tải nhầm loại thì đổi, không phải chụp lại). */
+export const DOC_GROUPS = [
+  ['CCCD-TRUOC', 'CCCD-SAU', 'KETHON', 'KHAISINH', 'GIAYTO-KHAC'],
+  ['HOPDONG-KY', 'HOPDONG-IN', 'PHULUC-KY'],
+  ['NHANPHONG', 'TRAPHONG']
+];
+
+/** Đổi loại giấy tờ của 1 file. p = { fileId, docType } */
+export async function setDocType(q, user, p) {
+  const f = await findBy(q, 'files', 'FileID', p.fileId);
+  if (!f || isDeleted(f)) throw new AppError('Không tìm thấy file.');
+  await checkAccess(q, user, f.EntityType, f.EntityID, true);
+  const to = String(p.docType || '');
+  if (to === f.DocType) return f;
+  const g = DOC_GROUPS.find((x) => x.includes(f.DocType));
+  if (!g || !g.includes(to)) throw new AppError('Không đổi được loại file này sang "' + to + '".');
+  const res = await update(q, 'files', 'FileID', f.FileID, { DocType: to }, user);
+  await audit(q, user, 'UPDATE', 'File', f.FileID, { docType: [f.DocType, to] });
+  return res;
+}
+
 /** Cron hằng ngày: dọn file tải dở (PENDING > 24h) và xoá hẳn file đã xoá mềm > 30 ngày. */
 export async function cleanup(q, env) {
   const stale = await q(`SELECT "file_id", "r2_key", "thumb_key" FROM "files" WHERE "status" = 'PENDING' AND "updated_at" < now() - interval '24 hours'`);

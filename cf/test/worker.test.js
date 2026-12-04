@@ -148,6 +148,16 @@ test('ảnh phòng: ảnh đầu tiên thành ảnh bìa, thay ảnh bìa thì b
   assert.deepEqual(list.map((f) => f.FileID), [b.file.FileID]);
 });
 
+test('đổi loại giấy tờ tải nhầm: CCCD mặt trước → Giấy khai sinh, chỉ trong cùng nhóm', async () => {
+  const t = await tok('admin');
+  const r = ok(await call('files.setDocType', { fileId: 'F000001', docType: 'KHAISINH' }, t));
+  assert.equal(r.DocType, 'KHAISINH');
+  const l = ok(await call('files.list', { entityType: 'TENANT', entityId: 'T00001' }, t));
+  assert.equal(l.find((f) => f.FileID === 'F000001').DocType, 'KHAISINH');
+  assert.match((await call('files.setDocType', { fileId: 'F000001', docType: 'LOGO' }, t)).error, /Không đổi được/);
+  ok(await call('files.setDocType', { fileId: 'F000001', docType: 'CCCD-TRUOC' }, t));
+});
+
 test('cron dọn file tải dở quá 24 giờ và file đã xoá quá 30 ngày', async () => {
   const t = await tok('admin');
   const p = ok(await call('files.presign', { entityType: 'TENANT', entityId: 'T00002', docType: 'KHAISINH', mimeType: 'image/webp', size: 1000 }, t));

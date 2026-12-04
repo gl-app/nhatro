@@ -57,6 +57,7 @@ const ROUTES = {
   'files.url':      { fn: (c, p) => files.url(c.q, c.env, c.user, p) },
   'files.thumbs':   { fn: (c, p) => files.thumbs(c.q, c.env, c.user, p) },
   'files.delete':   { fn: (c, p) => files.remove(c.q, c.user, p) },
+  'files.setDocType': { fn: (c, p) => files.setDocType(c.q, c.user, p) },
 
   // B2.2 khách thuê, hợp đồng, người ở cùng, tạm trú, gia hạn, đăng ký qua link
   'p2.data':            { fn: (c) => tn.phase2Data(c.q, c.user) },

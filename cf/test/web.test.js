@@ -385,6 +385,17 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
     await page.setInputFiles('#tf-files [data-doc="CCCD-SAU"]', { name: 'sau.png', mimeType: 'image/png', buffer: png });
     await page.waitForFunction(() => document.querySelectorAll('#tf-files .photo img').length === 2, null, { timeout: 20000 });
 
+    // tải nhầm loại: CCCD mặt trước → đổi thành Giấy khai sinh ngay trên ảnh
+    await page.click('#tf-files .photo [data-ftype]');
+    await page.waitForSelector('#tf-files select.ftype');
+    await page.screenshot({ path: SHOTS + 'web-doi-loai-giay-to.png' });
+    await page.selectOption('#tf-files select.ftype', 'KHAISINH');
+    assert.match(await (await page.waitForSelector('.toast-msg.ok >> text=Giấy khai sinh', { timeout: 20000 })).textContent(), /Đã chuyển sang Giấy khai sinh/);
+    await page.waitForFunction(() => /Giấy khai sinh/.test(document.querySelector('#tf-files').textContent) && document.querySelectorAll('#tf-files .photo img').length === 2, null, { timeout: 20000 });
+    let ft = (await pg.query("SELECT doc_type FROM files WHERE entity_type='TENANT' AND entity_id=$1 ORDER BY file_id", [t.tenant_id])).rows;
+    assert.deepEqual(ft.map((f) => f.doc_type), ['KHAISINH', 'CCCD-SAU']);
+    await page.screenshot({ path: SHOTS + 'web-doi-loai-giay-to-xong.png' });
+
     // kho R2 chặn trình duyệt (bucket chưa cài CORS) → hiện lý do, không chỉ "0/1"
     await page.route(/acc\.r2\.cloudflarestorage\.com/, (r) => (r.request().method() === 'GET' ? r.fallback() : r.abort('failed')));
     await page.setInputFiles('#tf-files [data-doc="GIAYTO-KHAC"]', { name: 'khac.png', mimeType: 'image/png', buffer: png });
@@ -393,7 +404,7 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
     assert.match(await page.textContent('#tf-files .fb-up'), /khac\.png: lỗi: .*CORS/);
     await page.screenshot({ path: SHOTS + 'web-cccd-loi-cors.png' });
     fr = (await pg.query("SELECT doc_type, status FROM files WHERE entity_type='TENANT' AND entity_id=$1 ORDER BY file_id", [t.tenant_id])).rows;
-    assert.deepEqual(fr.map((f) => f.doc_type + ':' + f.status), ['CCCD-TRUOC:READY', 'CCCD-SAU:READY', 'GIAYTO-KHAC:PENDING']);
+    assert.deepEqual(fr.map((f) => f.doc_type + ':' + f.status), ['KHAISINH:READY', 'CCCD-SAU:READY', 'GIAYTO-KHAC:PENDING']);
   } finally {
     await browser.close();
   }

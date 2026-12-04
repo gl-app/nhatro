@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.23 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.24 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -7566,7 +7566,7 @@ async function purgeIdDocs(q3, env, settings, today) {
 __name(purgeIdDocs, "purgeIdDocs");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.23";
+var APP_VERSION = "2.0.0-b2.24";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -9111,6 +9111,27 @@ async function remove(q3, user, p) {
   return true;
 }
 __name(remove, "remove");
+var DOC_GROUPS = [
+  ["CCCD-TRUOC", "CCCD-SAU", "KETHON", "KHAISINH", "GIAYTO-KHAC"],
+  ["HOPDONG-KY", "HOPDONG-IN", "PHULUC-KY"],
+  ["NHANPHONG", "TRAPHONG"]
+];
+async function setDocType(q3, user, p) {
+  const f = await findBy(q3, "files", "FileID", p.fileId);
+  if (!f || isDeleted(f))
+    throw new AppError("Kh\xF4ng t\xECm th\u1EA5y file.");
+  await checkAccess(q3, user, f.EntityType, f.EntityID, true);
+  const to2 = String(p.docType || "");
+  if (to2 === f.DocType)
+    return f;
+  const g = DOC_GROUPS.find((x2) => x2.includes(f.DocType));
+  if (!g || !g.includes(to2))
+    throw new AppError('Kh\xF4ng \u0111\u1ED5i \u0111\u01B0\u1EE3c lo\u1EA1i file n\xE0y sang "' + to2 + '".');
+  const res = await update(q3, "files", "FileID", f.FileID, { DocType: to2 }, user);
+  await audit(q3, user, "UPDATE", "File", f.FileID, { docType: [f.DocType, to2] });
+  return res;
+}
+__name(setDocType, "setDocType");
 async function cleanup(q3, env) {
   const stale = await q3(`SELECT "file_id", "r2_key", "thumb_key" FROM "files" WHERE "status" = 'PENDING' AND "updated_at" < now() - interval '24 hours'`);
   const trashed = await q3(`SELECT "file_id", "r2_key", "thumb_key" FROM "files" WHERE "doc_type" LIKE 'DEL:%' AND "r2_key" IS NOT NULL
@@ -12333,6 +12354,7 @@ var ROUTES = {
   "files.url": { fn: (c, p) => url(c.q, c.env, c.user, p) },
   "files.thumbs": { fn: (c, p) => thumbs(c.q, c.env, c.user, p) },
   "files.delete": { fn: (c, p) => remove(c.q, c.user, p) },
+  "files.setDocType": { fn: (c, p) => setDocType(c.q, c.user, p) },
   // B2.2 khách thuê, hợp đồng, người ở cùng, tạm trú, gia hạn, đăng ký qua link
   "p2.data": { fn: (c) => phase2Data(c.q, c.user) },
   "templates.data": { fn: (c) => templatesData(c.q, c.env) },
