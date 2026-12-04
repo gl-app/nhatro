@@ -620,6 +620,90 @@ js = patch(js, `      $$('[data-fdel]', box).forEach(function (bt) {`, `      $$
       });
       $$('[data-fdel]', box).forEach(function (bt) {`, 'file: đổi loại giấy tờ');
 
+// b2.25: tải hết ảnh về một lần: ảnh phòng (đăng tin) và ảnh giấy tờ người ở. Ảnh đổi sang JPG để đăng Facebook / Zalo.
+// Điện thoại: mở bảng Chia sẻ (Lưu ảnh / gửi Zalo); máy tính: 1 file .zip.
+js = patch(js, `      if (!canEdit) return;
+      $('#room-file').onchange = function () {`, `      if (CLOUD && files.length) addDownloadAll(box, files, String(r.RoomNo || r.RoomID), 'anh-phong-' + (r.RoomNo || r.RoomID), function () { return ''; });
+      if (!canEdit) return;
+      $('#room-file').onchange = function () {`, 'ảnh phòng: nút tải tất cả');
+js = patch(js, `      $$('[data-doc]', box).forEach(function (inp) {`, `      if (CLOUD && files.length > 1) {
+        var who = entityType === 'TENANT' && S.p2 ? (S.p2.tenants.filter(function (x) { return x.TenantID === entityId; })[0] || {}).FullName : '';
+        addDownloadAll(box, files, who || entityId, (entityType === 'TENANT' ? 'giay-to-' : 'file-') + (who || entityId), function (f) { return label(f.DocType); });
+      }
+      $$('[data-doc]', box).forEach(function (inp) {`, 'giấy tờ: nút tải tất cả');
+js = patch(js, `  function roomPhotos(r) {`, `  function slugVi(s) { return String(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\\w.-]+/g, '-').replace(/^-+|-+$/g, ''); }
+  /** Thêm nút "Tải tất cả N file" vào cuối hộp ảnh. kindOf(f) = tên loại để đặt tên file (vd CCCD mặt trước). */
+  function addDownloadAll(box, files, title, zipName, kindOf) {
+    var dl = document.createElement('div');
+    dl.className = 'd-flex flex-wrap gap-2 align-items-center mt-2';
+    dl.innerHTML = '<button type="button" class="btn btn-outline-primary btn-sm dl-all"><i class="bi bi-download"></i> Tải tất cả ' + files.length + ' ' + (files.every(function (f) { return /^image\\//.test(f.MimeType || 'image/'); }) ? 'ảnh' : 'file') + '</button><span class="small text-muted dl-st"></span>';
+    box.appendChild(dl);
+    $('.dl-all', dl).onclick = function () { downloadAll(files, title, zipName, kindOf, this, $('.dl-st', dl)); };
+  }
+  /** Lấy file gốc từ R2 (ảnh đổi sang JPG); điện thoại có Chia sẻ file thì mở bảng chia sẻ, không thì gói .zip. */
+  function downloadAll(files, title, zipName, kindOf, btn, st) {
+    var say = function (t) { if (st) st.textContent = t; };
+    var toJpg = function (blob) {
+      return new Promise(function (ok, bad) {
+        var u = URL.createObjectURL(blob), im = new Image();
+        im.onload = function () {
+          var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+          var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0);
+          URL.revokeObjectURL(u); c.toBlob(function (b) { b ? ok(b) : bad(new Error('Không đổi được ảnh sang JPG.')); }, 'image/jpeg', 0.92);
+        };
+        im.onerror = function () { URL.revokeObjectURL(u); bad(new Error('Ảnh hỏng hoặc không đọc được.')); };
+        im.src = u;
+      });
+    };
+    var out = [], n = 0, seen = {};
+    var fname = function (f, i, ext) {
+      var k = slugVi(kindOf(f)), base = slugVi(title) + (k ? '-' + k : '');
+      seen[base] = (seen[base] || 0) + 1;
+      return base + (k && seen[base] === 1 ? '' : '-' + String(k ? seen[base] : i + 1).padStart(2, '0')) + ext;
+    };
+    btn.disabled = true; busy(true);
+    return files.reduce(function (p, f, i) {
+      return p.then(function () {
+        say('Đang tải ' + (i + 1) + '/' + files.length + '…');
+        return call('files.url', { fileId: f.FileID }, { silent: true })
+          .then(function (x) { return fetch(x.url); })
+          .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.blob(); })
+          .then(function (b) {
+            if (/^image\\//.test(b.type || f.MimeType || '')) return toJpg(b).then(function (j) { return new File([j], fname(f, i, '.jpg'), { type: 'image/jpeg' }); });
+            var ext = (/\\.[a-z0-9]{2,5}$/i.exec(f.FileName || '') || ['.pdf'])[0];
+            return new File([b], fname(f, i, ext), { type: b.type || f.MimeType || 'application/octet-stream' });
+          })
+          .then(function (file) { out.push(file); n++; })
+          .catch(function (e) { console.warn('tải file', f.FileID, e); });
+      });
+    }, Promise.resolve()).then(function () {
+      if (!out.length) throw new Error('Không tải được file nào. Kiểm tra mạng hoặc cấu hình CORS của R2.');
+      var touch = window.matchMedia && matchMedia('(pointer: coarse)').matches;
+      if (touch && navigator.canShare && navigator.canShare({ files: out })) {
+        say('');
+        return navigator.share({ files: out, title: title })
+          .then(function () { return 'share'; }, function (e) { if (e && e.name === 'AbortError') return 'cancel'; throw e; });
+      }
+      say('Đang nén .zip…');
+      return loadScript(DOCX_LIBS[0]).then(function () {
+        var zip = new window.JSZip();
+        out.forEach(function (f) { zip.file(f.name, f); });
+        return zip.generateAsync({ type: 'blob' });
+      }).then(function (z) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(z); a.download = slugVi(zipName) + '.zip';
+        document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+        return 'zip';
+      });
+    }).then(function (how) {
+      say('');
+      if (how === 'cancel') return;
+      toast((how === 'zip' ? 'Đã tải file .zip gồm ' : 'Đã chuẩn bị ') + n + '/' + files.length + ' file' + (n < files.length ? ' (một số file lỗi, thử lại sau).' : '.'), n === files.length ? 'ok' : 'err');
+    }).catch(function (e) { say(''); toast(e.message, 'err'); })
+      .then(function () { btn.disabled = false; busy(false); });
+  }
+  function roomPhotos(r) {`, 'tải tất cả: hàm chung');
+
 // Thu gọn mã giao diện (bỏ chú thích, khoảng trắng, đổi tên biến cục bộ) để tải trang nhanh hơn. Bản đọc được vẫn ở src/.
 {
   const m = /^<script>([\s\S]*)<\/script>\s*$/.exec(js.trim());

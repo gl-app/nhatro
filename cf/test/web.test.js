@@ -396,6 +396,15 @@ test('ảnh CCCD của khách: tải lên được; khi kho R2 chặn (chưa cà
     assert.deepEqual(ft.map((f) => f.doc_type), ['KHAISINH', 'CCCD-SAU']);
     await page.screenshot({ path: SHOTS + 'web-doi-loai-giay-to-xong.png' });
 
+    // tải tất cả giấy tờ của khách về 1 file .zip (máy tính), ảnh đổi sang JPG, tên file theo loại giấy tờ
+    const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#tf-files .dl-all')]);
+    assert.match(dl.suggestedFilename(), /^giay-to-Nguyen-Thi-Thu-Huyen\.zip$/);
+    const JSZip = createRequire(import.meta.url)(NM + 'jszip');
+    const zip = await JSZip.loadAsync(readFileSync(await dl.path()));
+    assert.deepEqual(Object.keys(zip.files).sort(), ['Nguyen-Thi-Thu-Huyen-CCCD-mat-sau.jpg', 'Nguyen-Thi-Thu-Huyen-Giay-khai-sinh.jpg']);
+    const head = await zip.file('Nguyen-Thi-Thu-Huyen-CCCD-mat-sau.jpg').async('uint8array');
+    assert.deepEqual([head[0], head[1]], [0xff, 0xd8], 'phải là JPG');
+
     // kho R2 chặn trình duyệt (bucket chưa cài CORS) → hiện lý do, không chỉ "0/1"
     await page.route(/acc\.r2\.cloudflarestorage\.com/, (r) => (r.request().method() === 'GET' ? r.fallback() : r.abort('failed')));
     await page.setInputFiles('#tf-files [data-doc="GIAYTO-KHAC"]', { name: 'khac.png', mimeType: 'image/png', buffer: png });
