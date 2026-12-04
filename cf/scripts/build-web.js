@@ -704,6 +704,30 @@ js = patch(js, `  function roomPhotos(r) {`, `  function slugVi(s) { return Stri
   }
   function roomPhotos(r) {`, 'tải tất cả: hàm chung');
 
+// b2.26: hợp đồng → tab Người ở: tải tất cả ảnh của cả phòng (giấy tờ mọi người ở + ảnh hợp đồng / nhận, trả phòng) trong 1 lần.
+js = patch(js, `      '<div data-pane="people" class="d-none">' + membersOf(c.ContractID, true).map(function (m) {`,
+  `      '<div data-pane="people" class="d-none">' + (CLOUD && has('ID_DOC_VIEW') ? '<div class="d-flex flex-wrap gap-2 align-items-center mb-2"><button type="button" class="btn btn-outline-primary btn-sm" id="cd-dl"><i class="bi bi-download"></i> Tải tất cả ảnh của phòng</button><span class="small text-muted" id="cd-dl-st"></span></div>' : '') + membersOf(c.ContractID, true).map(function (m) {`, 'hợp đồng: nút tải ảnh cả phòng');
+js = patch(js, `    if ($('#cd-add-m', root)) $('#cd-add-m', root).onclick = function () { modal.hide(); nextModal(function () { addMemberForm(c); }); };`,
+  `    if ($('#cd-add-m', root)) $('#cd-add-m', root).onclick = function () { modal.hide(); nextModal(function () { addMemberForm(c); }); };
+    if ($('#cd-dl', root)) $('#cd-dl', root).onclick = function () {
+      var btn = this, st = $('#cd-dl-st', root), people = membersOf(c.ContractID, true);
+      st.textContent = 'Đang lấy danh sách ảnh…';
+      Promise.all(people.map(function (m) {
+        return call('files.list', { entityType: 'TENANT', entityId: m.TenantID }, { silent: true }).then(function (fs) {
+          var who = tenantOf(m.TenantID).FullName;
+          return fs.filter(function (f) { return TENANT_DOCS.indexOf(f.DocType) >= 0; }).map(function (f) { return Object.assign({ _who: who }, f); });
+        });
+      }).concat([call('files.list', { entityType: 'CONTRACT', entityId: c.ContractID }, { silent: true }).then(function (fs) {
+        return fs.filter(function (f) { return ['HOPDONG-KY', 'PHULUC-KY', 'NHANPHONG', 'TRAPHONG'].indexOf(f.DocType) >= 0; });
+      })])).then(function (lists) {
+        var all = [].concat.apply([], lists);
+        st.textContent = '';
+        if (!all.length) return toast('Phòng này chưa có ảnh nào.', 'err');
+        var rn = String((findRoom(c.RoomID) || {}).RoomNo || c.RoomID);
+        return downloadAll(all, rn, 'anh-' + rn, function (f) { return (f._who ? f._who + ' ' : '') + docLabel(f.DocType); }, btn, st);
+      }).catch(function (e) { st.textContent = ''; fail(e); });
+    };`, 'hợp đồng: tải ảnh cả phòng');
+
 // Thu gọn mã giao diện (bỏ chú thích, khoảng trắng, đổi tên biến cục bộ) để tải trang nhanh hơn. Bản đọc được vẫn ở src/.
 {
   const m = /^<script>([\s\S]*)<\/script>\s*$/.exec(js.trim());

@@ -284,6 +284,18 @@ test('in hợp đồng: tạo mẫu chuẩn trên giao diện, xuất Word và P
 
     await page.evaluate(() => { location.hash = '#tenants'; });
     await page.click('[data-c="' + hd + '"]');
+    // tab Người ở: tải tất cả ảnh của cả phòng (CCCD người ở + ảnh hợp đồng) về 1 file .zip
+    const jpg = Buffer.from(await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 40; c.height = 30; return Array.from(atob(c.toDataURL('image/png').split(',')[1]), (x) => x.charCodeAt(0)); }));
+    for (const [id, ent, eid, doc] of [['FZ0001', 'TENANT', t.TenantID, 'CCCD-TRUOC'], ['FZ0002', 'CONTRACT', hd, 'HOPDONG-KY']]) {
+      await pg.query("INSERT INTO files (file_id, entity_type, entity_id, doc_type, file_name, mime_type, size_kb, r2_key, status) VALUES ($1,$2,$3,$4,'a.png','image/png',1,$5,'READY')", [id, ent, eid, doc, 'z/' + id + '.png']);
+      objects['z/' + id + '.png'] = { body: jpg, type: 'image/png' };
+    }
+    await page.click('#modal [data-tab="people"]');
+    const [dz] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('#cd-dl')]);
+    assert.equal(dz.suggestedFilename(), 'anh-201.zip');
+    const JSZip2 = createRequire(import.meta.url)(NM + 'jszip');
+    const z2 = await JSZip2.loadAsync(readFileSync(await dz.path()));
+    assert.deepEqual(Object.keys(z2.files).sort(), ['201-Hop-dong-da-ky.jpg', '201-Le-Van-Hop-CCCD-mat-truoc.jpg']);
     await page.click('#modal-foot >> text=In hợp đồng');
     await page.waitForSelector('[data-fmt="docx"]');
     const [dw] = await Promise.all([page.waitForEvent('download', { timeout: 30000 }), page.click('[data-fmt="docx"]')]);
