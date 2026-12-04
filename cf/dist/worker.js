@@ -1,4 +1,4 @@
-// nhatro-api 2.0.0-b2.22 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
+// nhatro-api 2.0.0-b2.23 — file gộp để dán vào Cloudflare (Edit code). Sinh bởi: npm run bundle. Không sửa tay.
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -7566,7 +7566,7 @@ async function purgeIdDocs(q3, env, settings, today) {
 __name(purgeIdDocs, "purgeIdDocs");
 
 // worker/src/version.js
-var APP_VERSION = "2.0.0-b2.22";
+var APP_VERSION = "2.0.0-b2.23";
 
 // worker/src/config.js
 var ROLES = ["ADMIN", "MANAGER", "ACCOUNTANT", "VIEWER"];
@@ -9985,11 +9985,18 @@ async function alerts(q3, user, p) {
     roomNo[r.RoomID] = r.RoomNo;
   });
   const mine = /* @__PURE__ */ __name((roomId, blockId) => canSeeBlock(user, blockId || roomBlock[roomId]), "mine");
-  const bName = {};
-  cfg.Blocks.forEach((b3) => {
-    bName[b3.BlockID] = b3.BlockName || b3.BlockID;
+  const tenantName2 = {};
+  D.tenants.forEach((t) => {
+    tenantName2[t.TenantID] = t.FullName;
   });
-  const label = /* @__PURE__ */ __name((roomId) => (bName[roomBlock[roomId]] ? bName[roomBlock[roomId]] + " \xB7 " : "") + "P." + (roomNo[roomId] || roomId), "label");
+  const contractById = {};
+  D.contracts.forEach((c) => {
+    contractById[c.ContractID] = c;
+  });
+  const label = /* @__PURE__ */ __name((roomId, contractId) => {
+    const c = contractId && contractById[contractId], nm = c && tenantName2[c.MainTenantID];
+    return "P." + (roomNo[roomId] || roomId) + (nm ? " \xB7 " + nm : "");
+  }, "label");
   const out = [];
   const push = /* @__PURE__ */ __name((level, icon, title, items, link) => {
     if (items.length)
@@ -10006,9 +10013,9 @@ async function alerts(q3, user, p) {
       if (n === null)
         return;
       if (n < 0)
-        over.push(label(c.RoomID) + ": h\u1EBFt h\u1EA1n " + dmy2(c.EndDate) + " (" + -n + " ng\xE0y)");
+        over.push(label(c.RoomID, c.ContractID) + ": h\u1EBFt h\u1EA1n " + dmy2(c.EndDate) + " (" + -n + " ng\xE0y)");
       else if (n <= rc.REMIND_CONTRACT_END)
-        soon.push(label(c.RoomID) + ": h\u1EBFt h\u1EA1n " + dmy2(c.EndDate) + " (c\xF2n " + n + " ng\xE0y)");
+        soon.push(label(c.RoomID, c.ContractID) + ": h\u1EBFt h\u1EA1n " + dmy2(c.EndDate) + " (c\xF2n " + n + " ng\xE0y)");
     });
     push("danger", "file-earmark-x", "H\u1EE3p \u0111\u1ED3ng \u0111\xE3 h\u1EBFt h\u1EA1n", over, "tenants");
     push("warning", "hourglass-split", "H\u1EE3p \u0111\u1ED3ng s\u1EAFp h\u1EBFt h\u1EA1n (" + rc.REMIND_CONTRACT_END + " ng\xE0y)", soon, "tenants");
@@ -10091,7 +10098,7 @@ function billingAlerts(user, D, today, rc, push, mine, label) {
         const room = cfg.Rooms.find((x2) => x2.RoomID === c.RoomID);
         const modes = room ? meterModes(effectiveFees(cfg.Fees, room, range.end)) : {};
         const needMeter = (modes.elec || modes.water) && !meterOf(D, c.RoomID, p) && !(c.Status === "DA_TRA" && handoverOf(D, c.ContractID, "TRA"));
-        const tag = label(c.RoomID) + " th\xE1ng " + perLabel2(p);
+        const tag = label(c.RoomID, c.ContractID) + " th\xE1ng " + perLabel2(p);
         const n = days(base, today);
         if (needMeter && user.perms.METER_EDIT) {
           if (n < 0)
@@ -10119,7 +10126,7 @@ function billingAlerts(user, D, today, rc, push, mine, label) {
     D.invoices.forEach((v2) => {
       if (!INV_OPEN3.includes(String(v2.Status)) || !(toNum(v2.Balance) > 0) || !mine(v2.RoomID, v2.BlockID) || !v2.DueDate)
         return;
-      const n = days(v2.DueDate, today), tag = label(v2.RoomID) + " th\xE1ng " + perLabel2(v2.Period) + ": " + vnd2(v2.Balance);
+      const n = days(v2.DueDate, today), tag = label(v2.RoomID, v2.ContractID) + " th\xE1ng " + perLabel2(v2.Period) + ": " + vnd2(v2.Balance);
       if (-n > rc.REMIND_PAY_AFTER) {
         sum += toNum(v2.Balance);
         payLate.push(tag + " (tr\u1EC5 " + -n + " ng\xE0y)");
@@ -10130,7 +10137,7 @@ function billingAlerts(user, D, today, rc, push, mine, label) {
       payLate.unshift("T\u1ED5ng: " + vnd2(sum));
     push("danger", "cash-coin", "Qu\xE1 h\u1EA1n thu ti\u1EC1n", payLate, "invoices");
     push("warning", "alarm", "S\u1EAFp \u0111\u1EBFn h\u1EA1n thu ti\u1EC1n", paySoon, "invoices");
-    const drafts = D.invoices.filter((v2) => v2.Status === "NHAP" && mine(v2.RoomID, v2.BlockID)).map((v2) => label(v2.RoomID) + " th\xE1ng " + perLabel2(v2.Period) + ": " + vnd2(v2.Total));
+    const drafts = D.invoices.filter((v2) => v2.Status === "NHAP" && mine(v2.RoomID, v2.BlockID)).map((v2) => label(v2.RoomID, v2.ContractID) + " th\xE1ng " + perLabel2(v2.Period) + ": " + vnd2(v2.Total));
     push("info", "receipt", "Ho\xE1 \u0111\u01A1n nh\xE1p ch\u01B0a ph\xE1t h\xE0nh", drafts, "invoices");
   }
 }

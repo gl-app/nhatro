@@ -44,9 +44,13 @@ export async function alerts(q, user, p) {
   const roomBlock = {}, roomNo = {};
   cfg.Rooms.forEach((r) => { roomBlock[r.RoomID] = r.BlockID; roomNo[r.RoomID] = r.RoomNo; });
   const mine = (roomId, blockId) => canSeeBlock(user, blockId || roomBlock[roomId]);
-  const bName = {}; cfg.Blocks.forEach((b) => { bName[b.BlockID] = b.BlockName || b.BlockID; });
-  // kèm tên dãy: nhiều dãy có thể trùng số phòng
-  const label = (roomId) => (bName[roomBlock[roomId]] ? bName[roomBlock[roomId]] + ' · ' : '') + 'P.' + (roomNo[roomId] || roomId);
+  const tenantName = {}; D.tenants.forEach((t) => { tenantName[t.TenantID] = t.FullName; });
+  const contractById = {}; D.contracts.forEach((c) => { contractById[c.ContractID] = c; });
+  // phòng + tên người thuê chính của hợp đồng (nếu có) để không nhầm phòng
+  const label = (roomId, contractId) => {
+    const c = contractId && contractById[contractId], nm = c && tenantName[c.MainTenantID];
+    return 'P.' + (roomNo[roomId] || roomId) + (nm ? ' · ' + nm : '');
+  };
   const out = [];
   const push = (level, icon, title, items, link) => { if (items.length) out.push({ level, icon, title, items, link }); };
 
@@ -58,8 +62,8 @@ export async function alerts(q, user, p) {
     const over = [], soon = [];
     contracts.forEach((c) => {
       const n = days(c.EndDate); if (n === null) return;
-      if (n < 0) over.push(label(c.RoomID) + ': hết hạn ' + dmy(c.EndDate) + ' (' + (-n) + ' ngày)');
-      else if (n <= rc.REMIND_CONTRACT_END) soon.push(label(c.RoomID) + ': hết hạn ' + dmy(c.EndDate) + ' (còn ' + n + ' ngày)');
+      if (n < 0) over.push(label(c.RoomID, c.ContractID) + ': hết hạn ' + dmy(c.EndDate) + ' (' + (-n) + ' ngày)');
+      else if (n <= rc.REMIND_CONTRACT_END) soon.push(label(c.RoomID, c.ContractID) + ': hết hạn ' + dmy(c.EndDate) + ' (còn ' + n + ' ngày)');
     });
     push('danger', 'file-earmark-x', 'Hợp đồng đã hết hạn', over, 'tenants');
     push('warning', 'hourglass-split', 'Hợp đồng sắp hết hạn (' + rc.REMIND_CONTRACT_END + ' ngày)', soon, 'tenants');
@@ -121,7 +125,7 @@ function billingAlerts(user, D, today, rc, push, mine, label) {
         const room = cfg.Rooms.find((x) => x.RoomID === c.RoomID);
         const modes = room ? meterModes(effectiveFees(cfg.Fees, room, range.end)) : {};
         const needMeter = (modes.elec || modes.water) && !meterOf(D, c.RoomID, p) && !(c.Status === 'DA_TRA' && handoverOf(D, c.ContractID, 'TRA'));
-        const tag = label(c.RoomID) + ' tháng ' + perLabel(p);
+        const tag = label(c.RoomID, c.ContractID) + ' tháng ' + perLabel(p);
         const n = days(base, today);                                   // > 0: còn n ngày; < 0: trễ
         if (needMeter && user.perms.METER_EDIT) {
           if (n < 0) meterLate.push(tag + ': trễ ' + (-n) + ' ngày (mốc ' + dm(base) + ')');
@@ -144,7 +148,7 @@ function billingAlerts(user, D, today, rc, push, mine, label) {
     let sum = 0;
     D.invoices.forEach((v) => {
       if (!INV_OPEN.includes(String(v.Status)) || !(toNum(v.Balance) > 0) || !mine(v.RoomID, v.BlockID) || !v.DueDate) return;
-      const n = days(v.DueDate, today), tag = label(v.RoomID) + ' tháng ' + perLabel(v.Period) + ': ' + vnd(v.Balance);
+      const n = days(v.DueDate, today), tag = label(v.RoomID, v.ContractID) + ' tháng ' + perLabel(v.Period) + ': ' + vnd(v.Balance);
       if (-n > rc.REMIND_PAY_AFTER) { sum += toNum(v.Balance); payLate.push(tag + ' (trễ ' + (-n) + ' ngày)'); }
       else if (n >= 0 && n <= rc.REMIND_PAY_BEFORE) paySoon.push(tag + ' (' + (n ? 'hạn ' + dm(v.DueDate) : 'hạn hôm nay') + ')');
     });
@@ -152,7 +156,7 @@ function billingAlerts(user, D, today, rc, push, mine, label) {
     push('danger', 'cash-coin', 'Quá hạn thu tiền', payLate, 'invoices');
     push('warning', 'alarm', 'Sắp đến hạn thu tiền', paySoon, 'invoices');
     const drafts = D.invoices.filter((v) => v.Status === 'NHAP' && mine(v.RoomID, v.BlockID))
-      .map((v) => label(v.RoomID) + ' tháng ' + perLabel(v.Period) + ': ' + vnd(v.Total));
+      .map((v) => label(v.RoomID, v.ContractID) + ' tháng ' + perLabel(v.Period) + ': ' + vnd(v.Total));
     push('info', 'receipt', 'Hoá đơn nháp chưa phát hành', drafts, 'invoices');
   }
 }
