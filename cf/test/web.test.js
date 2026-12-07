@@ -168,6 +168,26 @@ test('giao diện app mới: đăng nhập, tạo dãy + phòng, tải ảnh ph�
     const pdf = readFileSync(await dl.path());
     assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
     assert.ok(pdf.length > 5000, 'PDF có nội dung');
+
+    // bảng báo cáo trên điện thoại: cuộn trong khung, tiêu đề + cột Tháng cố định, tháng ghi gọn
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.waitForSelector('.rp-scroll');
+    const rp = await page.evaluate(() => {
+      const w = document.querySelector('.rp-scroll'), th = w.querySelector('thead th'), td = w.querySelector('tbody td');
+      w.scrollTop = 200; w.scrollLeft = 200;
+      const wr = w.getBoundingClientRect(), hr = th.getBoundingClientRect();
+      return { pos: getComputedStyle(th).position, first: td.textContent, headTop: Math.round(hr.top - wr.top), wrap: getComputedStyle(td).whiteSpace,
+        scrollX: w.scrollWidth > w.clientWidth, colLeft: Math.round(w.querySelector('tbody td').getBoundingClientRect().left - wr.left) };
+    });
+    assert.equal(rp.pos, 'sticky');
+    assert.match(rp.first, /^\d{2}\/\d{4}$/);
+    assert.equal(rp.wrap, 'nowrap');
+    assert.ok(rp.scrollX, 'bảng rộng hơn màn hình → cuộn ngang');
+    assert.ok(Math.abs(rp.headTop) <= 1, 'tiêu đề vẫn ở trên cùng khi cuộn: ' + rp.headTop);
+    assert.ok(Math.abs(rp.colLeft) <= 1, 'cột Tháng vẫn ở bên trái khi cuộn ngang: ' + rp.colLeft);
+    await page.evaluate(() => { const w = document.querySelector('.rp-scroll'); w.scrollTop = 120; w.scrollLeft = 150; const r = w.closest('.card').getBoundingClientRect(); window.scrollBy(0, r.top - 70); });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: SHOTS + 'web-bao-cao-mobile.png' });
   } catch (e) {
     const pages = browser.contexts().flatMap((c) => c.pages());
     if (pages[0]) await pages[0].screenshot({ path: SHOTS + 'web-fail.png' });

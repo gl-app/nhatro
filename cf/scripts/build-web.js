@@ -728,6 +728,14 @@ js = patch(js, `    if ($('#cd-add-m', root)) $('#cd-add-m', root).onclick = fun
       }).catch(function (e) { st.textContent = ''; fail(e); });
     };`, 'hợp đồng: tải ảnh cả phòng');
 
+// b2.27: bảng Báo cáo trên điện thoại: chữ không xuống dòng, cuộn ngang/dọc trong khung, cố định dòng tiêu đề và cột đầu; tháng ghi gọn "01/2026".
+js = patch(js, `return '<tr' + (empty ? ' class="text-muted"' : '') + '><td>' + monthText(m.period) + '</td>`,
+  `return '<tr' + (empty ? ' class="text-muted"' : '') + '><td>' + (CLOUD ? perLabel(m.period) : monthText(m.period)) + '</td>`, 'báo cáo: tháng ghi gọn');
+js = patch(js, `    box.innerHTML = html;
+    drawRevChart($('#rp-chart', box), d.months);`, `    box.innerHTML = html;
+    if (CLOUD) $$('.table-responsive', box).forEach(function (w) { if ($('.rp-table', w)) w.classList.add('rp-scroll'); });
+    drawRevChart($('#rp-chart', box), d.months);`, 'báo cáo: khung cuộn cố định tiêu đề');
+
 // Thu gọn mã giao diện (bỏ chú thích, khoảng trắng, đổi tên biến cục bộ) để tải trang nhanh hơn. Bản đọc được vẫn ở src/.
 {
   const m = /^<script>([\s\S]*)<\/script>\s*$/.exec(js.trim());
@@ -739,7 +747,7 @@ let index = read('Index.html').replace(/<\?!= include\('(\w+)'\); \?>/g, (_, n) 
 
 // Nút "Ảnh … | Chụp" trên điện thoại: không cho co lại hay xuống dòng (chữ Chụp từng rớt xuống dưới icon).
 index = patch(index, '.cam-pair:has(> label.d-none) { display: none !important; }',
-  '.cam-pair:has(> label.d-none) { display: none !important; }\n.dropdown-item-text .ver-warn, .acc-ver .ver-warn { color: #b54708; }\n.cam-pair { flex: 0 0 auto; flex-wrap: nowrap; max-width: 100%; }\n.cam-pair > .btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }', 'nút Chụp không xuống dòng');
+  '.cam-pair:has(> label.d-none) { display: none !important; }\n.rp-scroll { max-height: 70vh; overflow: auto; }\n.rp-scroll .rp-table { min-width: 100%; width: max-content; }\n.rp-scroll .rp-table th, .rp-scroll .rp-table td { white-space: nowrap; padding: .45rem .7rem; }\n.rp-scroll .rp-table thead th { position: sticky; top: 0; z-index: 2; background: var(--bs-tertiary-bg, #f4f6f8); }\n.rp-scroll .rp-table tfoot td { position: sticky; bottom: 0; z-index: 2; background: var(--bs-tertiary-bg, #f4f6f8); }\n.rp-scroll .rp-table th:first-child, .rp-scroll .rp-table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bs-body-bg, #fff); box-shadow: 1px 0 0 var(--border, #dee2e6); }\n.rp-scroll .rp-table thead th:first-child, .rp-scroll .rp-table tfoot td:first-child { z-index: 3; background: var(--bs-tertiary-bg, #f4f6f8); }\n.dropdown-item-text .ver-warn, .acc-ver .ver-warn { color: #b54708; }\n.cam-pair { flex: 0 0 auto; flex-wrap: nowrap; max-width: 100%; }\n.cam-pair > .btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }', 'nút Chụp không xuống dòng');
 const APP_NAME = 'Quản lý phòng trọ';
 const CONFIG_LOADER = `<script>document.write('<script src="config.js?t=' + Date.now() + '"><\\/script>');</script>`;
 index = index
